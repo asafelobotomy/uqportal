@@ -1,0 +1,67 @@
+// The dialogs' pure helpers (qml/logic.js), in Node: node --test 'tests/**/*.test.mjs'
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loadLogic } from "../uq/load-logic.mjs";
+
+const L = loadLogic(new URL("../../qml/logic.js", import.meta.url));
+
+test("sizes", () => {
+  assert.equal(L.formatSize(0, false), "0 B");
+  assert.equal(L.formatSize(1536, false), "1.5 KB");
+  assert.equal(L.formatSize(50 * 1024 * 1024, false), "50 MB");
+  assert.equal(L.formatSize(10, true), "");
+});
+
+test("dates", () => {
+  const now = new Date(2026, 11, 2, 15, 0).getTime();
+  assert.equal(L.formatDate(new Date(2026, 11, 2, 9, 5).getTime(), now), "09:05");
+  assert.equal(L.formatDate(new Date(2026, 11, 1, 23, 0).getTime(), now), "Yesterday");
+  assert.equal(L.formatDate(new Date(2026, 2, 3).getTime(), now), "3 Mar");
+  assert.equal(L.formatDate(new Date(2025, 2, 3).getTime(), now), "3 Mar 2025");
+  assert.equal(L.formatDate(0, now), "");
+});
+
+test("crumbs", () => {
+  assert.deepEqual(L.crumbs("/home/u/Documents/x", "/home/u").map((c) => c.label), ["Home", "Documents", "x"]);
+  assert.equal(L.crumbs("/home/u/Documents/x", "/home/u")[2].path, "/home/u/Documents/x");
+  assert.deepEqual(L.crumbs("/usr/share", "/home/u").map((c) => c.path), ["/", "/usr", "/usr/share"]);
+  assert.deepEqual(L.crumbs("/", "/home/u").map((c) => c.label), ["/"]);
+  assert.deepEqual(L.crumbs("/home/user2", "/home/u").map((c) => c.label), ["/", "home", "user2"]);
+});
+
+test("completion prefix", () => {
+  assert.equal(L.commonPrefix(["/a/Photos/", "/a/Pictures/"]), "/a/P");
+  assert.equal(L.commonPrefix([]), "");
+});
+
+test("names follow the filter", () => {
+  assert.equal(L.nameForFilter("page.html", ["*.pdf"]), "page.pdf");
+  assert.equal(L.nameForFilter("photo.JPG", ["*.png", "*.jpg"]), "photo.JPG");
+  assert.equal(L.nameForFilter("notes", ["*.txt"]), "notes.txt");
+  assert.equal(L.nameForFilter("x.tar.gz", ["*"]), "x.tar.gz");
+  assert.equal(L.filterExtension(["*.tar.gz"]), "");
+});
+
+test("labels", () => {
+  assert.equal(L.acceptLabel({ kind: "open", acceptLabel: "_Upload" }), "Upload");
+  assert.equal(L.acceptLabel({ kind: "open", directory: true }), "Select folder");
+  assert.equal(L.acceptLabel({ kind: "savemany" }), "Save here");
+  assert.equal(L.title({ kind: "open", multiple: true }), "Open files");
+  assert.equal(L.subtitle({ appName: "Firefox" }), "Firefox is asking");
+  assert.equal(L.openWithHeading({ uri: "https://x.org/a%20b.pdf" }), "Open “a b.pdf” with");
+  assert.equal(L.openWithHeading({}), "Open with");
+});
+
+test("choices answer", () => {
+  const choices = [{ id: "enc", options: [{ id: "utf8" }], initial: "utf8" }, { id: "ro", options: [], initial: "" }];
+  assert.deepEqual(L.choiceAnswers(choices, { ro: "true" }), [["enc", "utf8"], ["ro", "true"]]);
+  assert.deepEqual(L.choiceAnswers(choices, {}), [["enc", "utf8"], ["ro", "false"]]);
+});
+
+test("paths, ranges and app search", () => {
+  assert.ok(L.isPath("~/x") && L.isPath("/") && !L.isPath("x"));
+  assert.deepEqual(L.rangeSet(3, 1), { 1: true, 2: true, 3: true });
+  const apps = [{ id: "a", name: "Image Viewer" }, { id: "b", name: "Viewer" }, { id: "c", name: "Kate", comment: "views text" }];
+  assert.deepEqual(L.filterApps(apps, "view").map((a) => a.id), ["b", "a", "c"]);
+  assert.equal(L.filterApps(apps, "").length, 3);
+});

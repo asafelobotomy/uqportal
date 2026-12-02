@@ -1,0 +1,181 @@
+.pragma library
+// The dialogs' pure helpers: no Qt calls, so Node tests them (tests/logic/logic.test.mjs).
+
+var UNITS = ["B", "KB", "MB", "GB", "TB"];
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/// 1536 → "1.5 KB"; folders show nothing.
+function formatSize(bytes, isDir) {
+    if (isDir || bytes === undefined || bytes === null || bytes < 0)
+        return "";
+    var n = bytes, u = 0;
+    while (n >= 1000 && u < UNITS.length - 1) {
+        n /= 1024;
+        u++;
+    }
+    if (u === 0)
+        return n + " B";
+    return (n < 10 ? n.toFixed(1) : Math.round(n)) + " " + UNITS[u];
+}
+
+function pad(n) {
+    return n < 10 ? "0" + n : "" + n;
+}
+
+/// A file's time, short: "14:03" today, "Yesterday", "3 Dec" this year, "3 Dec 2025" before.
+function formatDate(ms, nowMs) {
+    if (!ms)
+        return "";
+    var d = new Date(ms), now = new Date(nowMs);
+    var day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (day === today)
+        return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    if (today - day === 86400000)
+        return "Yesterday";
+    var s = d.getDate() + " " + MONTHS[d.getMonth()];
+    return d.getFullYear() === now.getFullYear() ? s : s + " " + d.getFullYear();
+}
+
+/// The path bar's buttons for `path`: [{label, path}], starting at Home when the path is in it.
+function crumbs(path, home) {
+    var out = [];
+    var rest = path;
+    var base = "";
+    if (home && (path === home || path.indexOf(home + "/") === 0)) {
+        out.push({ label: "Home", path: home });
+        rest = path.slice(home.length);
+        base = home;
+    } else {
+        out.push({ label: "/", path: "/" });
+    }
+    var parts = rest.split("/").filter(function (p) { return p !== ""; });
+    for (var i = 0; i < parts.length; i++) {
+        base = base + "/" + parts[i];
+        out.push({ label: parts[i], path: base });
+    }
+    return out;
+}
+
+/// The longest text every entry of `list` starts with (Tab completion).
+function commonPrefix(list) {
+    if (!list || list.length === 0)
+        return "";
+    var p = list[0];
+    for (var i = 1; i < list.length && p !== ""; i++)
+        while (list[i].indexOf(p) !== 0)
+            p = p.slice(0, -1);
+    return p;
+}
+
+/// The extension a filter's first glob gives ("*.png" → ".png"), or "" for "*" and the like.
+function filterExtension(globs) {
+    if (!globs || globs.length === 0)
+        return "";
+    var m = /^\*(\.[A-Za-z0-9_+-]+)$/.exec(globs[0]);
+    return m ? m[1] : "";
+}
+
+/// The name to save as when the filter changes: the old extension swapped for the filter's, and
+/// kept when it is already one the filter matches.
+function nameForFilter(name, globs) {
+    var ext = filterExtension(globs);
+    if (!ext || !name)
+        return name;
+    var lower = name.toLowerCase();
+    for (var i = 0; i < globs.length; i++) {
+        var m = /^\*(\.[^*?[\]]+)$/.exec(globs[i]);
+        if (m && lower.length > m[1].length && lower.slice(-m[1].length) === m[1].toLowerCase())
+            return name;
+    }
+    var dot = name.lastIndexOf(".");
+    var stem = dot > 0 ? name.slice(0, dot) : name;
+    return stem + ext;
+}
+
+/// The words on the dialog's main button.
+function acceptLabel(req) {
+    if (req.acceptLabel)
+        return req.acceptLabel.replace(/_/g, "");
+    if (req.kind === "save")
+        return "Save";
+    if (req.kind === "savemany")
+        return "Save here";
+    return req.directory ? "Select folder" : "Open";
+}
+
+/// The window's title when the app gives none.
+function title(req) {
+    if (req.title)
+        return req.title;
+    if (req.kind === "save")
+        return "Save file";
+    if (req.kind === "savemany")
+        return "Choose where to save";
+    if (req.directory)
+        return "Choose a folder";
+    return req.multiple ? "Open files" : "Open file";
+}
+
+/// The text under the title: which app asks.
+function subtitle(req) {
+    return req.appName ? req.appName + " is asking" : "";
+}
+
+/// Whether a typed text is a place to go rather than a name or a search: it starts with "/" or
+/// "~".
+function isPath(text) {
+    return text.length > 0 && (text[0] === "/" || text[0] === "~");
+}
+
+/// The answer's choices: [[id, value]] from the dialog's values by id, check boxes as
+/// "true"/"false".
+function choiceAnswers(choices, values) {
+    var out = [];
+    for (var i = 0; i < choices.length; i++) {
+        var c = choices[i];
+        var v = values[c.id];
+        if (v === undefined)
+            v = c.initial;
+        if (c.options.length === 0)
+            v = v === true || v === "true" ? "true" : "false";
+        out.push([c.id, "" + v]);
+    }
+    return out;
+}
+
+/// The selected rows between `a` and `b` (Shift+click), as a set {row: true}.
+function rangeSet(a, b) {
+    var s = {};
+    var lo = Math.min(a, b), hi = Math.max(a, b);
+    for (var i = lo; i <= hi; i++)
+        s[i] = true;
+    return s;
+}
+
+/// The Open with dialog's heading for what is being opened.
+function openWithHeading(req) {
+    var what = req.filename || "";
+    if (!what && req.uri) {
+        var parts = req.uri.split("/");
+        what = decodeURIComponent(parts[parts.length - 1] || req.uri);
+    }
+    return what ? "Open “" + what + "” with" : "Open with";
+}
+
+/// Apps whose name, id or description holds `query`, names that start with it first.
+function filterApps(apps, query) {
+    var q = (query || "").trim().toLowerCase();
+    if (!q)
+        return apps;
+    var starts = [], holds = [];
+    for (var i = 0; i < apps.length; i++) {
+        var a = apps[i], n = (a.name || "").toLowerCase();
+        if (n.indexOf(q) === 0)
+            starts.push(a);
+        else if (n.indexOf(q) >= 0 || (a.id || "").toLowerCase().indexOf(q) >= 0
+                 || (a.comment || "").toLowerCase().indexOf(q) >= 0)
+            holds.push(a);
+    }
+    return starts.concat(holds);
+}

@@ -1,0 +1,257 @@
+#include "foldermodel.h"
+
+#include <QDir>
+#include <QFileInfo>
+#include <QMimeDatabase>
+#include <algorithm>
+
+namespace uqportal {
+
+namespace {
+
+// Folders this big are listed in full anyway, but without a MIME look at each file's contents.
+constexpr int kMaxEntries = 20000;
+
+// "a2" before "a10", any case: runs of digits compare as numbers (whatever the locale).
+int naturalCompare(const QString &a, const QString &b)
+{
+    qsizetype i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (a[i].isDigit() && b[j].isDigit()) {
+            qsizetype ei = i, ej = j;
+            while (ei < a.size() && a[ei].isDigit())
+                ++ei;
+            while (ej < b.size() && b[ej].isDigit())
+                ++ej;
+            // Leading zeros don't count: "007" and "7" are the same number.
+            auto digits = [](const QString &s, qsizetype from, qsizetype to) {
+                while (from + 1 < to && s[from] == QLatin1Char('0'))
+                    ++from;
+                return QStringView(s).mid(from, to - from);
+            };
+            const QStringView ta = digits(a, i, ei), tb = digits(b, j, ej);
+            if (ta.size() != tb.size())
+                return ta.size() < tb.size() ? -1 : 1;
+            if (const int c = ta.compare(tb))
+                return c;
+            i = ei;
+            j = ej;
+            continue;
+        }
+        const int c = QString::compare(a.mid(i, 1), b.mid(j, 1), Qt::CaseInsensitive);
+        if (c)
+            return c;
+        ++i;
+        ++j;
+    }
+    if (a.size() - i != b.size() - j)
+        return (a.size() - i) < (b.size() - j) ? -1 : 1;
+    return a.compare(b);
+}
+
+} // namespace
+
+FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
+{
+    m_debounce.setSingleShot(true);
+    m_debounce.setInterval(200);
+    connect(&m_debounce, &QTimer::timeout, this, &FolderModel::reload);
+    connect(&m_watch, &QFileSystemWatcher::directoryChanged, &m_debounce, qOverload<>(&QTimer::start));
+}
+
+int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : int(m_items.size()); }
+
+QHash<int, QByteArray> FolderModel::roleNames() const
+{
+    return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
+            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}};
+}
+
+QVariant FolderModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_items.size())
+        return {};
+    const Item &it = m_items[index.row()];
+    switch (role) {
+    case Qt::DisplayRole:
+    case Name: return it.name;
+    case Path: return it.path;
+    case IsDir: return it.dir;
+    case Size: return double(it.size);
+    case Modified: return it.modified.toMSecsSinceEpoch();
+    case Icon: return it.icon;
+    case Mime: return it.mime;
+    case IsImage: return it.mime.startsWith(QLatin1String("image/"));
+    case Hidden: return it.hidden;
+    }
+    return {};
+}
+
+void FolderModel::setFolder(const QString &folder)
+{
+    const QString clean = folder.isEmpty() ? QDir::homePath() : QDir::cleanPath(folder);
+    if (clean == m_folder)
+        return;
+    if (!m_watch.directories().isEmpty())
+        m_watch.removePaths(m_watch.directories());
+    m_folder = clean;
+    m_watch.addPath(m_folder);
+    reload();
+    emit folderChanged();
+}
+
+void FolderModel::setShowHidden(bool v)
+{
+    if (v == m_showHidden)
+        return;
+    m_showHidden = v;
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::setSortKey(const QString &v)
+{
+    if (v == m_sortKey)
+        return;
+    m_sortKey = v;
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::setFoldersFirst(bool v)
+{
+    if (v == m_foldersFirst)
+        return;
+    m_foldersFirst = v;
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::setDirsOnly(bool v)
+{
+    if (v == m_dirsOnly)
+        return;
+    m_dirsOnly = v;
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::setGlobs(const QStringList &v)
+{
+    if (v == m_globs)
+        return;
+    m_globs = v;
+    m_globRes.clear();
+    for (const QString &g : v) {
+        const QString re = QRegularExpression::wildcardToRegularExpression(g, QRegularExpression::UnanchoredWildcardConversion);
+        m_globRes << QRegularExpression(QLatin1Char('^') + re + QLatin1Char('$'), QRegularExpression::CaseInsensitiveOption);
+    }
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::setSearch(const QString &v)
+{
+    if (v == m_search)
+        return;
+    m_search = v;
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::reload()
+{
+    m_all.clear();
+    m_error.clear();
+    const QDir dir(m_folder);
+    if (!dir.exists())
+        m_error = QStringLiteral("This folder doesn't exist any more.");
+    else if (!QFileInfo(m_folder).isReadable())
+        m_error = QStringLiteral("You aren't allowed to look inside this folder.");
+    const QFileInfoList infos =
+        dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System, QDir::Unsorted);
+    QMimeDatabase db;
+    const bool cheap = infos.size() > kMaxEntries;
+    for (const QFileInfo &fi : infos) {
+        Item it;
+        it.name = fi.fileName();
+        it.path = fi.absoluteFilePath();
+        it.dir = fi.isDir();
+        it.size = it.dir ? 0 : fi.size();
+        it.modified = fi.lastModified();
+        it.hidden = it.name.startsWith(QLatin1Char('.'));
+        if (it.dir) {
+            it.icon = QStringLiteral("folder");
+            it.mime = QStringLiteral("inode/directory");
+        } else {
+            const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
+            it.mime = t.name();
+            it.icon = t.iconName();
+        }
+        m_all << it;
+    }
+    refilter();
+}
+
+bool FolderModel::matches(const QString &name, const QList<QRegularExpression> &globs)
+{
+    if (globs.isEmpty())
+        return true;
+    return std::any_of(globs.begin(), globs.end(), [&](const QRegularExpression &re) { return re.match(name).hasMatch(); });
+}
+
+void FolderModel::sortItems(QList<Item> &items, const QString &key, bool foldersFirst)
+{
+    std::stable_sort(items.begin(), items.end(), [&](const Item &a, const Item &b) {
+        if (foldersFirst && a.dir != b.dir)
+            return a.dir;
+        if (key == QLatin1String("modified") && a.modified != b.modified)
+            return a.modified > b.modified;
+        if (key == QLatin1String("size") && a.size != b.size)
+            return a.size > b.size;
+        return naturalCompare(a.name, b.name) < 0;
+    });
+}
+
+void FolderModel::refilter()
+{
+    QList<Item> shown;
+    for (const Item &it : std::as_const(m_all)) {
+        if (it.hidden && !m_showHidden && !m_search.startsWith(QLatin1Char('.')))
+            continue;
+        if (m_dirsOnly && !it.dir)
+            continue;
+        if (!it.dir && !matches(it.name, m_globRes))
+            continue;
+        if (!m_search.isEmpty() && !it.name.contains(m_search, Qt::CaseInsensitive))
+            continue;
+        shown << it;
+    }
+    sortItems(shown, m_sortKey, m_foldersFirst);
+    beginResetModel();
+    m_items = shown;
+    endResetModel();
+    emit countChanged();
+}
+
+int FolderModel::indexOf(const QString &name) const
+{
+    for (qsizetype i = 0; i < m_items.size(); ++i)
+        if (m_items[i].name == name)
+            return int(i);
+    return -1;
+}
+
+QVariantMap FolderModel::get(int row) const
+{
+    if (row < 0 || row >= m_items.size())
+        return {};
+    const Item &it = m_items[row];
+    return {{QStringLiteral("name"), it.name},       {QStringLiteral("path"), it.path},
+            {QStringLiteral("isDir"), it.dir},       {QStringLiteral("size"), double(it.size)},
+            {QStringLiteral("modified"), it.modified.toMSecsSinceEpoch()},
+            {QStringLiteral("icon"), it.icon},       {QStringLiteral("mime"), it.mime},
+            {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))}};
+}
+
+} // namespace uqportal

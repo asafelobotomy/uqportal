@@ -1,0 +1,182 @@
+#!/bin/sh
+# The real service under Xvfb on its own session bus, driven with real key presses (xdotool):
+#   1. OpenFile: type to search, Enter, and the reply names the file;
+#   2. SaveFile: the suggested name, Enter, the reply names the file in the start folder;
+#   3. ChooseApplication: the last choice is selected, Enter answers it;
+#   4. file actions in the picker: Copy + Paste, Rename (F2), New folder, Move to trash and the
+#      right-click menu;
+#   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
+#      FileChooser to uqportal, and the app's Response carries the picked file.
+# Screenshots of each dialog go to OUT (default shots/).
+#
+#   sh tests/gui/smoke.sh BUILD_DIR [OUT]
+set -eu
+build=$(cd "${1:?usage: smoke.sh BUILD_DIR [OUT]}" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+out=${2:-shots}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+
+if [ -z "${SMOKE_INNER:-}" ]; then
+    export SMOKE_INNER=1
+    export DISPLAY=:97
+    Xvfb :97 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    xvfb=$!
+    trap 'kill $xvfb 2>/dev/null || true' EXIT
+    sleep 1
+    dbus-run-session -- sh ${SMOKE_TRACE:+-x} "$0" "$build" "$out"
+    exit $?
+fi
+
+work=$(mktemp -d)
+export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$work/home/.local/state"
+export XDG_DATA_HOME="$work/home/.local/share" XDG_CURRENT_DESKTOP=Hyprland
+export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1
+export UQPORTAL_UQ_TOKENS="$here/tokens.json"
+mkdir -p "$HOME/Documents/Reports" "$HOME/Pictures" "$HOME/Downloads" "$XDG_CONFIG_HOME/gtk-3.0"
+printf 'Q3 numbers\n' > "$HOME/Documents/budget-2026.ods"
+printf 'notes\n' > "$HOME/Documents/meeting notes.txt"
+printf 'draft\n' > "$HOME/Documents/letter.odt"
+cp "$repo/icons/io.github.asafelobotomy.uqportal.svg" "$HOME/Pictures/logo.svg"
+printf 'file://%s/Documents/Reports Reports\n' "$HOME" > "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
+cat > "$XDG_CONFIG_HOME/user-dirs.dirs" <<EOF
+XDG_DOCUMENTS_DIR="\$HOME/Documents"
+XDG_PICTURES_DIR="\$HOME/Pictures"
+XDG_DOWNLOAD_DIR="\$HOME/Downloads"
+EOF
+
+"$build/uqportal" service &
+svc=$!
+trap 'kill $svc 2>/dev/null || true; rm -rf "$work"' EXIT
+for _ in $(seq 50); do
+    gdbus introspect --session --dest org.freedesktop.impl.portal.desktop.uq \
+        --object-path /org/freedesktop/portal/desktop >/dev/null 2>&1 && break
+    sleep 0.2
+done
+
+# A path as a portal byte string (ay with its NUL), in gdbus's notation.
+ay() { printf '<@ay [%s0]>' "$(printf '%s' "$1" | od -An -tu1 -v | tr -s ' \n' ',' | sed 's/^,//')"; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
+# Waits for a window titled $1, gives it the keyboard, takes a screenshot as $2.
+window() {
+    for _ in $(seq 60); do
+        id=$(xdotool search --name "$1" 2>/dev/null | head -n1 || true)
+        [ -n "$id" ] && break
+        sleep 0.2
+    done
+    [ -n "${id:-}" ] || { tail -n 30 "$work/xdp.log" 2>/dev/null >&2; fail "no window called $1"; }
+    xdotool windowactivate --sync "$id" 2>/dev/null || xdotool windowfocus "$id"
+    sleep 1
+    import -window root "$out/$2.png"
+}
+call() { # member signature-free args...
+    gdbus call --session --timeout 60 --dest org.freedesktop.impl.portal.desktop.uq \
+        --object-path /org/freedesktop/portal/desktop --method "$@"
+}
+
+if [ -z "${ONLY_PORTAL:-}" ]; then
+# 1. Open: start in Documents, type "budget", Enter.
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t1 \
+    org.mozilla.firefox '' 'Upload a file' \
+    "{'current_folder': $(ay "$HOME/Documents"), 'filters': <[('Spreadsheets', [(uint32 0, '*.ods')]), ('All files', [(uint32 0, '*')])]>, 'current_filter': <('All files', [(uint32 0, '*')])>}" \
+    > "$work/open.out" &
+caller=$!
+window 'Upload a file' 1-open
+xdotool type --delay 80 budget
+sleep 0.6
+import -window root "$out/2-open-search.png"
+xdotool key Down Return
+wait $caller || fail "OpenFile call failed"
+grep -q "^(uint32 0, " "$work/open.out" && grep -q "'uris': <\['file://$HOME/Documents/budget-2026.ods'\]>" "$work/open.out" \
+    || fail "OpenFile answered $(cat "$work/open.out")"
+echo "ok: OpenFile picked budget-2026.ods"
+
+# 2. Save: suggested name, Enter. The folder is the one Firefox used last (Documents).
+call org.freedesktop.impl.portal.FileChooser.SaveFile /org/freedesktop/portal/desktop/request/1_1/t2 \
+    org.mozilla.firefox '' 'Save page' "{'current_name': <'page.html'>}" > "$work/save.out" &
+caller=$!
+window 'Save page' 3-save
+xdotool key Return
+wait $caller || fail "SaveFile call failed"
+grep -q "'uris': <\['file://$HOME/Documents/page.html'\]>" "$work/save.out" || fail "SaveFile answered $(cat "$work/save.out")"
+echo "ok: SaveFile wrote into the last folder"
+
+# 3. Open with: the last choice is preselected.
+mkdir -p "$XDG_DATA_HOME/applications"
+for app in org.kde.kate:Kate org.gnome.TextEditor:Text\ Editor io.github.asafelobotomy.uqword:uQword; do
+    printf '[Desktop Entry]\nType=Application\nName=%s\nComment=Edit text\nIcon=accessories-text-editor\nExec=true\n' \
+        "${app#*:}" > "$XDG_DATA_HOME/applications/${app%%:*}.desktop"
+done
+call org.freedesktop.impl.portal.AppChooser.ChooseApplication /org/freedesktop/portal/desktop/request/1_1/t3 \
+    org.kde.dolphin '' "['org.kde.kate', 'org.gnome.TextEditor', 'io.github.asafelobotomy.uqword']" \
+    "{'last_choice': <'io.github.asafelobotomy.uqword'>, 'content_type': <'text/plain'>, 'filename': <'meeting notes.txt'>}" \
+    > "$work/app.out" &
+caller=$!
+window 'Open “meeting notes.txt” with' 4-open-with
+xdotool key Return
+wait $caller || fail "ChooseApplication call failed"
+grep -q "{'choice': <'io.github.asafelobotomy.uqword'>}" "$work/app.out" || fail "ChooseApplication answered $(cat "$work/app.out")"
+echo "ok: ChooseApplication answered the last choice"
+
+# 4. File actions: Copy + Paste, F2, New folder, Delete (to the trash), the right-click menu.
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t4 \
+    org.mozilla.firefox '' 'Pick a file' "{'current_folder': $(ay "$HOME/Documents")}" > "$work/acts.out" &
+caller=$!
+window 'Pick a file' 6-actions
+D="$HOME/Documents"
+xdotool key Down Down ctrl+c ctrl+v
+sleep 1.2
+[ -f "$D/budget-2026 (copy).ods" ] || fail "Copy + Paste made no copy: $(ls "$D")"
+echo "ok: Copy + Paste kept both as “budget-2026 (copy).ods”"
+xdotool key F2
+sleep 0.6
+import -window root "$out/7-rename.png"
+xdotool type --delay 60 q3
+xdotool key Return
+sleep 1
+[ -f "$D/q3.ods" ] && [ ! -e "$D/budget-2026.ods" ] || fail "F2 didn't rename: $(ls "$D")"
+echo "ok: F2 renamed to q3.ods"
+xdotool key ctrl+shift+n
+sleep 0.5
+xdotool type --delay 60 Archive
+xdotool key Return
+sleep 1
+[ -d "$D/Archive" ] || fail "New folder made nothing: $(ls "$D")"
+xdotool key Delete
+sleep 1
+[ ! -e "$D/Archive" ] && [ -d "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Delete didn't trash the new folder"
+echo "ok: New folder, then Delete moved it to the trash"
+xdotool mousemove --window "$id" 520 150 click 3
+sleep 0.6
+import -window root "$out/8-menu.png"
+xdotool key Escape
+sleep 0.3
+xdotool key Escape
+wait $caller || fail "OpenFile call failed"
+grep -q "^(uint32 1, " "$work/acts.out" || fail "Escape answered $(cat "$work/acts.out")"
+echo "ok: right-click menu shown, Escape cancelled"
+
+fi
+# 5. Through xdg-desktop-portal, as an app sees it.
+xdp=/usr/lib/xdg-desktop-portal
+if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
+    "$build/uqportal" enable >/dev/null
+    mkdir -p "$work/portals"
+    cp "$repo/data/uq.portal" "$work/portals/"
+    # With XDG_DESKTOP_PORTAL_DIR set, the frontend reads portals.conf only from there too.
+    cp "$XDG_CONFIG_HOME/xdg-desktop-portal/hyprland-portals.conf" "$work/portals/"
+    XDG_DESKTOP_PORTAL_DIR="$work/portals" G_MESSAGES_DEBUG=all "$xdp" -r -v >"$work/xdp.log" 2>&1 &
+    xdpid=$!
+    sleep 2
+    python3 "$here/portal-client.py" 'Attach a file' "$HOME/Pictures" > "$work/client.out" &
+    client=$!
+    window 'Attach a file' 9-through-portal
+    xdotool key Down Return
+    wait $client || true
+    kill $xdpid 2>/dev/null || true
+    grep -q "^0 file://$HOME/Pictures/logo.svg" "$work/client.out" \
+        || { tail -n 20 "$work/xdp.log" >&2; fail "the app got: $(cat "$work/client.out")"; }
+    echo "ok: xdg-desktop-portal used uqportal's FileChooser"
+fi
+echo "all smoke checks passed"

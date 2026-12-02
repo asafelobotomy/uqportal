@@ -1,0 +1,53 @@
+// The dialog's side list (home, the XDG user folders, the user's GTK bookmarks, mounted drives)
+// and the small file jobs the dialog asks for (typed-path completion, New folder). Qt Core only.
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+
+namespace uqportal {
+
+/// A name that can be saved: "" when fine, else a sentence (empty, a slash, "." or "..").
+QString nameProblem(const QString &name);
+
+class Fs : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString home READ home CONSTANT)
+
+public:
+    using QObject::QObject;
+    QString home() const;
+
+    /// [{name, path, icon, section}] with section "places", "bookmarks" or "drives".
+    Q_INVOKABLE QVariantList places() const;
+
+    /// "~/Doc" → "/home/u/Doc"; a relative path is taken from `base`; "" stays "".
+    Q_INVOKABLE QString resolve(const QString &typed, const QString &base) const;
+
+    /// The folders (with a trailing "/") and, unless `dirsOnly`, files whose path starts with
+    /// `typed` (resolved against `base`), sorted, at most 50. Hidden ones only when the typed
+    /// name starts with ".".
+    Q_INVOKABLE QStringList complete(const QString &typed, const QString &base, bool dirsOnly) const;
+
+    Q_INVOKABLE bool isDir(const QString &path) const;
+    Q_INVOKABLE bool exists(const QString &path) const;
+    Q_INVOKABLE bool isWritableDir(const QString &path) const;
+    Q_INVOKABLE QString parentOf(const QString &path) const;
+
+    /// Makes `name` in `parent`. "" on success, else a sentence saying why not.
+    Q_INVOKABLE QString makeFolder(const QString &parent, const QString &name) const;
+
+    /// uqportal::nameProblem, for QML.
+    Q_INVOKABLE QString nameProblem(const QString &name) const { return uqportal::nameProblem(name); }
+
+    /// The start of a text file for the preview (at most 4 KB and 40 lines), or "" when it isn't
+    /// text.
+    Q_INVOKABLE QString textPreview(const QString &path) const;
+
+    /// The bookmarks in GTK's bookmarks file text ("file:///path Label" lines): [{name, path}].
+    static QVariantList parseBookmarks(const QString &text);
+};
+
+} // namespace uqportal

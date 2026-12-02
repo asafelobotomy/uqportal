@@ -1,0 +1,156 @@
+// uqportal's page in uQ Settings (docs/settings-pages.md in the uQ repository), laid out like
+// Settings' own pages (uq_api = 2). Every read and change is a `uqportal` command declared in
+// page.toml; all text goes through UqLabel. The pure parts live in logic.js.
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.uq.settings
+import "logic.js" as Logic
+
+SettingsPage {
+    id: page
+
+    property var ctx
+    property string highlight
+    property var status: null
+    property var config: null
+    property string readError: ""
+    property string note: ""
+    property bool working: false
+    property bool dead: false
+    property var watches: []
+
+    pageId: "uqportal"
+
+    Component.onDestruction: {
+        dead = true;
+        if (ctx)
+            for (const w of watches)
+                ctx.command.unwatch(w);
+    }
+
+    onCtxChanged: {
+        if (!ctx)
+            return;
+        page.watches.push(ctx.command.watch("status", r => {
+            if (page.dead)
+                return;
+            const s = Logic.parseStatus(r);
+            page.status = s.ok ? s : null;
+            page.readError = s.ok ? page.readError : s.error;
+        }));
+        page.watches.push(ctx.command.watch("config", r => {
+            if (page.dead)
+                return;
+            const c = Logic.parseConfig(r);
+            page.config = c.ok ? c.values : null;
+            page.readError = c.ok ? "" : c.error;
+        }));
+    }
+
+    function value(key) {
+        return page.config ? page.config[key] : undefined;
+    }
+
+    function run(id, args) {
+        if (!ctx || page.working)
+            return;
+        page.working = true;
+        page.note = "";
+        ctx.command.run(id, args, r => {
+            if (page.dead)
+                return;
+            page.working = false;
+            if (r.error || r.cancelled)
+                page.note = Logic.failure(r);
+        });
+    }
+
+    banners: [
+        ErrorCard {
+            visible: page.readError !== ""
+            title: "Couldn't read the file picker's settings"
+            detail: page.readError
+        }
+    ]
+
+    SettingsTab {
+        title: "File picker"
+        iconName: "io.github.asafelobotomy.uqportal"
+
+        SettingsCard {
+            title: "uQ's file picker"
+            iconName: "document-open"
+            help: "Browsers, Electron apps and Flatpak apps ask the desktop portal for their Open, Save and Open with dialogs. uQ answers with its own, in your theme."
+
+            SwitchRow {
+                settingId: "enabled"
+                label: "Use uQ's file picker and Open with dialog"
+                highlight: page.highlight
+                value: !!page.status && page.status.enabled
+                enabled: page.status !== null && !page.working
+                onChosen: v => page.run(v ? "enable" : "disable", [])
+            }
+            UqLabel {
+                text: page.note !== "" ? page.note : (page.status ? page.status.summary : "Checking…")
+                color: page.note !== "" ? ((page.ctx && page.ctx.theme.colors && page.ctx.theme.colors.error) || "red")
+                                        : ((page.ctx && page.ctx.theme.colors && page.ctx.theme.colors.text_muted) || "gray")
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+        }
+
+        SettingsCard {
+            title: "Files"
+            iconName: "folder"
+
+            SwitchRow {
+                settingId: "show_hidden"
+                label: "Show hidden files"
+                highlight: page.highlight
+                value: page.value("show_hidden") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["show_hidden", v ? "true" : "false"])
+                HelpTip { tip: "Ctrl+H in the picker does the same." }
+            }
+            SwitchRow {
+                settingId: "folders_first"
+                label: "List folders before files"
+                highlight: page.highlight
+                value: page.value("folders_first") !== "false"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["folders_first", v ? "true" : "false"])
+            }
+            SwitchRow {
+                settingId: "preview"
+                label: "Show a preview of the selected picture"
+                highlight: page.highlight
+                value: page.value("preview") !== "false"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["preview", v ? "true" : "false"])
+            }
+            SettingRow {
+                settingId: "sort"
+                label: "Sort files"
+                highlight: page.highlight
+                UqComboBox {
+                    model: Logic.SORTS.map(c => c[1])
+                    currentIndex: Logic.indexOf(Logic.SORTS, page.value("sort"))
+                    enabled: page.config !== null && !page.working
+                    onActivated: i => page.run("config-set", ["sort", Logic.SORTS[i][0]])
+                }
+            }
+            SettingRow {
+                settingId: "start_in"
+                label: "Start in"
+                highlight: page.highlight
+                UqComboBox {
+                    model: Logic.STARTS.map(c => c[1])
+                    currentIndex: Logic.indexOf(Logic.STARTS, page.value("start_in"))
+                    enabled: page.config !== null && !page.working
+                    onActivated: i => page.run("config-set", ["start_in", Logic.STARTS[i][0]])
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,138 @@
+#include "dialogs.h"
+
+#include "clipboard.h"
+#include "config.h"
+#include "fileops.h"
+#include "foldermodel.h"
+#include "iconprovider.h"
+#include "places.h"
+
+#include <QIcon>
+#include <QQmlComponent>
+#include <QWindow>
+
+namespace uqportal {
+
+Ctl::Ctl(QVariantMap req, Answer answer, Done done, QObject *parent)
+    : QObject(parent), m_req(std::move(req)), m_answer(std::move(answer)), m_done(std::move(done))
+{
+    m_choices = m_req.value(QStringLiteral("choices")).toList();
+}
+
+void Ctl::setChoices(const QVariantList &c)
+{
+    m_choices = c;
+    emit choicesChanged();
+}
+
+void Ctl::accept(const QVariantList &args) { finish(0, m_answer ? m_answer(args) : QVariantMap()); }
+void Ctl::cancel() { finish(1, {}); }
+void Ctl::close() { finish(2, {}); }
+
+void Ctl::finish(uint response, const QVariantMap &results)
+{
+    if (m_finished)
+        return;
+    m_finished = true;
+    if (m_done)
+        m_done(response, results);
+    emit finished();
+}
+
+AppState::AppState(QObject *parent) : QObject(parent), m_theme(uqtheme::tokensPath("UQPORTAL_UQ_TOKENS"))
+{
+    m_config = config::load();
+    connect(&m_theme, &uqtheme::Watcher::tokensChanged, this, &AppState::applyIconTheme);
+    applyIconTheme();
+}
+
+QObject *AppState::fs()
+{
+    if (!m_fs)
+        m_fs = new Fs(this);
+    return m_fs;
+}
+
+QObject *AppState::ops()
+{
+    if (!m_ops)
+        m_ops = new FileOps(this);
+    return m_ops;
+}
+
+QObject *AppState::clipboard()
+{
+    if (!m_clipboard)
+        m_clipboard = new Clipboard(this);
+    return m_clipboard;
+}
+
+void AppState::reloadConfig()
+{
+    m_config = config::load();
+    emit configChanged();
+}
+
+void AppState::setConfig(const QString &key, const QString &value)
+{
+    QString error;
+    if (!config::set(key, value, &error))
+        qWarning("[UQPORTAL-002] couldn't save %s: %s", qPrintable(key), qPrintable(error));
+    reloadConfig();
+}
+
+void AppState::applyIconTheme()
+{
+    // uQ's icon theme (Papirus by default) when uQ names one; otherwise the platform's.
+    const QString name = m_theme.tokens().value(QStringLiteral("iconTheme")).toString();
+    if (!name.isEmpty())
+        QIcon::setThemeName(name);
+    else if (QIcon::themeName().isEmpty() || QIcon::themeName() == QLatin1String("hicolor"))
+        QIcon::setThemeName(QStringLiteral("Papirus"));
+    QIcon::setFallbackThemeName(QStringLiteral("hicolor"));
+}
+
+Dialogs::Dialogs(QObject *parent) : QObject(parent), m_app(new AppState(this))
+{
+    m_engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
+    qmlRegisterSingletonInstance("UqPortal", 1, 0, "App", m_app);
+    qmlRegisterType<FolderModel>("UqPortal", 1, 0, "FolderModel");
+}
+
+bool Dialogs::open(const QString &type, Ctl *ctl, const QString &parentWindow)
+{
+    m_app->reloadConfig();
+    QQmlComponent comp(&m_engine, QStringLiteral("UqPortal"), type);
+    QObject *obj = comp.createWithInitialProperties({{QStringLiteral("ctl"), QVariant::fromValue<QObject *>(ctl)}});
+    auto *win = qobject_cast<QQuickWindow *>(obj);
+    if (!win) {
+        qWarning("[UQPORTAL-003] couldn't open the %s window: %s", qPrintable(type), qPrintable(comp.errorString()));
+        delete obj;
+        ctl->close();
+        ctl->deleteLater();
+        return false;
+    }
+    ctl->setParent(win);
+    if (parentWindow.startsWith(QLatin1String("x11:"))) {
+        bool ok = false;
+        const WId id = parentWindow.mid(4).toULongLong(&ok, 16);
+        if (ok && id)
+            win->setTransientParent(QWindow::fromWinId(id));
+    }
+    ++m_open;
+    connect(ctl, &Ctl::finished, win, [this, win] {
+        win->hide();
+        win->deleteLater();
+        --m_open;
+    });
+    // The window manager's close button is a Cancel.
+    connect(win, &QWindow::visibleChanged, ctl, [ctl](bool visible) {
+        if (!visible)
+            ctl->cancel();
+    });
+    win->show();
+    win->requestActivate();
+    return true;
+}
+
+} // namespace uqportal

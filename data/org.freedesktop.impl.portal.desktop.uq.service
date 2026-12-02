@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.uq
+Exec=/usr/bin/uqportal service
+SystemdService=uqportal.service
