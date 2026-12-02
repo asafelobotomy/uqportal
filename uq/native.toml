@@ -1,0 +1,27 @@
+# uQ kits this repo vendors unchanged (uQ's native/README.md). CI: scripts/check-uq-native.sh
+
+[uq-consts]
+version = "1.0.0"
+files = ["qml/UqThemeBase.qml"]
+
+[uq-theme]
+version = "1.1.0"
+files = ["src/core/uqtheme.h", "src/core/uqtheme.cpp"]
+
+[uq-diag]
+version = "1.0.1"
+files = ["src/core/uqdiag.h", "src/core/uqdiag.cpp"]
+codes = "uq/diag/uqportal.toml"
+sources = ["src", "qml"]
+
+[uq-loc]
+version = "1.0.0"
+files = ["scripts/check-loc.sh"]
+
+[uq-page]
+version = "1.0.0"
+files = ["uq/pages/uqportal/uq-page.js"]
+
+[uq-pagetest]
+version = "1.0.0"
+dir = "tests/uq"

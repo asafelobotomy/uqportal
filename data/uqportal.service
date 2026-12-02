@@ -1,0 +1,11 @@
+[Unit]
+Description=uQ's file picker and Open with dialog (xdg-desktop-portal backend)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.uq
+ExecStart=/usr/bin/uqportal service
+Restart=on-failure
+Slice=session.slice

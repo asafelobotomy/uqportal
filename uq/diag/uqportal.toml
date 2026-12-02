@@ -1,0 +1,25 @@
+# uqportal's problem codes for uQ (`uqctl log`, `uqctl explain`, Settings › Problems). Installed as
+# /usr/share/uq/diag/uqportal.toml. A code never changes meaning: set `retired = true` on one
+# nothing logs any more, and give a new problem the next number.
+app = "uqportal"
+
+[[code]]
+id = "UQPORTAL-001"
+severity = "error"
+title = "uQ's file picker couldn't start"
+means = "uqportal couldn't join the session bus, so apps that ask the desktop portal for a file picker or an Open with dialog get none (or the GTK one, if it is installed)."
+fix = "Log out and in. If it keeps happening, run `uqportal service --replace` in a terminal and look at what it says."
+
+[[code]]
+id = "UQPORTAL-002"
+severity = "warn"
+title = "A file picker setting wasn't saved"
+means = "The file picker couldn't write ~/.config/uqportal/config, so a change such as Show hidden files lasts only for this dialog."
+fix = "Check that ~/.config/uqportal can be written (it should belong to you), or change the setting on uQ Settings' File picker page."
+
+[[code]]
+id = "UQPORTAL-003"
+severity = "error"
+title = "A file picker window couldn't open"
+means = "uqportal got a request but couldn't build its window, so the app was told the dialog was closed."
+fix = "Update uqportal and Qt together (bindleup). The logged line names what was missing."

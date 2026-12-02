@@ -1,3 +1,54 @@
 # uqportal
 
-uQ's own xdg-desktop-portal backend: a themed file chooser and Open with dialog.
+uQ's file picker and Open with dialog. Firefox, Brave, Chromium, Electron apps and every Flatpak
+ask the desktop portal (xdg-desktop-portal) for their Open, Save and "Open with" dialogs. On uQ
+those used to be GTK's; uqportal answers instead, in the uQ theme, and follows theme changes live.
+
+![Open](docs/screenshots/2-open-search.png)
+
+| Save | Open with |
+|---|---|
+| ![Save](docs/screenshots/3-save.png) | ![Open with](docs/screenshots/4-open-with.png) |
+
+## What it does
+
+- **Open**: one file, many (Ctrl and Shift click), or a folder. Type to search the folder, or
+  type `/` or `~` for a location with Tab completion. The app's file type filters are a
+  drop-down. Pictures get a preview.
+- **Save** and **Save files**: the suggested name with its extension left alone, Replace
+  before overwriting, New folder (Ctrl+Shift+N), and the name's extension follows the chosen
+  file type.
+- **Open with**: the apps the portal offers, the last one used first and picked, with search.
+- The side list has Home, your user folders, the bookmarks Dolphin, Nautilus and Thunar share
+  (`~/.config/gtk-3.0/bookmarks`) and your drives.
+- Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
+  sort order, folders first and picture previews are remembered for every app.
+- Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Ctrl+L (location).
+
+## Use it
+
+```sh
+uqportal enable     # apps that ask the portal get uQ's dialogs (Bindle does this on uQ)
+uqportal disable    # back to the dialogs they used before
+uqportal status
+uqportal config set show_hidden true
+```
+
+`enable` adds two lines to `~/.config/xdg-desktop-portal/<desktop>-portals.conf` (for uQ,
+`hyprland-portals.conf`), keeping everything else in the file, and restarts xdg-desktop-portal.
+`disable` takes them away again. On uQ, Settings › Apps › File picker has the same switches.
+
+Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or its
+`widget.use-xdg-desktop-portal.file-picker` is 1); uQ sets that for its session.
+
+## Build
+
+Qt 6.5 or newer (Core, Gui, DBus, Qml, Quick, QuickControls2).
+
+```sh
+cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
+node --test 'tests/**/*.test.mjs'
+sh tests/gui/smoke.sh build shots    # Xvfb, dbus, xdotool, gdbus, python-gobject
+```
+
+The AUR package is `uqportal`. Problems are logged with uQ's codes (`uqctl explain UQPORTAL-001`).

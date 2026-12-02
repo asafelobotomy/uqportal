@@ -1,0 +1,183 @@
+#include "config.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QStandardPaths>
+
+namespace uqportal::config {
+
+namespace {
+
+const QStringList kBool = {QStringLiteral("true"), QStringLiteral("false")};
+
+QString home() { return QDir::homePath(); }
+
+QString xdg(const char *var, const QString &fallback)
+{
+    const QString v = qEnvironmentVariable(var);
+    return QDir::isAbsolutePath(v) ? v : home() + fallback;
+}
+
+QString statePath()
+{
+    const QString o = qEnvironmentVariable("UQPORTAL_STATE");
+    return !o.isEmpty() ? o : xdg("XDG_STATE_HOME", QStringLiteral("/.local/state")) + QStringLiteral("/uqportal/last-folders");
+}
+
+const Key *find(const QString &name)
+{
+    for (const Key &k : keys())
+        if (k.name == name)
+            return &k;
+    return nullptr;
+}
+
+QString readText(const QString &file)
+{
+    QFile f(file);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 64 * 1024)
+        return QString();
+    return QString::fromUtf8(f.readAll());
+}
+
+// `key = value` → (key, value); anything else → empty key.
+std::pair<QString, QString> split(const QString &line)
+{
+    const QString t = line.trimmed();
+    if (t.startsWith(QLatin1Char('#')))
+        return {};
+    const qsizetype eq = t.indexOf(QLatin1Char('='));
+    if (eq <= 0)
+        return {};
+    return {t.left(eq).trimmed(), t.mid(eq + 1).trimmed()};
+}
+
+} // namespace
+
+const QList<Key> &keys()
+{
+    static const QList<Key> k = {
+        {QStringLiteral("show_hidden"), QStringLiteral("false"), kBool,
+         QStringLiteral("Show hidden files (names starting with a dot)")},
+        {QStringLiteral("sort"), QStringLiteral("name"),
+         {QStringLiteral("name"), QStringLiteral("modified"), QStringLiteral("size")},
+         QStringLiteral("Sort files by name, newest first, or largest first")},
+        {QStringLiteral("folders_first"), QStringLiteral("true"), kBool,
+         QStringLiteral("List folders before files")},
+        {QStringLiteral("preview"), QStringLiteral("true"), kBool,
+         QStringLiteral("Show a preview of the selected picture")},
+        {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
+         QStringLiteral("Open where the app last picked a file, or always in your home folder")},
+    };
+    return k;
+}
+
+QString path()
+{
+    const QString o = qEnvironmentVariable("UQPORTAL_CONFIG");
+    return !o.isEmpty() ? o : xdg("XDG_CONFIG_HOME", QStringLiteral("/.config")) + QStringLiteral("/uqportal/config");
+}
+
+QVariantMap parse(const QString &text)
+{
+    QVariantMap m;
+    for (const Key &k : keys())
+        m.insert(k.name, k.fallback);
+    for (const QString &line : text.split(QLatin1Char('\n'))) {
+        const auto [key, value] = split(line);
+        const Key *k = find(key);
+        if (k && k->allowed.contains(value))
+            m.insert(key, value);
+    }
+    return m;
+}
+
+QVariantMap load(const QString &file) { return parse(readText(file)); }
+
+QString withValue(const QString &text, const QString &key, const QString &value, QString *error)
+{
+    const Key *k = find(key);
+    if (!k) {
+        *error = QStringLiteral("uqportal has no setting called “%1”.").arg(key);
+        return text;
+    }
+    if (!value.isEmpty() && !k->allowed.contains(value)) {
+        *error = QStringLiteral("%1 can be %2, not “%3”.").arg(key, k->allowed.join(QStringLiteral(" or ")), value);
+        return text;
+    }
+    QStringList out;
+    bool done = false;
+    for (const QString &line : text.split(QLatin1Char('\n'))) {
+        if (split(line).first == key) {
+            if (!done && !value.isEmpty())
+                out << key + QStringLiteral(" = ") + value;
+            done = true;
+            continue;
+        }
+        out << line;
+    }
+    while (!out.isEmpty() && out.last().trimmed().isEmpty())
+        out.removeLast();
+    if (!done && !value.isEmpty())
+        out << key + QStringLiteral(" = ") + value;
+    return out.isEmpty() ? QString() : out.join(QLatin1Char('\n')) + QLatin1Char('\n');
+}
+
+bool writeAtomically(const QString &file, const QByteArray &data)
+{
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    QSaveFile f(file);
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(data);
+    return f.commit();
+}
+
+bool set(const QString &key, const QString &value, QString *error, const QString &file)
+{
+    const QString before = readText(file);
+    error->clear();
+    const QString after = withValue(before, key, value, error);
+    if (!error->isEmpty())
+        return false;
+    if (!writeAtomically(file, after.toUtf8())) {
+        *error = QStringLiteral("Couldn't write %1.").arg(file);
+        return false;
+    }
+    return true;
+}
+
+QString startFolder(const QString &appId, const QString &requested, const QVariantMap &cfg)
+{
+    if (!requested.isEmpty() && QFileInfo(requested).isDir())
+        return QDir(requested).absolutePath();
+    if (cfg.value(QStringLiteral("start_in")).toString() == QLatin1String("last")) {
+        const QString key = appId.isEmpty() ? QStringLiteral("-") : appId;
+        for (const QString &line : readText(statePath()).split(QLatin1Char('\n'))) {
+            const auto [k, v] = split(line);
+            if (k == key && QFileInfo(v).isDir())
+                return v;
+        }
+    }
+    return home();
+}
+
+void rememberFolder(const QString &appId, const QString &folder)
+{
+    const QString key = appId.isEmpty() ? QStringLiteral("-") : appId;
+    if (key.contains(QLatin1Char('=')) || key.contains(QLatin1Char('\n')) || folder.contains(QLatin1Char('\n')))
+        return;
+    QStringList out;
+    for (const QString &line : readText(statePath()).split(QLatin1Char('\n')))
+        if (!line.trimmed().isEmpty() && split(line).first != key)
+            out << line;
+    out << key + QStringLiteral(" = ") + folder;
+    // The newest 200 apps are enough.
+    if (out.size() > 200)
+        out = out.mid(out.size() - 200);
+    writeAtomically(statePath(), (out.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
+}
+
+} // namespace uqportal::config

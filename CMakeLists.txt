@@ -1,0 +1,75 @@
+cmake_minimum_required(VERSION 3.21)
+
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" UQPORTAL_VERSION LIMIT_COUNT 1)
+project(uqportal VERSION ${UQPORTAL_VERSION} LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+option(UQPORTAL_TESTS "Build the core tests" ON)
+
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui DBus Qml Quick QuickControls2)
+qt_standard_project_setup(REQUIRES 6.5)
+
+# Everything without a window: the request and results vardicts, the folder model, places,
+# desktop entries, settings, portals.conf and the CLI. The tests use only this.
+add_library(uqportal_core STATIC
+    src/core/request.cpp src/core/request.h
+    src/core/portalconf.cpp src/core/portalconf.h
+    src/core/config.cpp src/core/config.h
+    src/core/apps.cpp src/core/apps.h
+    src/core/places.cpp src/core/places.h
+    src/core/foldermodel.cpp src/core/foldermodel.h
+    src/core/cli.cpp src/core/cli.h
+    src/core/uqtheme.cpp src/core/uqtheme.h
+    src/core/uqdiag.cpp src/core/uqdiag.h
+)
+target_include_directories(uqportal_core PUBLIC src/core)
+target_compile_definitions(uqportal_core PUBLIC UQPORTAL_VERSION="${PROJECT_VERSION}")
+target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::DBus)
+
+qt_add_executable(uqportal
+    src/main.cpp
+    src/ui/service.cpp src/ui/service.h
+    src/ui/dialogs.cpp src/ui/dialogs.h
+    src/ui/iconprovider.h
+)
+target_include_directories(uqportal PRIVATE src/ui)
+
+# Must be set before the module is defined, or qmldir lists Theme as a plain type.
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_qml_module(uqportal
+    URI UqPortal
+    VERSION 1.0
+    QML_FILES
+        qml/Theme.qml qml/UqThemeBase.qml qml/logic.js
+        qml/Btn.qml qml/Field.qml qml/Txt.qml
+        qml/FileDialog.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
+        qml/Sidebar.qml qml/FileList.qml qml/Preview.qml qml/Footer.qml
+        qml/AppDialog.qml
+)
+
+target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+
+if(UQPORTAL_TESTS)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    foreach(t request portalconf config apps places foldermodel cli)
+        add_executable(tst_${t} tests/core/tst_${t}.cpp)
+        target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
+        add_test(NAME ${t} COMMAND tst_${t})
+        set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endforeach()
+endif()
+
+include(GNUInstallDirs)
+install(TARGETS uqportal RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES data/uq.portal DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal/portals)
+install(FILES data/org.freedesktop.impl.portal.desktop.uq.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
+install(FILES data/uqportal.service DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/systemd/user)
+install(FILES data/io.github.asafelobotomy.uqportal.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES icons/io.github.asafelobotomy.uqportal.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES uq/diag/uqportal.toml DESTINATION ${CMAKE_INSTALL_DATADIR}/uq/diag)
+install(DIRECTORY uq/pages/uqportal/ DESTINATION ${CMAKE_INSTALL_DATADIR}/uq/settings/pages/uqportal)

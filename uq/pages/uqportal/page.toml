@@ -1,0 +1,83 @@
+# uqportal's page in uQ Settings (Apps > File picker). Installed to
+# /usr/share/uq/settings/pages/uqportal/ by the uqportal package; inert without uQ.
+# Reference: docs/settings-pages.md in the uQ repository. Every read and change is a `uqportal`
+# command (see `uqportal --help`); nothing here runs as root.
+uq_api = 2
+id = "uqportal"
+name = "File picker"
+icon = "io.github.asafelobotomy.uqportal"
+qml = "Page.qml"
+keywords = ["file picker", "file chooser", "open file", "save as", "dialog", "portal", "open with", "browse", "upload"]
+
+[[setting]]
+id = "enabled"
+label = "Use uQ's file picker"
+keywords = ["gtk", "firefox", "brave", "chrome", "electron", "flatpak", "xdg-desktop-portal", "open with"]
+
+[[setting]]
+id = "show_hidden"
+label = "Show hidden files"
+keywords = ["dot files", "hidden", "ctrl+h"]
+
+[[setting]]
+id = "folders_first"
+label = "Folders first"
+keywords = ["sort", "folders", "directories"]
+
+[[setting]]
+id = "preview"
+label = "Picture previews"
+keywords = ["thumbnail", "preview", "image"]
+
+[[setting]]
+id = "sort"
+label = "Sort files"
+keywords = ["order", "name", "newest", "largest", "size", "date"]
+
+[[setting]]
+id = "start_in"
+label = "Start in"
+keywords = ["folder", "last folder", "home", "remember"]
+
+[requires]
+bins = ["uqportal"]
+
+# ---- reads
+
+# Whether apps get uQ's dialogs: the user's portals.conf for this desktop.
+[[command]]
+id = "status"
+argv = ["/usr/bin/uqportal", "status"]
+output = "json"
+timeout_ms = 8000
+watch = { files = ["~/.config/xdg-desktop-portal"] }
+
+# Every setting with its value (defaults filled in), from ~/.config/uqportal/config.
+[[command]]
+id = "config"
+argv = ["/usr/bin/uqportal", "config"]
+output = "json"
+timeout_ms = 8000
+watch = { files = ["~/.config/uqportal/config"] }
+
+# ---- writes
+
+[[command]]
+id = "enable"
+argv = ["/usr/bin/uqportal", "enable"]
+output = "text"
+timeout_ms = 20000
+
+[[command]]
+id = "disable"
+argv = ["/usr/bin/uqportal", "disable"]
+output = "text"
+timeout_ms = 20000
+confirm = "Go back to the file picker apps used before (GTK's)?"
+
+[[command]]
+id = "config-set"
+argv = ["/usr/bin/uqportal", "config", "set"]
+output = "text"
+timeout_ms = 8000
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|sort|start_in)$" }, { name = "value", pattern = "^(true|false|name|modified|size|last|home)$" }]

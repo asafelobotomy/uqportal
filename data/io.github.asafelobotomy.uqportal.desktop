@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=uQ file picker
+Comment=uQ's file picker and Open with dialog for apps that ask the desktop portal
+Icon=io.github.asafelobotomy.uqportal
+Exec=/usr/bin/uqportal service
+NoDisplay=true

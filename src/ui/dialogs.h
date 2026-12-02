@@ -1,0 +1,97 @@
+// The dialog windows. One QML engine for the whole service; each portal request gets a window
+// (FileDialog.qml or AppDialog.qml) and a Ctl, the object that window answers through. When the
+// window answers or closes, `done` runs once with the portal response (0 chose, 1 cancelled,
+// 2 closed by the app) and the results vardict.
+#pragma once
+
+#include "uqtheme.h"
+
+#include <QObject>
+#include <QPointer>
+#include <QQmlEngine>
+#include <QQuickWindow>
+#include <QVariantMap>
+#include <functional>
+
+namespace uqportal {
+
+class Fs;
+
+class Ctl : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QVariantMap req READ req CONSTANT)
+    Q_PROPERTY(QVariantList choices READ choices NOTIFY choicesChanged)
+
+public:
+    using Done = std::function<void(uint response, const QVariantMap &results)>;
+    using Answer = std::function<QVariantMap(const QVariantList &args)>;
+    Ctl(QVariantMap req, Answer answer, Done done, QObject *parent = nullptr);
+
+    QVariantMap req() const { return m_req; }
+    QVariantList choices() const { return m_choices; }
+    void setChoices(const QVariantList &c);
+
+    /// The window's answer, passed to the Answer function that makes the results vardict.
+    Q_INVOKABLE void accept(const QVariantList &args);
+    Q_INVOKABLE void cancel();
+    /// The app closed the request (Request.Close): response 2.
+    void close();
+
+signals:
+    void choicesChanged();
+    void finished();
+
+private:
+    void finish(uint response, const QVariantMap &results);
+    QVariantMap m_req;
+    QVariantList m_choices;
+    Answer m_answer;
+    Done m_done;
+    bool m_finished = false;
+};
+
+/// The QML singleton `App`: the theme, the file helpers and the settings.
+class AppState : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(uqtheme::Watcher *theme READ theme CONSTANT)
+    Q_PROPERTY(QObject *fs READ fs CONSTANT)
+    Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
+
+public:
+    explicit AppState(QObject *parent = nullptr);
+    uqtheme::Watcher *theme() { return &m_theme; }
+    QObject *fs();
+    QVariantMap config() const { return m_config; }
+    void reloadConfig();
+    /// Saves one setting from the dialog (Ctrl+H, the sort menu) so the next dialog keeps it.
+    Q_INVOKABLE void setConfig(const QString &key, const QString &value);
+
+signals:
+    void configChanged();
+
+private:
+    void applyIconTheme();
+    uqtheme::Watcher m_theme;
+    Fs *m_fs = nullptr;
+    QVariantMap m_config;
+};
+
+class Dialogs : public QObject {
+    Q_OBJECT
+
+public:
+    explicit Dialogs(QObject *parent = nullptr);
+    /// Opens `type` ("FileDialog" or "AppDialog") for `ctl`, which it takes ownership of.
+    /// `parentWindow` is the portal's window identifier ("x11:1a2b"; Wayland handles are left
+    /// to the compositor's rules).
+    bool open(const QString &type, Ctl *ctl, const QString &parentWindow);
+    int openCount() const { return m_open; }
+    AppState *app() { return m_app; }
+
+private:
+    QQmlEngine m_engine;
+    AppState *m_app;
+    int m_open = 0;
+};
+
+} // namespace uqportal
