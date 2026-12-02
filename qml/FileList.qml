@@ -4,9 +4,10 @@ import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
 
-// The folder's entries: icon, name, size and date. Click selects (Ctrl and Shift add when many
-// may be picked), double click or Enter opens a folder or picks the file, Backspace goes up and
-// typing searches (or, starting with "/" or "~", types a location).
+// The folder's entries: icon, name, size and date. Click selects (Ctrl and Shift add), double
+// click or Enter opens a folder or picks the file, right click opens the file menu
+// (FileActions.qml), Backspace goes up and typing searches (or, starting with "/" or "~", types
+// a location).
 Rectangle {
     id: pane
     required property var dialog
@@ -48,6 +49,23 @@ Rectangle {
         Accessible.role: Accessible.List
         Accessible.name: "Files in " + pane.dialog.folder
         ScrollBar.vertical: ScrollBar {}
+
+        // Right click on a row picks it (unless it is already among the picked ones); on empty
+        // space it picks nothing. Then the file menu.
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: point => {
+                view.forceActiveFocus();
+                const row = view.indexAt(point.position.x + view.contentX, point.position.y + view.contentY);
+                if (row < 0)
+                    pane.dialog.clearSelection();
+                else if (!pane.dialog.selected[row]) {
+                    view.currentIndex = row;
+                    pane.dialog.clickRow(row, 0);
+                }
+                pane.dialog.actions.openMenu();
+            }
+        }
 
         onCurrentIndexChanged: if (currentIndex >= 0 && activeFocus && !pane.dialog.selected[currentIndex]) pane.dialog.clickRow(currentIndex, 0)
         Keys.onReturnPressed: pane.dialog.activateRow(currentIndex)

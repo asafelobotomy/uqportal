@@ -3,7 +3,9 @@
 #   1. OpenFile: type to search, Enter, and the reply names the file;
 #   2. SaveFile: the suggested name, Enter, the reply names the file in the start folder;
 #   3. ChooseApplication: the last choice is selected, Enter answers it;
-#   4. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
+#   4. file actions in the picker: Copy + Paste, Rename (F2), New folder, Move to trash and the
+#      right-click menu;
+#   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
 #      FileChooser to uqportal, and the app's Response carries the picked file.
 # Screenshots of each dialog go to OUT (default shots/).
 #
@@ -117,8 +119,46 @@ wait $caller || fail "ChooseApplication call failed"
 grep -q "{'choice': <'io.github.asafelobotomy.uqword'>}" "$work/app.out" || fail "ChooseApplication answered $(cat "$work/app.out")"
 echo "ok: ChooseApplication answered the last choice"
 
+# 4. File actions: Copy + Paste, F2, New folder, Delete (to the trash), the right-click menu.
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t4 \
+    org.mozilla.firefox '' 'Pick a file' "{'current_folder': $(ay "$HOME/Documents")}" > "$work/acts.out" &
+caller=$!
+window 'Pick a file' 6-actions
+D="$HOME/Documents"
+xdotool key Down Down ctrl+c ctrl+v
+sleep 1.2
+[ -f "$D/budget-2026 (copy).ods" ] || fail "Copy + Paste made no copy: $(ls "$D")"
+echo "ok: Copy + Paste kept both as “budget-2026 (copy).ods”"
+xdotool key F2
+sleep 0.6
+import -window root "$out/7-rename.png"
+xdotool type --delay 60 q3
+xdotool key Return
+sleep 1
+[ -f "$D/q3.ods" ] && [ ! -e "$D/budget-2026.ods" ] || fail "F2 didn't rename: $(ls "$D")"
+echo "ok: F2 renamed to q3.ods"
+xdotool key ctrl+shift+n
+sleep 0.5
+xdotool type --delay 60 Archive
+xdotool key Return
+sleep 1
+[ -d "$D/Archive" ] || fail "New folder made nothing: $(ls "$D")"
+xdotool key Delete
+sleep 1
+[ ! -e "$D/Archive" ] && [ -d "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Delete didn't trash the new folder"
+echo "ok: New folder, then Delete moved it to the trash"
+xdotool mousemove --window "$id" 520 150 click 3
+sleep 0.6
+import -window root "$out/8-menu.png"
+xdotool key Escape
+sleep 0.3
+xdotool key Escape
+wait $caller || fail "OpenFile call failed"
+grep -q "^(uint32 1, " "$work/acts.out" || fail "Escape answered $(cat "$work/acts.out")"
+echo "ok: right-click menu shown, Escape cancelled"
+
 fi
-# 4. Through xdg-desktop-portal, as an app sees it.
+# 5. Through xdg-desktop-portal, as an app sees it.
 xdp=/usr/lib/xdg-desktop-portal
 if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
     "$build/uqportal" enable >/dev/null
@@ -131,7 +171,7 @@ if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
     sleep 2
     python3 "$here/portal-client.py" 'Attach a file' "$HOME/Pictures" > "$work/client.out" &
     client=$!
-    window 'Attach a file' 5-through-portal
+    window 'Attach a file' 9-through-portal
     xdotool key Down Return
     wait $client || true
     kill $xdpid 2>/dev/null || true

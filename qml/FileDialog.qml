@@ -19,6 +19,9 @@ Window {
     property string folder: req.startFolder
     property var backStack: []
     property var selected: ({})
+    /// Paths to pick again once the folder reloads (what was picked, or what was just made).
+    property var keep: []
+    readonly property var actions: acts
     property int anchorRow: -1
     property int filterIndex: req.currentFilter
     property var choiceValues: ({})
@@ -59,7 +62,8 @@ Window {
         globs: win.filter ? win.filter.globs : []
         search: top.searchText
         onFolderChanged: win.clearSelection()
-        onModelReset: win.clearSelection()
+        onModelAboutToBeReset: if (win.keep.length === 0) win.keep = win.selectedRows().map(r => model.get(r).path)
+        onModelReset: win.restoreSelection()
     }
 
     function go(path) {
@@ -100,15 +104,36 @@ Window {
         selected = ({});
         anchorRow = -1;
     }
+    function selectAll() {
+        if (model.count > 0)
+            selected = Logic.rangeSet(0, model.count - 1);
+    }
+    /// After a reload: the kept paths that are still in this folder are picked again.
+    function restoreSelection() {
+        const s = {};
+        let last = -1;
+        for (const p of keep) {
+            const row = fs.parentOf(p) === folder ? model.indexOf(p.slice(p.lastIndexOf("/") + 1)) : -1;
+            if (row >= 0) {
+                s[row] = true;
+                last = row;
+            }
+        }
+        keep = [];
+        selected = s;
+        anchorRow = last;
+        if (last >= 0)
+            list.setCurrent(last);
+    }
     function selectedRows() {
         return Object.keys(selected).map(k => parseInt(k)).filter(r => selected[r]).sort((a, b) => a - b);
     }
-    /// A click on `row` with `mods` (Ctrl adds, Shift extends, when many may be picked).
+    /// A click on `row` with `mods` (Ctrl adds, Shift extends). Many can be picked for Copy or
+    /// Move to trash even when the app wants one; accept() says so then.
     function clickRow(row, mods) {
-        const many = req.multiple;
-        if (many && (mods & Qt.ShiftModifier) && anchorRow >= 0) {
+        if ((mods & Qt.ShiftModifier) && anchorRow >= 0) {
             selected = Logic.rangeSet(anchorRow, row);
-        } else if (many && (mods & Qt.ControlModifier)) {
+        } else if (mods & Qt.ControlModifier) {
             const s = Object.assign({}, selected);
             s[row] = !s[row];
             selected = s;
@@ -166,6 +191,10 @@ Window {
         const rows = selectedRows().map(r => model.get(r));
         if (req.directory) {
             const dirs = rows.filter(i => i.isDir).map(i => i.path);
+            if (dirs.length > 1 && !req.multiple) {
+                problem = "Pick just one folder.";
+                return;
+            }
             finish(dirs.length > 0 ? (req.multiple ? dirs : [dirs[0]]) : [folder]);
             return;
         }
@@ -174,6 +203,10 @@ Window {
             return;
         }
         const files = rows.filter(i => !i.isDir).map(i => i.path);
+        if (files.length > 1 && !req.multiple) {
+            problem = "Pick just one file.";
+            return;
+        }
         if (files.length === 0) {
             problem = req.multiple ? "Pick one or more files first." : "Pick a file first.";
             return;
@@ -229,7 +262,6 @@ Window {
     Shortcut { sequence: "Ctrl+H"; onActivated: App.setConfig("show_hidden", model.showHidden ? "false" : "true") }
     Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
     Shortcut { sequences: ["Alt+Left", StandardKey.Back]; onActivated: win.back() }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.saving || win.pickFolder; onActivated: bottom.newFolder() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -274,6 +306,11 @@ Window {
             Layout.fillWidth: true
             dialog: win
         }
+    }
+    FileActions {
+        id: acts
+        dialog: win
+        folderModel: model
     }
 
     Component.onCompleted: {

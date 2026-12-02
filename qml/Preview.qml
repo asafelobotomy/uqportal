@@ -3,14 +3,15 @@ import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
 
-// The selected file, large: a picture's own image, otherwise its icon, with its name, type and
-// size. Hidden when preview is off or nothing is selected.
+// The selected file, large: a picture's own image, the start of a text file, otherwise its icon,
+// with its name, type and size. Hidden when preview is off or nothing is selected.
 Rectangle {
     id: prev
     required property var dialog
     required property var folderModel
     readonly property var rows: dialog.selectedRows()
     readonly property var item: rows.length === 1 ? folderModel.get(rows[0]) : null
+    readonly property string text: item && !item.isDir && !item.isImage && visible ? App.fs.textPreview(item.path) : ""
 
     visible: App.config.preview !== "false" && item !== null && !!item.name
     color: Theme.surface
@@ -44,9 +45,22 @@ Rectangle {
                 sourceSize: Qt.size(440, 440)
                 source: prev.item && prev.item.isImage ? "file://" + prev.item.path.split("/").map(encodeURIComponent).join("/") : ""
             }
+            Text {
+                anchors.fill: parent
+                anchors.margins: 8
+                visible: prev.text !== ""
+                text: prev.text
+                textFormat: Text.PlainText
+                color: Theme.text
+                font.family: Theme.fontMono
+                font.pointSize: Theme.smallSize - 1
+                wrapMode: Text.WrapAnywhere
+                elide: Text.ElideRight
+                clip: true
+            }
             Image {
                 anchors.centerIn: parent
-                visible: !pic.visible
+                visible: !pic.visible && prev.text === ""
                 source: prev.item ? "image://icon/" + prev.item.icon : ""
                 sourceSize: Qt.size(96, 96)
             }

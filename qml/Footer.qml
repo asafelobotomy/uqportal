@@ -23,11 +23,6 @@ Rectangle {
         const dot = nameField.text.lastIndexOf(".");
         nameField.select(0, dot > 0 ? dot : nameField.text.length);
     }
-    function newFolder() {
-        newRow.visible = true;
-        newField.text = "";
-        newField.forceActiveFocus();
-    }
 
     ColumnLayout {
         id: col
@@ -48,34 +43,6 @@ Rectangle {
                 Keys.onReturnPressed: foot.dialog.accept()
                 Keys.onEnterPressed: foot.dialog.accept()
             }
-        }
-        RowLayout {
-            id: newRow
-            Layout.fillWidth: true
-            visible: false
-            spacing: Theme.gap
-            Txt { text: "New folder" }
-            Field {
-                id: newField
-                Layout.fillWidth: true
-                placeholderText: "Folder name"
-                Keys.onEscapePressed: newRow.visible = false
-                Keys.onReturnPressed: makeBtn.clicked()
-                Keys.onEnterPressed: makeBtn.clicked()
-            }
-            Btn {
-                id: makeBtn
-                text: "Make folder"
-                onClicked: {
-                    const err = foot.dialog.fs.makeFolder(foot.dialog.folder, newField.text.trim());
-                    foot.dialog.problem = err;
-                    if (err === "") {
-                        newRow.visible = false;
-                        foot.dialog.go(foot.dialog.folder + "/" + newField.text.trim());
-                    }
-                }
-            }
-            Btn { text: "Cancel"; onClicked: newRow.visible = false }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -110,7 +77,7 @@ Rectangle {
                 iconName: "folder-new"
                 text: "New folder"
                 ToolTip.text: "Ctrl+Shift+N"
-                onClicked: foot.newFolder()
+                onClicked: foot.dialog.actions.newFolder(true)
             }
             Repeater {
                 model: foot.dialog.req.choices

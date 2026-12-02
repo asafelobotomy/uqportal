@@ -10,7 +10,12 @@ Rectangle {
     signal picked(string path)
 
     color: Theme.surface
-    readonly property var places: App.fs.places()
+    property var places: App.fs.places()
+
+    Connections {
+        target: App.ops
+        function onBookmarksChanged() { side.places = App.fs.places(); }
+    }
 
     function isCurrent(path) {
         return current === path;

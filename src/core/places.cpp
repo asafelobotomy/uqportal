@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QStringDecoder>
 #include <QUrl>
 
 namespace uqportal {
@@ -146,7 +147,22 @@ QString Fs::parentOf(const QString &path) const
     return cut <= 0 ? QStringLiteral("/") : p.left(cut);
 }
 
-QString Fs::nameProblem(const QString &name) const
+QString Fs::textPreview(const QString &path) const
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return QString();
+    const QByteArray head = f.read(4096);
+    if (head.contains('\0'))
+        return QString();
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    QString text = utf8.decode(head);
+    if (utf8.hasError() && head.size() < 4096)
+        return QString();
+    return text.split(QLatin1Char('\n')).mid(0, 40).join(QLatin1Char('\n'));
+}
+
+QString nameProblem(const QString &name)
 {
     if (name.trimmed().isEmpty())
         return QStringLiteral("Type a name first.");
@@ -159,7 +175,7 @@ QString Fs::nameProblem(const QString &name) const
 
 QString Fs::makeFolder(const QString &parent, const QString &name) const
 {
-    const QString problem = nameProblem(name);
+    const QString problem = uqportal::nameProblem(name);
     if (!problem.isEmpty())
         return problem;
     const QString target = QDir(parent).absoluteFilePath(name);

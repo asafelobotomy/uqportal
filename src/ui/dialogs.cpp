@@ -1,6 +1,8 @@
 #include "dialogs.h"
 
+#include "clipboard.h"
 #include "config.h"
+#include "fileops.h"
 #include "foldermodel.h"
 #include "iconprovider.h"
 #include "places.h"
@@ -49,6 +51,20 @@ QObject *AppState::fs()
     if (!m_fs)
         m_fs = new Fs(this);
     return m_fs;
+}
+
+QObject *AppState::ops()
+{
+    if (!m_ops)
+        m_ops = new FileOps(this);
+    return m_ops;
+}
+
+QObject *AppState::clipboard()
+{
+    if (!m_clipboard)
+        m_clipboard = new Clipboard(this);
+    return m_clipboard;
 }
 
 void AppState::reloadConfig()

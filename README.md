@@ -9,20 +9,25 @@ those used to be GTK's; uqportal answers instead, in the uQ theme, and follows t
 | Save | Open with |
 |---|---|
 | ![Save](docs/screenshots/3-save.png) | ![Open with](docs/screenshots/4-open-with.png) |
+| ![Right-click menu](docs/screenshots/8-menu.png) | ![Rename](docs/screenshots/7-rename.png) |
 
 ## What it does
 
 - **Open**: one file, many (Ctrl and Shift click), or a folder. Type to search the folder, or
   type `/` or `~` for a location with Tab completion. The app's file type filters are a
-  drop-down. Pictures get a preview.
+  drop-down. Pictures and text files get a preview.
 - **Save** and **Save files**: the suggested name with its extension left alone, Replace
   before overwriting, New folder (Ctrl+Shift+N), and the name's extension follows the chosen
   file type.
+- **Everything a file manager window does**: right-click (or the Menu key) for Open in default
+  app, Cut, Copy, Paste, Copy path, Rename (F2), Move to trash (Delete), New folder, New file,
+  Select all (Ctrl+A) and Add to bookmarks (Ctrl+D). Copy and paste use the system clipboard in
+  the forms Dolphin, Nautilus and Thunar use, so files go back and forth between them.
 - **Open with**: the apps the portal offers, the last one used first and picked, with search.
 - The side list has Home, your user folders, the bookmarks Dolphin, Nautilus and Thunar share
   (`~/.config/gtk-3.0/bookmarks`) and your drives.
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
-  sort order, folders first and picture previews are remembered for every app.
+  sort order, folders first and previews are remembered for every app.
 - Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Ctrl+L (location).
 
 ## Use it

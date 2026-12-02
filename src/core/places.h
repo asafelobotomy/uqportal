@@ -9,6 +9,9 @@
 
 namespace uqportal {
 
+/// A name that can be saved: "" when fine, else a sentence (empty, a slash, "." or "..").
+QString nameProblem(const QString &name);
+
 class Fs : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString home READ home CONSTANT)
@@ -36,8 +39,12 @@ public:
     /// Makes `name` in `parent`. "" on success, else a sentence saying why not.
     Q_INVOKABLE QString makeFolder(const QString &parent, const QString &name) const;
 
-    /// A name that can be saved: "" when fine, else a sentence (empty, a slash, "." or "..").
-    Q_INVOKABLE QString nameProblem(const QString &name) const;
+    /// uqportal::nameProblem, for QML.
+    Q_INVOKABLE QString nameProblem(const QString &name) const { return uqportal::nameProblem(name); }
+
+    /// The start of a text file for the preview (at most 4 KB and 40 lines), or "" when it isn't
+    /// text.
+    Q_INVOKABLE QString textPreview(const QString &path) const;
 
     /// The bookmarks in GTK's bookmarks file text ("file:///path Label" lines): [{name, path}].
     static QVariantList parseBookmarks(const QString &text);
