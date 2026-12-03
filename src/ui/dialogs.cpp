@@ -5,6 +5,7 @@
 #include "fileops.h"
 #include "foldermodel.h"
 #include "iconprovider.h"
+#include "thumbprovider.h"
 #include "places.h"
 
 #include <QIcon>
@@ -95,6 +96,7 @@ void AppState::applyIconTheme()
 Dialogs::Dialogs(QObject *parent) : QObject(parent), m_app(new AppState(this))
 {
     m_engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
+    m_engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider);
     qmlRegisterSingletonInstance("UqPortal", 1, 0, "App", m_app);
     qmlRegisterType<FolderModel>("UqPortal", 1, 0, "FolderModel");
 }

@@ -2,12 +2,33 @@ import QtQuick
 import QtQuick.Controls
 import UqPortal
 
-// Show hidden files, sort order and folders first. Each choice is saved, so the next dialog
+// List or grid, thumbnails, show hidden files, sort order and folders first. Each choice is saved, so the next dialog
 // (from any app) opens the same way.
 UqMenu {
     id: menu
     readonly property var cfg: App.config
 
+    UqMenuItem {
+        text: "List"
+        keys: "Ctrl+1"
+        checkable: true
+        checked: menu.cfg.view !== "grid"
+        onTriggered: App.setConfig("view", "list")
+    }
+    UqMenuItem {
+        text: "Grid"
+        keys: "Ctrl+2"
+        checkable: true
+        checked: menu.cfg.view === "grid"
+        onTriggered: App.setConfig("view", "grid")
+    }
+    UqMenuItem {
+        text: "Thumbnails"
+        checkable: true
+        checked: menu.cfg.thumbnails !== "false"
+        onTriggered: App.setConfig("thumbnails", checked ? "true" : "false")
+    }
+    MenuSeparator {}
     UqMenuItem {
         text: "Show hidden files"
         keys: "Ctrl+H"

@@ -1,0 +1,35 @@
+import QtQuick
+import UqPortal
+
+// A file's thumbnail, with its type's icon until (and unless) one comes. Thumbnails load off
+// the window's thread (image://thumb, thumbprovider.h); theme icons never do.
+Item {
+    id: thumb
+    property string iconName
+    property string path // "" for icon only
+    property string mime
+    property double modified
+    property bool dim: false
+
+    opacity: dim ? 0.6 : 1
+    Image {
+        anchors.centerIn: parent
+        readonly property int edge: Math.round(Math.min(thumb.width, thumb.height) * (thumb.width > 40 ? 0.72 : 1))
+        width: edge
+        height: edge
+        visible: pic.status !== Image.Ready
+        source: "image://icon/" + thumb.iconName
+        sourceSize: Qt.size(edge, edge)
+    }
+    Image {
+        id: pic
+        anchors.fill: parent
+        asynchronous: true
+        cache: true
+        fillMode: Image.PreserveAspectFit
+        visible: status === Image.Ready
+        sourceSize: Qt.size(thumb.width > 40 ? 256 : 128, thumb.width > 40 ? 256 : 128)
+        source: thumb.path === "" ? ""
+            : "image://thumb/" + encodeURIComponent(thumb.path) + "?" + thumb.mime + "&" + thumb.modified
+    }
+}

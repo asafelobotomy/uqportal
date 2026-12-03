@@ -266,6 +266,8 @@ Window {
     Shortcut { sequence: "Ctrl+L"; onActivated: top.openLocation(win.folder === fs.home ? "~/" : win.folder + "/") }
     Shortcut { sequence: "Ctrl+H"; onActivated: App.setConfig("show_hidden", model.showHidden ? "false" : "true") }
     Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
+    Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
     Shortcut { sequences: ["Alt+Left", StandardKey.Back]; onActivated: win.back() }
 
     ColumnLayout {

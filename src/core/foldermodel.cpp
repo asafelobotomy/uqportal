@@ -73,7 +73,7 @@ int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isVal
 QHash<int, QByteArray> FolderModel::roleNames() const
 {
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
-            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}};
+            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -92,6 +92,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case Mime: return it.mime;
     case IsImage: return it.mime.startsWith(QLatin1String("image/"));
     case Hidden: return it.hidden;
+    case Thumb: return it.thumb;
     }
     return {};
 }
@@ -278,7 +279,8 @@ QVariantMap FolderModel::get(int row) const
             {QStringLiteral("isDir"), it.dir},       {QStringLiteral("size"), double(it.size)},
             {QStringLiteral("modified"), it.modified.toMSecsSinceEpoch()},
             {QStringLiteral("icon"), it.icon},       {QStringLiteral("mime"), it.mime},
-            {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))}};
+            {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))},
+            {QStringLiteral("thumb"), it.thumb}};
 }
 
 } // namespace uqportal

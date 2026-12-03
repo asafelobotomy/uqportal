@@ -30,6 +30,16 @@ label = "Picture previews"
 keywords = ["thumbnail", "preview", "image"]
 
 [[setting]]
+id = "thumbnails"
+label = "Show thumbnails"
+keywords = ["thumbnail", "video", "pdf", "pictures", "cache"]
+
+[[setting]]
+id = "view"
+label = "Show files as"
+keywords = ["grid", "list", "icons", "thumbnails", "view"]
+
+[[setting]]
 id = "sort"
 label = "Sort files"
 keywords = ["order", "name", "newest", "largest", "size", "date"]
@@ -80,4 +90,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|sort|start_in)$" }, { name = "value", pattern = "^(true|false|name|modified|size|last|home)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in)$" }, { name = "value", pattern = "^(true|false|name|modified|size|last|home|list|grid)$" }]

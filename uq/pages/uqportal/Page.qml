@@ -129,6 +129,26 @@ SettingsPage {
                 enabled: page.config !== null && !page.working
                 onChosen: v => page.run("config-set", ["preview", v ? "true" : "false"])
             }
+            SwitchRow {
+                settingId: "thumbnails"
+                label: "Show thumbnails"
+                highlight: page.highlight
+                value: page.value("thumbnails") !== "false"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["thumbnails", v ? "true" : "false"])
+                HelpTip { tip: "Pictures, and videos and documents that have a thumbnailer, from the cache Dolphin and Nautilus share." }
+            }
+            SettingRow {
+                settingId: "view"
+                label: "Show files as"
+                highlight: page.highlight
+                UqComboBox {
+                    model: Logic.VIEWS.map(c => c[1])
+                    currentIndex: Logic.indexOf(Logic.VIEWS, page.value("view"))
+                    enabled: page.config !== null && !page.working
+                    onActivated: i => page.run("config-set", ["view", Logic.VIEWS[i][0]])
+                }
+            }
             SettingRow {
                 settingId: "sort"
                 label: "Sort files"

@@ -1,4 +1,5 @@
 #include "folderloader.h"
+#include "thumbnails.h"
 
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -80,6 +81,7 @@ FileItem readItem(const QFileInfo &fi, bool cheap)
         const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
         it.mime = t.name();
         it.icon = t.iconName();
+        it.thumb = thumbs::canThumb(it.mime);
     }
     return it;
 }

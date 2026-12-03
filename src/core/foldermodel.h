@@ -33,7 +33,7 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool writable READ writable NOTIFY loadingChanged)
 
 public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb };
     Q_ENUM(Role)
 
     using Item = FileItem;

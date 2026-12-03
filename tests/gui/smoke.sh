@@ -160,6 +160,34 @@ wait $caller || fail "OpenFile call failed"
 grep -q "^(uint32 1, " "$work/acts.out" || fail "Escape answered $(cat "$work/acts.out")"
 echo "ok: right-click menu shown, Escape cancelled"
 
+# 7. Thumbnails and the grid: pictures (and a video, when ffmpeg and ffmpegthumbnailer are there)
+#    get thumbnails in the shared cache, shown in the grid (Ctrl+2) and the list (Ctrl+1).
+P="$HOME/Pictures"
+for c in tomato:sunset gold:beach seagreen:forest steelblue:lake orchid:flowers; do
+    magick -size 640x420 "gradient:${c%%:*}-white" -fill white -pointsize 60 -gravity center \
+        -annotate 0 "${c#*:}" "$P/${c#*:}.jpg" 2>/dev/null || convert -size 640x420 "gradient:${c%%:*}-white" "$P/${c#*:}.jpg"
+done
+if command -v ffmpeg >/dev/null && command -v ffmpegthumbnailer >/dev/null; then
+    ffmpeg -loglevel error -f lavfi -i testsrc=duration=2:size=640x360:rate=10 "$P/holiday clip.mp4"
+fi
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t7 \
+    org.gnome.Loupe '' 'Pick pictures' "{'current_folder': $(ay "$P"), 'multiple': <true>}" > "$work/grid.out" &
+caller=$!
+window 'Pick pictures' 11-list-thumbs-start
+xdotool key ctrl+2
+sleep 2.5
+import -window root "$out/11-grid.png"
+n=$(ls "${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails/large" 2>/dev/null | wc -l)
+[ "$n" -ge 5 ] || fail "the grid made $n thumbnails in the shared cache"
+echo "ok: grid view made $n thumbnails in ~/.cache/thumbnails/large"
+xdotool key ctrl+1
+sleep 1.5
+import -window root "$out/12-list-thumbs.png"
+xdotool key Escape
+wait $caller || true
+grep -q "^(uint32 1, " "$work/grid.out" || fail "Escape answered $(cat "$work/grid.out")"
+echo "ok: list view shows thumbnails too"
+
 # 6. A network mount whose server has gone away (KDE bugs 519205, 363185: pickers freeze).
 if [ -n "${SMOKE_DEAD_MOUNT:-}" ] && [ -n "${SMOKE_DEAD_PID:-}" ]; then
     printf 'file://%s NAS\n' "$SMOKE_DEAD_MOUNT" >> "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
@@ -206,6 +234,8 @@ if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
     python3 "$here/portal-client.py" 'Attach a file' "$HOME/Pictures" > "$work/client.out" &
     client=$!
     window 'Attach a file' 9-through-portal
+    xdotool type --delay 60 logo
+    sleep 0.5
     xdotool key Down Return
     wait $client || true
     kill $xdpid 2>/dev/null || true

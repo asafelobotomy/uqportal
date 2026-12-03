@@ -30,6 +30,7 @@ function parseConfig(result) {
 
 /// The choices of the two drop-downs: [value, label].
 var SORTS = [["name", "By name"], ["modified", "Newest first"], ["size", "Largest first"]];
+var VIEWS = [["list", "List"], ["grid", "Grid of thumbnails"]];
 var STARTS = [["last", "Where the app was last time"], ["home", "My home folder"]];
 
 /// The row of `value` in `choices` (0 when unknown).

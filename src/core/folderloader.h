@@ -20,6 +20,7 @@ struct FileItem {
     QString icon;
     QString mime;
     bool hidden = false;
+    bool thumb = false; // a thumbnail can be made of it (thumbs::canThumb)
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and

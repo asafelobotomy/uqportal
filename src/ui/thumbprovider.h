@@ -1,0 +1,56 @@
+// image://thumb/<encoded path>?<mime>&<modified>: a file's thumbnail (thumbnails.h), made on a
+// pool of its own, never on the window's thread (a video thumbnailer can take seconds). The
+// modified time in the URL makes a changed file load afresh. No thumbnail: an empty image, and
+// the delegate keeps showing the file's icon.
+#pragma once
+
+#include <QQuickAsyncImageProvider>
+#include <QQuickImageResponse>
+#include <QQuickTextureFactory>
+#include <QRunnable>
+#include <QThreadPool>
+#include <QUrl>
+
+#include "thumbnails.h"
+
+namespace uqportal {
+
+class ThumbResponse : public QQuickImageResponse, public QRunnable {
+public:
+    ThumbResponse(const QString &id, const QSize &requested)
+    {
+        setAutoDelete(false);
+        const qsizetype q = id.indexOf(QLatin1Char('?'));
+        m_path = QUrl::fromPercentEncoding(id.left(q < 0 ? id.size() : q).toUtf8());
+        m_mime = q < 0 ? QString() : id.mid(q + 1).section(QLatin1Char('&'), 0, 0);
+        m_px = requested.isValid() ? qMax(requested.width(), requested.height()) : 128;
+    }
+    QQuickTextureFactory *textureFactory() const override { return QQuickTextureFactory::textureFactoryForImage(m_image); }
+    void run() override
+    {
+        m_image = thumbs::get(m_path, m_mime, m_px);
+        emit finished();
+    }
+
+private:
+    QString m_path, m_mime;
+    int m_px = 128;
+    QImage m_image;
+};
+
+class ThumbProvider : public QQuickAsyncImageProvider {
+public:
+    ThumbProvider() { m_pool.setMaxThreadCount(3); }
+    ~ThumbProvider() override { m_pool.clear(); m_pool.waitForDone(); }
+    QQuickImageResponse *requestImageResponse(const QString &id, const QSize &requested) override
+    {
+        auto *r = new ThumbResponse(id, requested);
+        m_pool.start(r);
+        return r;
+    }
+
+private:
+    QThreadPool m_pool;
+};
+
+} // namespace uqportal

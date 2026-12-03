@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Thumbnails of pictures, and of videos and documents that have a thumbnailer
+  (ffmpegthumbnailer, poppler…), in the list and in a new grid view (Ctrl+1 list, Ctrl+2 grid,
+  or the view menu). They come from and go to the freedesktop cache Dolphin, Nautilus, Thunar
+  and Qview share (~/.cache/thumbnails), and are made off the window's thread. New settings
+  `view` (list, grid) and `thumbnails`, also on the uQ Settings page.
+
 - Folders load off the window's thread, the first rows at once: a big folder or a network drive
   that has gone away no longer freezes the dialog. A folder slow to answer says so, and the rest
   of the dialog keeps working (KDE bugs 519205, 363185 are this freeze in KDE's picker).

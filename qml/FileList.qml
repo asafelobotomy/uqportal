@@ -4,7 +4,9 @@ import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
 
-// The folder's entries: icon, name, size and date. Click selects (Ctrl and Shift add), double
+// The folder's entries, as a list (icon or small thumbnail, name, size and date) or as a grid of
+// thumbnails (App.config.view, Ctrl+1 / Ctrl+2). One GridView does both: in the list its cells
+// are a row wide. Click selects (Ctrl and Shift add), double
 // click or Enter opens a folder or picks the file, right click opens the file menu
 // (FileActions.qml), Backspace goes up and typing searches (or, starting with "/" or "~", types
 // a location).
@@ -13,6 +15,8 @@ Rectangle {
     required property var dialog
     required property var folderModel
     readonly property double now: Date.now()
+    readonly property bool grid: App.config.view === "grid"
+    readonly property bool thumbs: App.config.thumbnails !== "false"
 
     color: Theme.bg
     function forceActiveFocus() { view.forceActiveFocus(); }
@@ -25,14 +29,15 @@ Rectangle {
         anchors.top: parent.top
         anchors.leftMargin: Theme.gapOut + 40
         anchors.rightMargin: Theme.gapOut + 10
-        height: 30
+        height: pane.grid ? 0 : 30
+        visible: !pane.grid
         spacing: Theme.gap
         Txt { Layout.fillWidth: true; text: "Name"; muted: true; small: true }
         Txt { Layout.preferredWidth: 80; text: "Size"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
         Txt { Layout.preferredWidth: 96; text: "Modified"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
     }
 
-    ListView {
+    GridView {
         id: view
         anchors.top: header.bottom
         anchors.left: parent.left
@@ -42,6 +47,11 @@ Rectangle {
         clip: true
         model: pane.folderModel
         keyNavigationEnabled: true
+        // The list: one cell per row. The grid: as many 116 px columns as fit, sharing the spare.
+        readonly property int columns: pane.grid ? Math.max(1, Math.floor(width / 116)) : 1
+        cellWidth: Math.floor(width / columns)
+        cellHeight: pane.grid ? 132 : 34
+        cacheBuffer: 400
         boundsBehavior: Flickable.StopAtBounds
         highlightMoveDuration: 0
         activeFocusOnTab: true
@@ -67,6 +77,9 @@ Rectangle {
             }
         }
 
+        // Left and Right mean nothing in the list (its cells are one per row).
+        Keys.onLeftPressed: event => event.accepted = !pane.grid
+        Keys.onRightPressed: event => event.accepted = !pane.grid
         onCurrentIndexChanged: if (currentIndex >= 0 && activeFocus && !pane.dialog.selected[currentIndex]) pane.dialog.clickRow(currentIndex, 0)
         Keys.onReturnPressed: pane.dialog.activateRow(currentIndex)
         Keys.onEnterPressed: pane.dialog.activateRow(currentIndex)
@@ -89,27 +102,60 @@ Rectangle {
             required property double modified
             required property string iconName
             required property bool hidden
+            required property string path
+            required property string mime
+            required property bool thumb
             readonly property bool picked: !!pane.dialog.selected[index]
 
-            width: ListView.view.width
-            height: 34
+            width: GridView.view.cellWidth - (pane.grid ? 6 : 0)
+            height: GridView.view.cellHeight - (pane.grid ? 6 : 0)
             hoverEnabled: true
             Accessible.name: name
             Accessible.selected: picked
             background: Rectangle {
                 radius: Theme.radiusControl
                 color: row.picked ? Theme.selection : row.hovered ? Theme.hover : "transparent"
-                border.color: row.ListView.isCurrentItem && view.activeFocus ? Qt.alpha(Theme.accent, 0.8) : "transparent"
+                border.color: row.GridView.isCurrentItem && view.activeFocus ? Qt.alpha(Theme.accent, 0.8) : "transparent"
             }
-            contentItem: RowLayout {
+            contentItem: pane.grid ? tile : line
+            // The grid's cell: a big thumbnail (or icon) over the name, two lines at most.
+            readonly property Item tile: ColumnLayout {
+                visible: pane.grid
+                spacing: 4
+                Thumb {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 88
+                    Layout.preferredHeight: 88
+                    iconName: row.iconName
+                    path: pane.thumbs && row.thumb ? row.path : ""
+                    mime: row.mime
+                    modified: row.modified
+                    dim: row.hidden
+                }
+                Txt {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    text: row.name
+                    small: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    maximumLineCount: 2
+                    elide: Text.ElideMiddle
+                    opacity: row.hidden ? 0.7 : 1
+                }
+            }
+            readonly property Item line: RowLayout {
+                visible: !pane.grid
                 spacing: Theme.gap
-                Image {
-                    source: "image://icon/" + row.iconName
-                    sourceSize: Qt.size(22, 22)
+                Thumb {
                     Layout.preferredWidth: 22
                     Layout.preferredHeight: 22
                     Layout.leftMargin: 6
-                    opacity: row.hidden ? 0.6 : 1
+                    iconName: row.iconName
+                    path: pane.thumbs && row.thumb ? row.path : ""
+                    mime: row.mime
+                    modified: row.modified
+                    dim: row.hidden
                 }
                 Txt {
                     Layout.fillWidth: true

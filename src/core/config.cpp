@@ -69,6 +69,10 @@ const QList<Key> &keys()
          QStringLiteral("List folders before files")},
         {QStringLiteral("preview"), QStringLiteral("true"), kBool,
          QStringLiteral("Show a preview of the selected picture")},
+        {QStringLiteral("view"), QStringLiteral("list"), {QStringLiteral("list"), QStringLiteral("grid")},
+         QStringLiteral("Show files as a list or as a grid of thumbnails")},
+        {QStringLiteral("thumbnails"), QStringLiteral("true"), kBool,
+         QStringLiteral("Show thumbnails of pictures, videos and documents")},
         {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
          QStringLiteral("Open where the app last picked a file, or always in your home folder")},
     };
