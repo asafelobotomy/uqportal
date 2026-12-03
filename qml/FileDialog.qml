@@ -61,6 +61,7 @@ Window {
         dirsOnly: win.pickFolder
         globs: win.filter ? win.filter.globs : []
         search: top.searchText
+        searchBelow: App.config.search_below !== "false"
         onFolderChanged: win.clearSelection()
         onModelAboutToBeReset: if (win.keep.length === 0) win.keep = win.selectedRows().map(r => model.get(r).path)
         onModelReset: win.restoreSelection()

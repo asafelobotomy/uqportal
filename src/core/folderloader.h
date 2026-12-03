@@ -22,6 +22,7 @@ struct FileItem {
     bool hidden = false;
     bool thumb = false; // a thumbnail can be made of it (thumbs::canThumb)
     qint64 used = 0;    // Recent: when an app last used it (ms since the epoch)
+    QString where;      // a search's find below the folder: its folder, relative ("Reports/2025")
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and
@@ -37,6 +38,12 @@ struct FolderBatch {
 /// `firstCount` entries (whichever is first), the rest in one more. Cancelling the future stops
 /// the read between entries.
 QFuture<FolderBatch> loadFolder(const QString &folder, int firstMs = 120, int firstCount = 400);
+
+/// Looks below `folder` (not in it: the list has those) for names holding `text`, any case,
+/// breadth first, at most `depth` folders down and `limit` finds, in batches every ~150 ms.
+/// Hidden folders only with `hidden`; symlinked folders and network mounts are not entered.
+QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, bool hidden, int depth = 8,
+                                 int limit = 500);
 
 /// One entry, the way the list shows it. `cheap` looks at the name only for the file type (for
 /// very big folders), else at the contents too when the name doesn't tell.

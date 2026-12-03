@@ -31,9 +31,12 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool slow READ slow NOTIFY loadingChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY loadingChanged)
+    // Searching below the folder too (the search box with two or more letters).
+    Q_PROPERTY(bool searchBelow MEMBER m_searchBelow WRITE setSearchBelow NOTIFY optionsChanged)
+    Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
 
 public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where };
     Q_ENUM(Role)
 
     using Item = FileItem;
@@ -57,6 +60,8 @@ public:
     QString error() const { return m_error; }
     bool loading() const { return m_loading; }
     bool slow() const { return m_slow; }
+    bool searching() const { return m_deepWatch.isRunning(); }
+    void setSearchBelow(bool v);
     /// Whether files can be made in the folder, once it has loaded.
     bool writable() const { return m_writable; }
 
@@ -77,6 +82,7 @@ signals:
     void optionsChanged();
     void countChanged();
     void loadingChanged();
+    void searchingChanged();
     /// The folder's last entry is in (or it couldn't be read).
     void loaded();
 
@@ -84,6 +90,7 @@ private:
     void refilter();
     void startLoad(bool keepRows);
     void takeBatches(int from, int to);
+    void startSearch();
     QString m_folder;
     QString m_error;
     bool m_showHidden = false;
@@ -101,6 +108,10 @@ private:
     bool m_slow = false;
     bool m_writable = false;
     QFutureWatcher<FolderBatch> m_load;
+    bool m_searchBelow = true;
+    QList<Item> m_deep; // finds below the folder, shown after the folder's own
+    QFutureWatcher<FolderBatch> m_deepWatch;
+    QTimer m_searchDelay;
     QFileSystemWatcher m_watch;
     QTimer m_debounce;
     QTimer m_slowTimer;

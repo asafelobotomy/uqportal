@@ -43,6 +43,12 @@ UqMenu {
         onTriggered: App.setConfig("folders_first", checked ? "true" : "false")
     }
     UqMenuItem {
+        text: "Search subfolders too"
+        checkable: true
+        checked: menu.cfg.search_below !== "false"
+        onTriggered: App.setConfig("search_below", checked ? "true" : "false")
+    }
+    UqMenuItem {
         text: "Show previews"
         checkable: true
         checked: menu.cfg.preview !== "false"

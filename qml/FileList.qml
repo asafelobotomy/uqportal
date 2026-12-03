@@ -127,6 +127,7 @@ Rectangle {
             required property string mime
             required property bool thumb
             required property double used
+            required property string where
             readonly property bool picked: !!pane.dialog.selected[index]
 
             width: GridView.view.cellWidth - (pane.grid ? 6 : 0)
@@ -180,9 +181,20 @@ Rectangle {
                     dim: row.hidden
                 }
                 Txt {
-                    Layout.fillWidth: true
+                    Layout.fillWidth: !row.where
+                    Layout.maximumWidth: parent.width * 0.6
                     text: row.name
+                    elide: Text.ElideMiddle
                     opacity: row.hidden ? 0.7 : 1
+                }
+                // A find below the folder: where it is.
+                Txt {
+                    Layout.fillWidth: true
+                    visible: row.where !== ""
+                    text: "in " + row.where
+                    muted: true
+                    small: true
+                    elide: Text.ElideLeft
                 }
                 Txt {
                     Layout.preferredWidth: 80
@@ -238,6 +250,7 @@ Rectangle {
         // Nothing while the first rows are on their way (they come within a moment), then a
         // word when a folder is slow to answer.
         visible: view.count === 0 && (!pane.folderModel.loading || pane.folderModel.slow)
+                 && !(pane.folderModel.searching && pane.folderModel.search.length < 2)
         width: parent.width * 0.7
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -251,9 +264,10 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             muted: true
-            text: pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
+            text: pane.folderModel.searching && pane.folderModel.search !== "" ? "Looking in the folders below…"
+                : pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
                 : pane.folderModel.error !== "" ? pane.folderModel.error
-                : pane.folderModel.search !== "" ? "Nothing here matches “" + pane.folderModel.search + "”."
+                : pane.folderModel.search !== "" ? "Nothing here or below matches “" + pane.folderModel.search + "”."
                 : pane.dialog.filter ? "No " + pane.dialog.filter.name + " in this folder."
                 : pane.dialog.pickFolder ? "No folders in here." : "This folder is empty."
         }

@@ -257,6 +257,19 @@ wait $caller || fail "OpenFile call failed"
 grep -q "'uris': <\['file://$P/sunset.jpg'\]>" "$work/recent.out" || fail "Recent answered $(cat "$work/recent.out")"
 echo "ok: Recent lists the newest used file first (sunset.jpg)"
 
+# 10. Search below the folder: from Home, "meeting" finds Documents/meeting notes.txt.
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t11 \
+    org.mozilla.firefox '' 'Search below' "{'current_folder': $(ay "$HOME")}" > "$work/deep.out" &
+caller=$!
+window 'Search below' 16-search-start
+xdotool type --delay 60 meeting
+sleep 1.5
+import -window root "$out/16-search-below.png"
+xdotool key Down Return
+wait $caller || fail "OpenFile call failed"
+grep -q "'uris': <\['file://$D/meeting%20notes.txt'\]>" "$work/deep.out" || fail "search below answered $(cat "$work/deep.out")"
+echo "ok: searching from Home found Documents/meeting notes.txt"
+
 # 6. A network mount whose server has gone away (KDE bugs 519205, 363185: pickers freeze).
 if [ -n "${SMOKE_DEAD_MOUNT:-}" ] && [ -n "${SMOKE_DEAD_PID:-}" ]; then
     printf 'file://%s NAS\n' "$SMOKE_DEAD_MOUNT" >> "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"

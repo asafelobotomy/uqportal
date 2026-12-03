@@ -120,6 +120,38 @@ private slots:
         QCOMPARE(m.count(), 3000);
     }
 
+    // Searching looks below the folder too, after the folder's own finds, and stops at the
+    // search box's next change.
+    void searchBelow()
+    {
+        QTemporaryDir root;
+        QDir(root.path()).mkpath("a/b/c");
+        QDir(root.path()).mkpath(".secret");
+        touch(root.path() + "/report-top.txt");
+        touch(root.path() + "/a/b/c/Report-deep.txt");
+        touch(root.path() + "/a/other.txt");
+        touch(root.path() + "/.secret/report-hidden.txt");
+        FolderModel m;
+        load(m, root.path());
+        QSignalSpy done(&m, &FolderModel::searchingChanged);
+        m.setSearch("report");
+        QCOMPARE(names(m), QStringList({"report-top.txt"}));
+        QTRY_VERIFY(names(m).size() == 2);
+        QTRY_VERIFY(!m.searching());
+        QCOMPARE(names(m), QStringList({"report-top.txt", "Report-deep.txt"}));
+        QCOMPARE(m.data(m.index(1), FolderModel::Where).toString(), QString("a/b/c"));
+        m.setGlobs({"*.png"});
+        QCOMPARE(m.count(), 0);
+        m.setGlobs({});
+        m.setSearch("r");
+        QCOMPARE(names(m), QStringList({"report-top.txt"})); // one letter: this folder only
+        m.setSearch("");
+        m.setSearchBelow(false);
+        m.setSearch("report");
+        QTest::qWait(400);
+        QCOMPARE(m.count(), 1);
+    }
+
     // Switching folder mid-load: only the new folder's entries end up in the list.
     void switchMidLoad()
     {

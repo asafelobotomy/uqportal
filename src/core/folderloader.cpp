@@ -93,7 +93,53 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
     promise.addResult(batch);
 }
 
+void search(QPromise<FolderBatch> &promise, const QString &folder, const QString &text, bool hidden, int depth,
+            int limit)
+{
+    promise.start();
+    QFile mi(QStringLiteral("/proc/self/mountinfo"));
+    const QList<mounts::Mount> table =
+        mi.open(QIODevice::ReadOnly) ? mounts::parse(QString::fromUtf8(mi.readAll())) : QList<mounts::Mount>();
+    const QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | (hidden ? QDir::Hidden : QDir::Filters());
+    QList<std::pair<QString, int>> queue{{folder, 0}};
+    FolderBatch batch;
+    int found = 0;
+    QElapsedTimer clock;
+    clock.start();
+    for (qsizetype q = 0; q < queue.size() && found < limit; ++q) {
+        const auto [dir, level] = queue[q];
+        QDirIterator it(dir, filters);
+        while (it.hasNext() && found < limit) {
+            if (promise.isCanceled())
+                return;
+            it.next();
+            const QFileInfo fi = it.fileInfo();
+            const bool enter = fi.isDir() && !fi.isSymLink() && level + 1 < depth
+                               && !mounts::isSlowType(mounts::typeOf(fi.absoluteFilePath(), table));
+            if (enter)
+                queue.append({fi.absoluteFilePath(), level + 1});
+            if (level == 0 || !fi.fileName().contains(text, Qt::CaseInsensitive))
+                continue;
+            FileItem item = readItem(fi, true);
+            item.where = dir.mid(folder.size() + (folder.endsWith(QLatin1Char('/')) ? 0 : 1));
+            batch.items << item;
+            ++found;
+            if (clock.elapsed() >= 150) {
+                promise.addResult(std::exchange(batch, {}));
+                clock.restart();
+            }
+        }
+    }
+    batch.done = true;
+    promise.addResult(batch);
+}
+
 } // namespace
+
+QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, bool hidden, int depth, int limit)
+{
+    return QtConcurrent::run(loadPool(), search, folder, text, hidden, depth, limit);
+}
 
 FileItem readItem(const QFileInfo &fi, bool cheap)
 {

@@ -73,6 +73,8 @@ const QList<Key> &keys()
          QStringLiteral("Show files as a list or as a grid of thumbnails")},
         {QStringLiteral("thumbnails"), QStringLiteral("true"), kBool,
          QStringLiteral("Show thumbnails of pictures, videos and documents")},
+        {QStringLiteral("search_below"), QStringLiteral("true"), kBool,
+         QStringLiteral("Searching also looks in the folders below this one")},
         {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
          QStringLiteral("Open where the app last picked a file, or always in your home folder")},
     };
