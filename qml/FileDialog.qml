@@ -61,6 +61,7 @@ Window {
         dirsOnly: win.pickFolder
         globs: win.filter ? win.filter.globs : []
         search: top.searchText
+        searchBelow: App.config.search_below !== "false"
         onFolderChanged: win.clearSelection()
         onModelAboutToBeReset: if (win.keep.length === 0) win.keep = win.selectedRows().map(r => model.get(r).path)
         onModelReset: win.restoreSelection()
@@ -68,7 +69,8 @@ Window {
 
     function go(path) {
         const p = fs.resolve(path, folder);
-        if (!fs.isDir(p)) {
+        // A network folder is opened without a look first: the list says if it doesn't answer.
+        if (p !== "recent:" && !fs.isSlow(p) && !fs.isDir(p)) {
             problem = "“" + path + "” isn't a folder.";
             return;
         }
@@ -87,8 +89,32 @@ Window {
         backStack = backStack.slice(0, -1);
         folder = p;
     }
+    /// Files dropped from another app: their folder, with them picked (Save takes the name).
+    /// False when there is nothing to do with them.
+    function dropped(paths) {
+        const first = paths[0];
+        const kind = fs.kind(first);
+        if (kind === "folder" && paths.length === 1) {
+            go(first);
+            return true;
+        }
+        if (kind !== "file")
+            return false;
+        const parent = fs.parentOf(first);
+        const inIt = paths.filter(p => fs.parentOf(p) === parent);
+        keep = req.multiple ? inIt : [first];
+        if (saving)
+            bottom.setName(first.slice(first.lastIndexOf("/") + 1));
+        if (parent !== folder)
+            go(parent);
+        else
+            restoreSelection();
+        return true;
+    }
     function up() {
-        if (folder !== "/")
+        if (folder === "recent:")
+            go(fs.home);
+        else if (folder !== "/")
             go(fs.parentOf(folder));
     }
     /// Into the list, with the first row picked when none is.
@@ -119,7 +145,9 @@ Window {
                 last = row;
             }
         }
-        keep = [];
+        // Mid-load the kept paths may not be in yet: keep them for the next batch.
+        if (!model.loading)
+            keep = [];
         selected = s;
         anchorRow = last;
         if (last >= 0)
@@ -169,12 +197,14 @@ Window {
         problem = "";
         if (top.locationText !== "") {
             const p = fs.resolve(top.locationText, folder);
-            if (fs.isDir(p)) {
+            const kind = fs.kind(p);
+            // A network path that doesn't answer is opened as a folder: the list says it's waiting.
+            if (kind === "folder" || kind === "waiting") {
                 top.closeLocation();
                 go(p);
                 return;
             }
-            if (req.kind === "open" && !req.directory && fs.exists(p)) {
+            if (req.kind === "open" && !req.directory && kind === "file") {
                 finish([p]);
                 return;
             }
@@ -261,6 +291,8 @@ Window {
     Shortcut { sequence: "Ctrl+L"; onActivated: top.openLocation(win.folder === fs.home ? "~/" : win.folder + "/") }
     Shortcut { sequence: "Ctrl+H"; onActivated: App.setConfig("show_hidden", model.showHidden ? "false" : "true") }
     Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
+    Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
     Shortcut { sequences: ["Alt+Left", StandardKey.Back]; onActivated: win.back() }
 
     ColumnLayout {
@@ -283,6 +315,8 @@ Window {
                 Layout.preferredWidth: 196
                 Layout.fillHeight: true
                 current: win.folder
+                // Recent holds files: no place to save into or to pick a folder from.
+                showRecent: req.kind === "open" && !req.directory
                 onPicked: path => win.go(path)
             }
             Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }

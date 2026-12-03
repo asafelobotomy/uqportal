@@ -9,7 +9,7 @@ set(CMAKE_AUTOMOC ON)
 
 option(UQPORTAL_TESTS "Build the core tests" ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Concurrent Gui DBus Qml Quick QuickControls2)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Core Concurrent Gui DBus Qml Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.5)
 
 # Everything without a window: the request and results vardicts, the folder model, places,
@@ -21,6 +21,10 @@ add_library(uqportal_core STATIC
     src/core/apps.cpp src/core/apps.h
     src/core/places.cpp src/core/places.h
     src/core/foldermodel.cpp src/core/foldermodel.h
+    src/core/folderloader.cpp src/core/folderloader.h
+    src/core/mounts.cpp src/core/mounts.h
+    src/core/thumbnails.cpp src/core/thumbnails.h
+    src/core/recent.cpp src/core/recent.h
     src/core/cli.cpp src/core/cli.h
     src/core/fileops.cpp src/core/fileops.h
     src/core/uqtheme.cpp src/core/uqtheme.h
@@ -28,13 +32,13 @@ add_library(uqportal_core STATIC
 )
 target_include_directories(uqportal_core PUBLIC src/core)
 target_compile_definitions(uqportal_core PUBLIC UQPORTAL_VERSION="${PROJECT_VERSION}")
-target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus)
+target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui)
 
 qt_add_executable(uqportal
     src/main.cpp
     src/ui/service.cpp src/ui/service.h
     src/ui/dialogs.cpp src/ui/dialogs.h
-    src/ui/iconprovider.h
+    src/ui/iconprovider.h src/ui/thumbprovider.h
     src/ui/clipboard.cpp src/ui/clipboard.h
 )
 target_include_directories(uqportal PRIVATE src/ui)
@@ -50,7 +54,7 @@ qt_add_qml_module(uqportal
         qml/Btn.qml qml/Field.qml qml/Txt.qml
         qml/FileDialog.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
-        qml/Sidebar.qml qml/FileList.qml qml/Preview.qml qml/Footer.qml
+        qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
 )
 
@@ -59,7 +63,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel cli fileops)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli fileops)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

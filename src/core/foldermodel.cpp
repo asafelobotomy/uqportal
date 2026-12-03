@@ -2,15 +2,13 @@
 
 #include <QDir>
 #include <QFileInfo>
-#include <QMimeDatabase>
+#include "mounts.h"
+#include "recent.h"
 #include <algorithm>
 
 namespace uqportal {
 
 namespace {
-
-// Folders this big are listed in full anyway, but without a MIME look at each file's contents.
-constexpr int kMaxEntries = 20000;
 
 // "a2" before "a10", any case: runs of digits compare as numbers (whatever the locale).
 int naturalCompare(const QString &a, const QString &b)
@@ -57,6 +55,51 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
     m_debounce.setInterval(200);
     connect(&m_debounce, &QTimer::timeout, this, &FolderModel::reload);
     connect(&m_watch, &QFileSystemWatcher::directoryChanged, &m_debounce, qOverload<>(&QTimer::start));
+    m_slowTimer.setSingleShot(true);
+    m_slowTimer.setInterval(1500);
+    connect(&m_slowTimer, &QTimer::timeout, this, [this] {
+        m_slow = m_loading;
+        emit loadingChanged();
+    });
+    connect(&m_load, &QFutureWatcher<FolderBatch>::resultsReadyAt, this, &FolderModel::takeBatches);
+    // A search below the folder starts once typing pauses.
+    m_searchDelay.setSingleShot(true);
+    m_searchDelay.setInterval(250);
+    connect(&m_searchDelay, &QTimer::timeout, this, &FolderModel::startSearch);
+    connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::resultsReadyAt, this, [this](int from, int to) {
+        for (int i = from; i < to; ++i)
+            m_deep << m_deepWatch.resultAt(i).items;
+        refilter();
+    });
+    connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::started, this, &FolderModel::searchingChanged);
+    connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::finished, this, &FolderModel::searchingChanged);
+}
+
+FolderModel::~FolderModel()
+{
+    m_load.cancel();
+    m_deepWatch.cancel();
+}
+
+void FolderModel::setSearchBelow(bool v)
+{
+    if (v == m_searchBelow)
+        return;
+    m_searchBelow = v;
+    startSearch();
+    emit optionsChanged();
+}
+
+void FolderModel::startSearch()
+{
+    m_deepWatch.cancel();
+    const bool had = !m_deep.isEmpty();
+    m_deep.clear();
+    if (m_searchBelow && m_search.size() >= 2 && m_folder.startsWith(QLatin1Char('/')) && !mounts::isSlow(m_folder))
+        m_deepWatch.setFuture(searchBelow(m_folder, m_search, m_showHidden));
+    if (had)
+        refilter();
+    emit searchingChanged();
 }
 
 int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : int(m_items.size()); }
@@ -64,7 +107,7 @@ int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isVal
 QHash<int, QByteArray> FolderModel::roleNames() const
 {
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
-            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}};
+            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -83,6 +126,9 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case Mime: return it.mime;
     case IsImage: return it.mime.startsWith(QLatin1String("image/"));
     case Hidden: return it.hidden;
+    case Thumb: return it.thumb;
+    case Used: return double(it.used);
+    case Where: return it.where;
     }
     return {};
 }
@@ -95,8 +141,9 @@ void FolderModel::setFolder(const QString &folder)
     if (!m_watch.directories().isEmpty())
         m_watch.removePaths(m_watch.directories());
     m_folder = clean;
-    m_watch.addPath(m_folder);
-    reload();
+    m_deepWatch.cancel();
+    m_deep.clear();
+    startLoad(false);
     emit folderChanged();
 }
 
@@ -155,42 +202,66 @@ void FolderModel::setSearch(const QString &v)
     if (v == m_search)
         return;
     m_search = v;
+    m_deepWatch.cancel();
+    m_deep.clear();
     refilter();
+    m_searchDelay.start();
     emit optionsChanged();
 }
 
 void FolderModel::reload()
 {
-    m_all.clear();
-    m_error.clear();
-    const QDir dir(m_folder);
-    if (!dir.exists())
-        m_error = QStringLiteral("This folder doesn't exist any more.");
-    else if (!QFileInfo(m_folder).isReadable())
-        m_error = QStringLiteral("You aren't allowed to look inside this folder.");
-    const QFileInfoList infos =
-        dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System, QDir::Unsorted);
-    QMimeDatabase db;
-    const bool cheap = infos.size() > kMaxEntries;
-    for (const QFileInfo &fi : infos) {
-        Item it;
-        it.name = fi.fileName();
-        it.path = fi.absoluteFilePath();
-        it.dir = fi.isDir();
-        it.size = it.dir ? 0 : fi.size();
-        it.modified = fi.lastModified();
-        it.hidden = it.name.startsWith(QLatin1Char('.'));
-        if (it.dir) {
-            it.icon = QStringLiteral("folder");
-            it.mime = QStringLiteral("inode/directory");
-        } else {
-            const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
-            it.mime = t.name();
-            it.icon = t.iconName();
+    startLoad(true);
+}
+
+void FolderModel::startLoad(bool keepRows)
+{
+    m_load.cancel();
+    m_keepRows = keepRows;
+    m_pending.clear();
+    // Loading before the list empties, so whoever reacts to the reset knows more is coming.
+    m_loading = true;
+    m_slow = false;
+    if (!keepRows) {
+        m_all.clear();
+        m_error.clear();
+        m_writable = false;
+        refilter();
+    }
+    m_slowTimer.start();
+    emit loadingChanged();
+    m_load.setFuture(loadFolder(m_folder));
+}
+
+void FolderModel::takeBatches(int from, int to)
+{
+    bool done = false;
+    for (int i = from; i < to; ++i) {
+        const FolderBatch b = m_load.resultAt(i);
+        (m_keepRows ? m_pending : m_all) << b.items;
+        if (b.done) {
+            done = true;
+            m_error = b.error;
+            m_writable = b.writable;
         }
-        m_all << it;
+    }
+    if (done && m_keepRows)
+        m_all = std::exchange(m_pending, {});
+    if (!done && m_keepRows)
+        return;
+    if (done) {
+        m_loading = m_slow = false;
+        m_slowTimer.stop();
+        // A watch on a network mount would only ask the server again; local folders get one.
+        if (m_error.isEmpty() && m_folder.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(m_folder)
+            && !mounts::isSlow(m_folder))
+            m_watch.addPath(m_folder);
     }
     refilter();
+    if (done) {
+        emit loadingChanged();
+        emit loaded();
+    }
 }
 
 bool FolderModel::matches(const QString &name, const QList<QRegularExpression> &globs)
@@ -227,7 +298,14 @@ void FolderModel::refilter()
             continue;
         shown << it;
     }
-    sortItems(shown, m_sortKey, m_foldersFirst);
+    if (m_folder == recent::kPlace) // newest use first, whatever the sort
+        std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
+    else
+        sortItems(shown, m_sortKey, m_foldersFirst);
+    // Finds below the folder come after its own, nearest folder first, in the order found.
+    for (const Item &it : std::as_const(m_deep))
+        if ((!m_dirsOnly || it.dir) && (it.dir || matches(it.name, m_globRes)) && !m_search.isEmpty())
+            shown << it;
     beginResetModel();
     m_items = shown;
     endResetModel();
@@ -251,7 +329,8 @@ QVariantMap FolderModel::get(int row) const
             {QStringLiteral("isDir"), it.dir},       {QStringLiteral("size"), double(it.size)},
             {QStringLiteral("modified"), it.modified.toMSecsSinceEpoch()},
             {QStringLiteral("icon"), it.icon},       {QStringLiteral("mime"), it.mime},
-            {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))}};
+            {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))},
+            {QStringLiteral("thumb"), it.thumb}};
 }
 
 } // namespace uqportal

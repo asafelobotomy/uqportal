@@ -14,9 +14,8 @@ Item {
     readonly property var clip: App.clipboard
     readonly property var rows: dialog.selectedRows().map(r => folderModel.get(r)).filter(i => !!i.name)
     readonly property var paths: rows.map(i => i.path)
-    readonly property bool canChange: dialog.fs.isWritableDir(dialog.folder)
-    // Re-read when the folder changes, so a new folder's rights show.
-    readonly property string folder: dialog.folder
+    // From the folder's load (off the window's thread), so a network folder never holds it up.
+    readonly property bool canChange: folderModel.writable
 
     function report(err) { dialog.problem = err; }
     /// Picks `name` once the folder shows it.

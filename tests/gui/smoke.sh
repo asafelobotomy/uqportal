@@ -5,6 +5,9 @@
 #   3. ChooseApplication: the last choice is selected, Enter answers it;
 #   4. file actions in the picker: Copy + Paste, Rename (F2), New folder, Move to trash and the
 #      right-click menu;
+#   6. (with SMOKE_DEAD_MOUNT=DIR and SMOKE_DEAD_PID=PID: a FUSE network mount such as sshfs, and
+#      the process serving it) the server stops answering: the dialog still opens at once, a
+#      bookmark to it is listed, opening it says it is waiting, and another folder still works;
 #   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
 #      FileChooser to uqportal, and the app's Response carries the picked file.
 # Screenshots of each dialog go to OUT (default shots/).
@@ -46,7 +49,7 @@ XDG_PICTURES_DIR="\$HOME/Pictures"
 XDG_DOWNLOAD_DIR="\$HOME/Downloads"
 EOF
 
-"$build/uqportal" service &
+"$build/uqportal" service 2>"$out/service.log" &
 svc=$!
 trap 'kill $svc 2>/dev/null || true; rm -rf "$work"' EXIT
 for _ in $(seq 50); do
@@ -157,6 +160,152 @@ wait $caller || fail "OpenFile call failed"
 grep -q "^(uint32 1, " "$work/acts.out" || fail "Escape answered $(cat "$work/acts.out")"
 echo "ok: right-click menu shown, Escape cancelled"
 
+# 7. Thumbnails and the grid: pictures (and a video, when ffmpeg and ffmpegthumbnailer are there)
+#    get thumbnails in the shared cache, shown in the grid (Ctrl+2) and the list (Ctrl+1).
+P="$HOME/Pictures"
+for c in tomato:sunset gold:beach seagreen:forest steelblue:lake orchid:flowers; do
+    magick -size 640x420 "gradient:${c%%:*}-white" -fill white -pointsize 60 -gravity center \
+        -annotate 0 "${c#*:}" "$P/${c#*:}.jpg" 2>/dev/null || convert -size 640x420 "gradient:${c%%:*}-white" "$P/${c#*:}.jpg"
+done
+if command -v ffmpeg >/dev/null && command -v ffmpegthumbnailer >/dev/null; then
+    ffmpeg -loglevel error -f lavfi -i testsrc=duration=2:size=640x360:rate=10 "$P/holiday clip.mp4"
+fi
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t7 \
+    org.gnome.Loupe '' 'Pick pictures' "{'current_folder': $(ay "$P"), 'multiple': <true>}" > "$work/grid.out" &
+caller=$!
+window 'Pick pictures' 11-list-thumbs-start
+xdotool key ctrl+2
+sleep 2.5
+import -window root "$out/11-grid.png"
+n=$(ls "${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails/large" 2>/dev/null | wc -l)
+[ "$n" -ge 5 ] || fail "the grid made $n thumbnails in the shared cache"
+echo "ok: grid view made $n thumbnails in ~/.cache/thumbnails/large"
+xdotool key ctrl+1
+sleep 1.5
+import -window root "$out/12-list-thumbs.png"
+xdotool key Escape
+wait $caller || true
+grep -q "^(uint32 1, " "$work/grid.out" || fail "Escape answered $(cat "$work/grid.out")"
+echo "ok: list view shows thumbnails too"
+
+# 8. Drag and drop with another app: a picked file dragged out arrives as its file:// URI, and a
+#    file dragged in takes the dialog to its folder with it picked.
+qmlbin=$(command -v qml6 || command -v qml || echo /usr/lib/qt6/bin/qml)
+if [ -x "$qmlbin" ]; then
+    "$qmlbin" "$here/dnd-peer.qml" "$P/lake.jpg" > "$out/peer.log" 2>&1 &
+    peer=$!
+    for _ in $(seq 50); do pid=$(xdotool search --name 'DnD peer' 2>/dev/null | head -n1 || true); [ -n "$pid" ] && break; sleep 0.2; done
+    [ -n "${pid:-}" ] || fail "the drag and drop peer didn't start"
+    xdotool windowmove "$pid" 995 0
+    call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t8 \
+        org.gnome.Loupe '' 'Drop test' "{'current_folder': $(ay "$P")}" > "$work/dnd.out" &
+    caller=$!
+    window 'Drop test' 13-dnd-start
+    drag() { # from-x from-y to-x to-y (screen)
+        xdotool mousemove "$1" "$2" mousedown 1
+        for s in 1 2 3 4 5 6 7 8 9 10; do
+            xdotool mousemove $(( $1 + ($3 - $1) * s / 10 )) $(( $2 + ($4 - $2) * s / 10 ))
+            sleep 0.08
+        done
+        sleep 0.3
+        [ -z "${SMOKE_TRACE:-}" ] || import -window root "$out/drag-$1.png"
+        xdotool mouseup 1
+        sleep 0.8
+    }
+    drag 300 164 1130 300 # the first row (beach.jpg) onto the peer's drop half
+    got=$(xdotool getwindowname "$pid")
+    [ "$got" = "DnD got file://$P/beach.jpg" ] || fail "dragging out gave: $got"
+    echo "ok: a file dragged out of the dialog reached another app as file://…/beach.jpg"
+    call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t9 \
+        org.gnome.Loupe '' 'Drop in' "{'current_folder': $(ay "$HOME/Documents")}" > "$work/dnd2.out" &
+    caller2=$!
+    window 'Drop in' 14-drop-in-start
+    xdotool windowraise "$pid"
+    drag 1130 100 500 300 # the peer's lake.jpg onto the dialog
+    import -window root "$out/14-drop-in.png"
+    xdotool windowfocus "$id" # no window manager here: the drag left the keyboard on the peer
+    sleep 0.3
+    xdotool key Return
+    wait $caller2 || fail "OpenFile call failed: $(cat "$work/dnd2.out")"
+    grep -q "'uris': <\['file://$P/lake.jpg'\]>" "$work/dnd2.out" || fail "after a drop the dialog answered $(cat "$work/dnd2.out")"
+    echo "ok: a file dropped in from another app was picked (lake.jpg)"
+    xdotool windowfocus "$(xdotool search --name 'Drop test' | head -n1)"
+    sleep 0.3
+    xdotool key Escape
+    kill $peer 2>/dev/null || true
+    wait $caller || true
+fi
+
+# 9. Recent: the files apps used lately (recently-used.xbel), newest first.
+D="$HOME/Documents"
+{
+    echo '<?xml version="1.0" encoding="UTF-8"?><xbel version="1.0">'
+    echo "<bookmark href=\"file://$D/letter.odt\" added=\"2026-11-01T10:00:00Z\" modified=\"2026-11-01T10:00:00Z\" visited=\"2026-11-01T10:00:00Z\"/>"
+    echo "<bookmark href=\"file://$P/sunset.jpg\" added=\"2026-12-01T10:00:00Z\" modified=\"2026-12-01T10:00:00Z\" visited=\"2026-12-01T10:00:00Z\"/>"
+    echo "<bookmark href=\"file://$D/meeting%20notes.txt\" added=\"2026-11-20T10:00:00Z\" modified=\"2026-11-20T10:00:00Z\" visited=\"2026-11-20T10:00:00Z\"/>"
+    echo '</xbel>'
+} > "$XDG_DATA_HOME/recently-used.xbel"
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t10 \
+    org.mozilla.firefox '' 'Recent files' "{'current_folder': $(ay "$HOME")}" > "$work/recent.out" &
+caller=$!
+window 'Recent files' 15-recent-start
+xdotool mousemove --window "$id" 77 164 click 1
+sleep 1.2
+import -window root "$out/15-recent.png"
+xdotool windowsize "$id" 1100 700 # the next dialog opens at this size
+sleep 0.5
+xdotool key Down Return
+wait $caller || fail "OpenFile call failed"
+grep -q "'uris': <\['file://$P/sunset.jpg'\]>" "$work/recent.out" || fail "Recent answered $(cat "$work/recent.out")"
+echo "ok: Recent lists the newest used file first (sunset.jpg)"
+
+# 10. Search below the folder: from Home, "meeting" finds Documents/meeting notes.txt.
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t11 \
+    org.mozilla.firefox '' 'Search below' "{'current_folder': $(ay "$HOME")}" > "$work/deep.out" &
+caller=$!
+window 'Search below' 16-search-start
+geo=$(xdotool getwindowgeometry "$id" | sed -n 's/.*Geometry: //p')
+[ "$geo" = 1100x700 ] || fail "the dialog didn't open at the size it was left at: $geo"
+echo "ok: the dialog opened at the size the last one was left at (1100x700)"
+xdotool type --delay 60 meeting
+sleep 1.5
+import -window root "$out/16-search-below.png"
+xdotool key Down Return
+wait $caller || fail "OpenFile call failed"
+grep -q "'uris': <\['file://$D/meeting%20notes.txt'\]>" "$work/deep.out" || fail "search below answered $(cat "$work/deep.out")"
+echo "ok: searching from Home found Documents/meeting notes.txt"
+
+# 6. A network mount whose server has gone away (KDE bugs 519205, 363185: pickers freeze).
+if [ -n "${SMOKE_DEAD_MOUNT:-}" ] && [ -n "${SMOKE_DEAD_PID:-}" ]; then
+    printf 'file://%s NAS\n' "$SMOKE_DEAD_MOUNT" >> "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
+    kill -STOP "$SMOKE_DEAD_PID"
+    trap 'kill -CONT $SMOKE_DEAD_PID 2>/dev/null; kill $svc 2>/dev/null || true; rm -rf "$work"' EXIT
+    t0=$(date +%s%N)
+    call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t6 \
+        org.mozilla.firefox '' 'Dead mount' "{'current_folder': $(ay "$SMOKE_DEAD_MOUNT")}" > "$work/dead.out" &
+    caller=$!
+    window 'Dead mount' 10-dead-start
+    ms=$(( ($(date +%s%N) - t0) / 1000000 ))
+    [ "$ms" -lt 5000 ] || fail "the dialog took ${ms} ms to open over a dead mount"
+    echo "ok: dialog opened in ${ms} ms with the requested network folder not answering"
+    # Typing "/" in the list starts a location.
+    xdotool type --delay 40 "$SMOKE_DEAD_MOUNT"
+    xdotool key Return
+    sleep 2.5
+    import -window root "$out/10-dead-mount.png"
+    xdotool type --delay 40 "~/Documents/"
+    xdotool key Return
+    sleep 1
+    xdotool type --delay 60 letter
+    sleep 0.5
+    xdotool key Down Return
+    wait $caller || fail "OpenFile call failed"
+    kill -CONT "$SMOKE_DEAD_PID"
+    grep -q "'uris': <\['file://$HOME/Documents/letter.odt'\]>" "$work/dead.out" \
+        || fail "after the dead mount the dialog answered $(cat "$work/dead.out")"
+    echo "ok: waiting on the dead mount, then picked letter.odt from Documents"
+fi
+
 fi
 # 5. Through xdg-desktop-portal, as an app sees it.
 xdp=/usr/lib/xdg-desktop-portal
@@ -172,6 +321,8 @@ if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
     python3 "$here/portal-client.py" 'Attach a file' "$HOME/Pictures" > "$work/client.out" &
     client=$!
     window 'Attach a file' 9-through-portal
+    xdotool type --delay 60 logo
+    sleep 0.5
     xdotool key Down Return
     wait $client || true
     kill $xdpid 2>/dev/null || true

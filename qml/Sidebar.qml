@@ -2,19 +2,22 @@ import QtQuick
 import QtQuick.Controls
 import UqPortal
 
-// Home and the user folders, the user's bookmarks (GTK's bookmarks file, which Dolphin, Nautilus
+// Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Dolphin, Nautilus
 // and Thunar share too) and the drives. The place that holds the current folder is marked.
 Rectangle {
     id: side
     property string current
+    property bool showRecent: true
     signal picked(string path)
 
     color: Theme.surface
-    property var places: App.fs.places()
+    property var places: side.read()
+    function read() { return App.fs.places().filter(p => side.showRecent || p.path !== "recent:"); }
+    onShowRecentChanged: places = read()
 
     Connections {
         target: App.ops
-        function onBookmarksChanged() { side.places = App.fs.places(); }
+        function onBookmarksChanged() { side.places = side.read(); }
     }
 
     function isCurrent(path) {

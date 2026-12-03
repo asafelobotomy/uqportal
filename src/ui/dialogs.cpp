@@ -5,6 +5,7 @@
 #include "fileops.h"
 #include "foldermodel.h"
 #include "iconprovider.h"
+#include "thumbprovider.h"
 #include "places.h"
 
 #include <QIcon>
@@ -95,6 +96,7 @@ void AppState::applyIconTheme()
 Dialogs::Dialogs(QObject *parent) : QObject(parent), m_app(new AppState(this))
 {
     m_engine.addImageProvider(QStringLiteral("icon"), new IconProvider);
+    m_engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider);
     qmlRegisterSingletonInstance("UqPortal", 1, 0, "App", m_app);
     qmlRegisterType<FolderModel>("UqPortal", 1, 0, "FolderModel");
 }
@@ -120,7 +122,13 @@ bool Dialogs::open(const QString &type, Ctl *ctl, const QString &parentWindow)
             win->setTransientParent(QWindow::fromWinId(id));
     }
     ++m_open;
-    connect(ctl, &Ctl::finished, win, [this, win] {
+    // The file picker opens at the size it was last left at.
+    const bool picker = type == QLatin1String("FileDialog");
+    if (picker)
+        win->resize(config::windowSize());
+    connect(ctl, &Ctl::finished, win, [this, win, picker] {
+        if (picker)
+            config::rememberWindowSize(win->size());
         win->hide();
         win->deleteLater();
         --m_open;

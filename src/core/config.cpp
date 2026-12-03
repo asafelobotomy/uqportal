@@ -1,4 +1,5 @@
 #include "config.h"
+#include "mounts.h"
 
 #include <QDir>
 #include <QFile>
@@ -68,6 +69,12 @@ const QList<Key> &keys()
          QStringLiteral("List folders before files")},
         {QStringLiteral("preview"), QStringLiteral("true"), kBool,
          QStringLiteral("Show a preview of the selected picture")},
+        {QStringLiteral("view"), QStringLiteral("list"), {QStringLiteral("list"), QStringLiteral("grid")},
+         QStringLiteral("Show files as a list or as a grid of thumbnails")},
+        {QStringLiteral("thumbnails"), QStringLiteral("true"), kBool,
+         QStringLiteral("Show thumbnails of pictures, videos and documents")},
+        {QStringLiteral("search_below"), QStringLiteral("true"), kBool,
+         QStringLiteral("Searching also looks in the folders below this one")},
         {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
          QStringLiteral("Open where the app last picked a file, or always in your home folder")},
     };
@@ -151,13 +158,14 @@ bool set(const QString &key, const QString &value, QString *error, const QString
 
 QString startFolder(const QString &appId, const QString &requested, const QVariantMap &cfg)
 {
-    if (!requested.isEmpty() && QFileInfo(requested).isDir())
+    // A network folder that doesn't answer within a moment isn't worth the wait: Home instead.
+    if (!requested.isEmpty() && mounts::isDirWithin(requested, 800))
         return QDir(requested).absolutePath();
     if (cfg.value(QStringLiteral("start_in")).toString() == QLatin1String("last")) {
         const QString key = appId.isEmpty() ? QStringLiteral("-") : appId;
         for (const QString &line : readText(statePath()).split(QLatin1Char('\n'))) {
             const auto [k, v] = split(line);
-            if (k == key && QFileInfo(v).isDir())
+            if (k == key && mounts::isDirWithin(v, 800))
                 return v;
         }
     }
@@ -178,6 +186,29 @@ void rememberFolder(const QString &appId, const QString &folder)
     if (out.size() > 200)
         out = out.mid(out.size() - 200);
     writeAtomically(statePath(), (out.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
+}
+
+namespace {
+QString windowPath()
+{
+    return QFileInfo(statePath()).absolutePath() + QStringLiteral("/window");
+}
+} // namespace
+
+QSize windowSize()
+{
+    const QStringList wh = readText(windowPath()).trimmed().split(QLatin1Char('x'));
+    const int w = wh.value(0).toInt(), h = wh.value(1).toInt();
+    if (w <= 0 || h <= 0)
+        return {980, 620};
+    return {qBound(640, w, 4000), qBound(420, h, 3000)};
+}
+
+void rememberWindowSize(const QSize &size)
+{
+    if (!size.isValid() || size == windowSize())
+        return;
+    writeAtomically(windowPath(), QStringLiteral("%1x%2\n").arg(size.width()).arg(size.height()).toUtf8());
 }
 
 } // namespace uqportal::config

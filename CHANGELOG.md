@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0
+
+- The file picker opens at the size it was last left at (any app's). Where it opens is the
+  window manager's: on uQ, Hyprland puts it on the requesting app's screen, centred.
+- Search below the folder: two or more letters in the search box also find files in the
+  folders below (breadth first, up to 500), each with where it is. "Search subfolders too" in
+  the view menu (`search_below`) turns it off.
+- Drag and drop: drag picked files out to any app (as file:// URIs), and drop a file from
+  another app on the dialog to go to its folder with it picked (Save takes its name too).
+- Recent in the side list (Open only): the files apps used lately, from the shared
+  recently-used.xbel, newest first, with when each was used.
+- Thumbnails of pictures, and of videos and documents that have a thumbnailer
+  (ffmpegthumbnailer for videos, and any other installed thumbnailer), in the list and in a new grid view (Ctrl+1 list, Ctrl+2 grid,
+  or the view menu). They come from and go to the freedesktop cache Dolphin, Nautilus, Thunar
+  and Qview share (~/.cache/thumbnails), and are made off the window's thread. New settings
+  `view` (list, grid) and `thumbnails`, also on the uQ Settings page.
+- Folders load off the window's thread, the first rows at once: a big folder or a network drive
+  that has gone away no longer freezes the dialog. A folder slow to answer says so, and the rest
+  of the dialog keeps working (KDE bugs 519205, 363185 are this freeze in KDE's picker).
+- Network and automounted folders (NFS, SMB, sshfs, rclone, kio-fuse, autofs) are never looked at
+  on the window's thread for more than a moment: a dead start folder falls back to the last or
+  Home folder, network bookmarks are listed without a look, Tab completion skips them.
+
 ## 0.1.0
 
 - First release: uQ's file picker (Open, Save, Save files) and Open with dialog as an

@@ -4,7 +4,9 @@ import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
 
-// The folder's entries: icon, name, size and date. Click selects (Ctrl and Shift add), double
+// The folder's entries, as a list (icon or small thumbnail, name, size and date) or as a grid of
+// thumbnails (App.config.view, Ctrl+1 / Ctrl+2). One GridView does both: in the list its cells
+// are a row wide. Click selects (Ctrl and Shift add), double
 // click or Enter opens a folder or picks the file, right click opens the file menu
 // (FileActions.qml), Backspace goes up and typing searches (or, starting with "/" or "~", types
 // a location).
@@ -13,10 +15,30 @@ Rectangle {
     required property var dialog
     required property var folderModel
     readonly property double now: Date.now()
+    readonly property bool grid: App.config.view === "grid"
+    readonly property bool recent: dialog.folder === "recent:"
+    readonly property bool thumbs: App.config.thumbnails !== "false"
 
     color: Theme.bg
     function forceActiveFocus() { view.forceActiveFocus(); }
     function setCurrent(row) { view.currentIndex = row; }
+    /// The file:// URIs a drag from `row` carries: every picked file when it is one of them.
+    function dragUris(row) {
+        const rows = dialog.selected[row] ? dialog.selectedRows() : [row];
+        return rows.map(r => Logic.fileUri(folderModel.get(r).path)).join("\r\n");
+    }
+
+    // A file dropped on the dialog from another app: go to its folder and pick it (Save: take
+    // its name too). A folder dropped goes into it.
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onDropped: drop => {
+            const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
+            if (paths.length > 0 && pane.dialog.dropped(paths))
+                drop.acceptProposedAction();
+        }
+    }
 
     RowLayout {
         id: header
@@ -25,14 +47,15 @@ Rectangle {
         anchors.top: parent.top
         anchors.leftMargin: Theme.gapOut + 40
         anchors.rightMargin: Theme.gapOut + 10
-        height: 30
+        height: pane.grid ? 0 : 30
+        visible: !pane.grid
         spacing: Theme.gap
         Txt { Layout.fillWidth: true; text: "Name"; muted: true; small: true }
         Txt { Layout.preferredWidth: 80; text: "Size"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
-        Txt { Layout.preferredWidth: 96; text: "Modified"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
+        Txt { Layout.preferredWidth: 96; text: pane.recent ? "Used" : "Modified"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
     }
 
-    ListView {
+    GridView {
         id: view
         anchors.top: header.bottom
         anchors.left: parent.left
@@ -42,6 +65,14 @@ Rectangle {
         clip: true
         model: pane.folderModel
         keyNavigationEnabled: true
+        // The list: one cell per row. The grid: as many 116 px columns as fit, sharing the spare.
+        readonly property int columns: pane.grid ? Math.max(1, Math.floor(width / 116)) : 1
+        cellWidth: Math.floor(width / columns)
+        cellHeight: pane.grid ? 132 : 34
+        cacheBuffer: 400
+        // A mouse drag on a file drags the file out (below), not the view: the wheel, the scroll
+        // bar and touch still scroll it.
+        acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         highlightMoveDuration: 0
         activeFocusOnTab: true
@@ -67,6 +98,9 @@ Rectangle {
             }
         }
 
+        // Left and Right mean nothing in the list (its cells are one per row).
+        Keys.onLeftPressed: event => event.accepted = !pane.grid
+        Keys.onRightPressed: event => event.accepted = !pane.grid
         onCurrentIndexChanged: if (currentIndex >= 0 && activeFocus && !pane.dialog.selected[currentIndex]) pane.dialog.clickRow(currentIndex, 0)
         Keys.onReturnPressed: pane.dialog.activateRow(currentIndex)
         Keys.onEnterPressed: pane.dialog.activateRow(currentIndex)
@@ -89,32 +123,78 @@ Rectangle {
             required property double modified
             required property string iconName
             required property bool hidden
+            required property string path
+            required property string mime
+            required property bool thumb
+            required property double used
+            required property string where
             readonly property bool picked: !!pane.dialog.selected[index]
 
-            width: ListView.view.width
-            height: 34
+            width: GridView.view.cellWidth - (pane.grid ? 6 : 0)
+            height: GridView.view.cellHeight - (pane.grid ? 6 : 0)
             hoverEnabled: true
             Accessible.name: name
             Accessible.selected: picked
             background: Rectangle {
                 radius: Theme.radiusControl
                 color: row.picked ? Theme.selection : row.hovered ? Theme.hover : "transparent"
-                border.color: row.ListView.isCurrentItem && view.activeFocus ? Qt.alpha(Theme.accent, 0.8) : "transparent"
+                border.color: row.GridView.isCurrentItem && view.activeFocus ? Qt.alpha(Theme.accent, 0.8) : "transparent"
             }
-            contentItem: RowLayout {
-                spacing: Theme.gap
-                Image {
-                    source: "image://icon/" + row.iconName
-                    sourceSize: Qt.size(22, 22)
-                    Layout.preferredWidth: 22
-                    Layout.preferredHeight: 22
-                    Layout.leftMargin: 6
-                    opacity: row.hidden ? 0.6 : 1
+            contentItem: pane.grid ? tile : line
+            // The grid's cell: a big thumbnail (or icon) over the name, two lines at most.
+            readonly property Item tile: ColumnLayout {
+                visible: pane.grid
+                spacing: 4
+                Thumb {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 88
+                    Layout.preferredHeight: 88
+                    iconName: row.iconName
+                    path: pane.thumbs && row.thumb ? row.path : ""
+                    mime: row.mime
+                    modified: row.modified
+                    dim: row.hidden
                 }
                 Txt {
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
                     text: row.name
+                    small: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    maximumLineCount: 2
+                    elide: Text.ElideMiddle
                     opacity: row.hidden ? 0.7 : 1
+                }
+            }
+            readonly property Item line: RowLayout {
+                visible: !pane.grid
+                spacing: Theme.gap
+                Thumb {
+                    Layout.preferredWidth: 22
+                    Layout.preferredHeight: 22
+                    Layout.leftMargin: 6
+                    iconName: row.iconName
+                    path: pane.thumbs && row.thumb ? row.path : ""
+                    mime: row.mime
+                    modified: row.modified
+                    dim: row.hidden
+                }
+                Txt {
+                    Layout.fillWidth: !row.where
+                    Layout.maximumWidth: parent.width * 0.6
+                    text: row.name
+                    elide: Text.ElideMiddle
+                    opacity: row.hidden ? 0.7 : 1
+                }
+                // A find below the folder: where it is.
+                Txt {
+                    Layout.fillWidth: true
+                    visible: row.where !== ""
+                    text: "in " + row.where
+                    muted: true
+                    small: true
+                    elide: Text.ElideLeft
                 }
                 Txt {
                     Layout.preferredWidth: 80
@@ -125,7 +205,7 @@ Rectangle {
                 Txt {
                     Layout.preferredWidth: 96
                     Layout.rightMargin: 4
-                    text: Logic.formatDate(row.modified, pane.now)
+                    text: Logic.formatDate(pane.recent ? row.used : row.modified, pane.now)
                     muted: true
                     horizontalAlignment: Text.AlignRight
                 }
@@ -139,17 +219,43 @@ Rectangle {
                 }
                 onDoubleTapped: pane.dialog.activateRow(row.index)
             }
+            // Drag the picked files (or this one) out to another app, as file:// URIs: a chat,
+            // an editor, Dolphin. Nautilus's picker lost this (GNOME 49); KDE's has it.
+            DragHandler {
+                id: dragger
+                target: null
+                acceptedButtons: Qt.LeftButton
+                onActiveChanged: {
+                    if (!active)
+                        return;
+                    if (!row.picked) {
+                        view.currentIndex = row.index;
+                        pane.dialog.clickRow(row.index, 0);
+                    }
+                    // A native drag, started here and run to its end (startDrag returns after
+                    // the drop), so nothing that changes meanwhile can cancel it.
+                    row.Drag.mimeData = { "text/uri-list": pane.dragUris(row.index) };
+                    row.Drag.active = true;
+                    row.Drag.startDrag(Qt.CopyAction);
+                    row.Drag.active = false;
+                }
+            }
+            Drag.supportedActions: Qt.CopyAction
         }
     }
 
     Column {
         anchors.centerIn: parent
         spacing: Theme.gap
-        visible: view.count === 0
+        // Nothing while the first rows are on their way (they come within a moment), then a
+        // word when a folder is slow to answer.
+        visible: view.count === 0 && (!pane.folderModel.loading || pane.folderModel.slow)
+                 && !(pane.folderModel.searching && pane.folderModel.search.length < 2)
         width: parent.width * 0.7
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
-            source: "image://icon/" + (pane.folderModel.error !== "" ? "dialog-warning" : "folder")
+            source: "image://icon/" + (pane.folderModel.error !== "" ? "dialog-warning"
+                : pane.folderModel.loading ? "folder-network" : "folder")
             sourceSize: Qt.size(48, 48)
             opacity: 0.5
         }
@@ -158,8 +264,10 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             muted: true
-            text: pane.folderModel.error !== "" ? pane.folderModel.error
-                : pane.folderModel.search !== "" ? "Nothing here matches “" + pane.folderModel.search + "”."
+            text: pane.folderModel.searching && pane.folderModel.search !== "" ? "Looking in the folders below…"
+                : pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
+                : pane.folderModel.error !== "" ? pane.folderModel.error
+                : pane.folderModel.search !== "" ? "Nothing here or below matches “" + pane.folderModel.search + "”."
                 : pane.dialog.filter ? "No " + pane.dialog.filter.name + " in this folder."
                 : pane.dialog.pickFolder ? "No folders in here." : "This folder is empty."
         }

@@ -32,6 +32,11 @@ public:
     Q_INVOKABLE QStringList complete(const QString &typed, const QString &base, bool dirsOnly) const;
 
     Q_INVOKABLE bool isDir(const QString &path) const;
+    /// Whether `path` is on a network or automounted filesystem (mounts::isSlow).
+    Q_INVOKABLE bool isSlow(const QString &path) const;
+    /// One look at `path`: "folder", "file", "" (nothing there) or "waiting" (a network path
+    /// that didn't answer within 0.6 s).
+    Q_INVOKABLE QString kind(const QString &path) const;
     Q_INVOKABLE bool exists(const QString &path) const;
     Q_INVOKABLE bool isWritableDir(const QString &path) const;
     Q_INVOKABLE QString parentOf(const QString &path) const;
