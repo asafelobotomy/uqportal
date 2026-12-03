@@ -188,6 +188,75 @@ wait $caller || true
 grep -q "^(uint32 1, " "$work/grid.out" || fail "Escape answered $(cat "$work/grid.out")"
 echo "ok: list view shows thumbnails too"
 
+# 8. Drag and drop with another app: a picked file dragged out arrives as its file:// URI, and a
+#    file dragged in takes the dialog to its folder with it picked.
+qmlbin=$(command -v qml6 || command -v qml || echo /usr/lib/qt6/bin/qml)
+if [ -x "$qmlbin" ]; then
+    "$qmlbin" "$here/dnd-peer.qml" "$P/lake.jpg" > "$out/peer.log" 2>&1 &
+    peer=$!
+    for _ in $(seq 50); do pid=$(xdotool search --name 'DnD peer' 2>/dev/null | head -n1 || true); [ -n "$pid" ] && break; sleep 0.2; done
+    [ -n "${pid:-}" ] || fail "the drag and drop peer didn't start"
+    xdotool windowmove "$pid" 995 0
+    call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t8 \
+        org.gnome.Loupe '' 'Drop test' "{'current_folder': $(ay "$P")}" > "$work/dnd.out" &
+    caller=$!
+    window 'Drop test' 13-dnd-start
+    drag() { # from-x from-y to-x to-y (screen)
+        xdotool mousemove "$1" "$2" mousedown 1
+        for s in 1 2 3 4 5 6 7 8 9 10; do
+            xdotool mousemove $(( $1 + ($3 - $1) * s / 10 )) $(( $2 + ($4 - $2) * s / 10 ))
+            sleep 0.08
+        done
+        sleep 0.3
+        [ -z "${SMOKE_TRACE:-}" ] || import -window root "$out/drag-$1.png"
+        xdotool mouseup 1
+        sleep 0.8
+    }
+    drag 300 164 1130 300 # the first row (beach.jpg) onto the peer's drop half
+    got=$(xdotool getwindowname "$pid")
+    [ "$got" = "DnD got file://$P/beach.jpg" ] || fail "dragging out gave: $got"
+    echo "ok: a file dragged out of the dialog reached another app as file://…/beach.jpg"
+    call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t9 \
+        org.gnome.Loupe '' 'Drop in' "{'current_folder': $(ay "$HOME/Documents")}" > "$work/dnd2.out" &
+    caller2=$!
+    window 'Drop in' 14-drop-in-start
+    xdotool windowraise "$pid"
+    drag 1130 100 500 300 # the peer's lake.jpg onto the dialog
+    import -window root "$out/14-drop-in.png"
+    xdotool windowfocus "$id" # no window manager here: the drag left the keyboard on the peer
+    sleep 0.3
+    xdotool key Return
+    wait $caller2 || fail "OpenFile call failed: $(cat "$work/dnd2.out")"
+    grep -q "'uris': <\['file://$P/lake.jpg'\]>" "$work/dnd2.out" || fail "after a drop the dialog answered $(cat "$work/dnd2.out")"
+    echo "ok: a file dropped in from another app was picked (lake.jpg)"
+    xdotool windowfocus "$(xdotool search --name 'Drop test' | head -n1)"
+    sleep 0.3
+    xdotool key Escape
+    kill $peer 2>/dev/null || true
+    wait $caller || true
+fi
+
+# 9. Recent: the files apps used lately (recently-used.xbel), newest first.
+D="$HOME/Documents"
+{
+    echo '<?xml version="1.0" encoding="UTF-8"?><xbel version="1.0">'
+    echo "<bookmark href=\"file://$D/letter.odt\" added=\"2026-11-01T10:00:00Z\" modified=\"2026-11-01T10:00:00Z\" visited=\"2026-11-01T10:00:00Z\"/>"
+    echo "<bookmark href=\"file://$P/sunset.jpg\" added=\"2026-12-01T10:00:00Z\" modified=\"2026-12-01T10:00:00Z\" visited=\"2026-12-01T10:00:00Z\"/>"
+    echo "<bookmark href=\"file://$D/meeting%20notes.txt\" added=\"2026-11-20T10:00:00Z\" modified=\"2026-11-20T10:00:00Z\" visited=\"2026-11-20T10:00:00Z\"/>"
+    echo '</xbel>'
+} > "$XDG_DATA_HOME/recently-used.xbel"
+call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t10 \
+    org.mozilla.firefox '' 'Recent files' "{'current_folder': $(ay "$HOME")}" > "$work/recent.out" &
+caller=$!
+window 'Recent files' 15-recent-start
+xdotool mousemove --window "$id" 77 164 click 1
+sleep 1.2
+import -window root "$out/15-recent.png"
+xdotool key Down Return
+wait $caller || fail "OpenFile call failed"
+grep -q "'uris': <\['file://$P/sunset.jpg'\]>" "$work/recent.out" || fail "Recent answered $(cat "$work/recent.out")"
+echo "ok: Recent lists the newest used file first (sunset.jpg)"
+
 # 6. A network mount whose server has gone away (KDE bugs 519205, 363185: pickers freeze).
 if [ -n "${SMOKE_DEAD_MOUNT:-}" ] && [ -n "${SMOKE_DEAD_PID:-}" ]; then
     printf 'file://%s NAS\n' "$SMOKE_DEAD_MOUNT" >> "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"

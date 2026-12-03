@@ -16,11 +16,29 @@ Rectangle {
     required property var folderModel
     readonly property double now: Date.now()
     readonly property bool grid: App.config.view === "grid"
+    readonly property bool recent: dialog.folder === "recent:"
     readonly property bool thumbs: App.config.thumbnails !== "false"
 
     color: Theme.bg
     function forceActiveFocus() { view.forceActiveFocus(); }
     function setCurrent(row) { view.currentIndex = row; }
+    /// The file:// URIs a drag from `row` carries: every picked file when it is one of them.
+    function dragUris(row) {
+        const rows = dialog.selected[row] ? dialog.selectedRows() : [row];
+        return rows.map(r => Logic.fileUri(folderModel.get(r).path)).join("\r\n");
+    }
+
+    // A file dropped on the dialog from another app: go to its folder and pick it (Save: take
+    // its name too). A folder dropped goes into it.
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onDropped: drop => {
+            const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
+            if (paths.length > 0 && pane.dialog.dropped(paths))
+                drop.acceptProposedAction();
+        }
+    }
 
     RowLayout {
         id: header
@@ -34,7 +52,7 @@ Rectangle {
         spacing: Theme.gap
         Txt { Layout.fillWidth: true; text: "Name"; muted: true; small: true }
         Txt { Layout.preferredWidth: 80; text: "Size"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
-        Txt { Layout.preferredWidth: 96; text: "Modified"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
+        Txt { Layout.preferredWidth: 96; text: pane.recent ? "Used" : "Modified"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
     }
 
     GridView {
@@ -52,6 +70,9 @@ Rectangle {
         cellWidth: Math.floor(width / columns)
         cellHeight: pane.grid ? 132 : 34
         cacheBuffer: 400
+        // A mouse drag on a file drags the file out (below), not the view: the wheel, the scroll
+        // bar and touch still scroll it.
+        acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         highlightMoveDuration: 0
         activeFocusOnTab: true
@@ -105,6 +126,7 @@ Rectangle {
             required property string path
             required property string mime
             required property bool thumb
+            required property double used
             readonly property bool picked: !!pane.dialog.selected[index]
 
             width: GridView.view.cellWidth - (pane.grid ? 6 : 0)
@@ -171,7 +193,7 @@ Rectangle {
                 Txt {
                     Layout.preferredWidth: 96
                     Layout.rightMargin: 4
-                    text: Logic.formatDate(row.modified, pane.now)
+                    text: Logic.formatDate(pane.recent ? row.used : row.modified, pane.now)
                     muted: true
                     horizontalAlignment: Text.AlignRight
                 }
@@ -185,6 +207,28 @@ Rectangle {
                 }
                 onDoubleTapped: pane.dialog.activateRow(row.index)
             }
+            // Drag the picked files (or this one) out to another app, as file:// URIs: a chat,
+            // an editor, Dolphin. Nautilus's picker lost this (GNOME 49); KDE's has it.
+            DragHandler {
+                id: dragger
+                target: null
+                acceptedButtons: Qt.LeftButton
+                onActiveChanged: {
+                    if (!active)
+                        return;
+                    if (!row.picked) {
+                        view.currentIndex = row.index;
+                        pane.dialog.clickRow(row.index, 0);
+                    }
+                    // A native drag, started here and run to its end (startDrag returns after
+                    // the drop), so nothing that changes meanwhile can cancel it.
+                    row.Drag.mimeData = { "text/uri-list": pane.dragUris(row.index) };
+                    row.Drag.active = true;
+                    row.Drag.startDrag(Qt.CopyAction);
+                    row.Drag.active = false;
+                }
+            }
+            Drag.supportedActions: Qt.CopyAction
         }
     }
 

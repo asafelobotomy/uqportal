@@ -69,7 +69,7 @@ Window {
     function go(path) {
         const p = fs.resolve(path, folder);
         // A network folder is opened without a look first: the list says if it doesn't answer.
-        if (!fs.isSlow(p) && !fs.isDir(p)) {
+        if (p !== "recent:" && !fs.isSlow(p) && !fs.isDir(p)) {
             problem = "“" + path + "” isn't a folder.";
             return;
         }
@@ -88,8 +88,32 @@ Window {
         backStack = backStack.slice(0, -1);
         folder = p;
     }
+    /// Files dropped from another app: their folder, with them picked (Save takes the name).
+    /// False when there is nothing to do with them.
+    function dropped(paths) {
+        const first = paths[0];
+        const kind = fs.kind(first);
+        if (kind === "folder" && paths.length === 1) {
+            go(first);
+            return true;
+        }
+        if (kind !== "file")
+            return false;
+        const parent = fs.parentOf(first);
+        const inIt = paths.filter(p => fs.parentOf(p) === parent);
+        keep = req.multiple ? inIt : [first];
+        if (saving)
+            bottom.setName(first.slice(first.lastIndexOf("/") + 1));
+        if (parent !== folder)
+            go(parent);
+        else
+            restoreSelection();
+        return true;
+    }
     function up() {
-        if (folder !== "/")
+        if (folder === "recent:")
+            go(fs.home);
+        else if (folder !== "/")
             go(fs.parentOf(folder));
     }
     /// Into the list, with the first row picked when none is.
@@ -290,6 +314,8 @@ Window {
                 Layout.preferredWidth: 196
                 Layout.fillHeight: true
                 current: win.folder
+                // Recent holds files: no place to save into or to pick a folder from.
+                showRecent: req.kind === "open" && !req.directory
                 onPicked: path => win.go(path)
             }
             Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }

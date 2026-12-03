@@ -117,7 +117,8 @@ QImage fromThumbnailer(const Thumbnailer &t, const QString &path, int px)
         a.replace(QLatin1String("%%"), QLatin1String("%"));
     }
     QProcess p;
-    p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    p.setStandardOutputFile(QProcess::nullDevice());
+    p.setStandardErrorFile(QProcess::nullDevice());
     p.start(args.takeFirst(), args);
     if (!p.waitForFinished(10000)) {
         p.kill();

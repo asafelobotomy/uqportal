@@ -39,6 +39,8 @@ function formatDate(ms, nowMs) {
 
 /// The path bar's buttons for `path`: [{label, path}], starting at Home when the path is in it.
 function crumbs(path, home) {
+    if (path === "recent:")
+        return [{ label: "Recent", path: path }];
     var out = [];
     var rest = path;
     var base = "";
@@ -178,4 +180,28 @@ function filterApps(apps, query) {
             holds.push(a);
     }
     return starts.concat(holds);
+}
+
+/// A local path as a file:// URI (each part percent-encoded, "/" kept).
+function fileUri(path) {
+    return "file://" + path.split("/").map(encodeURIComponent).join("/");
+}
+
+/// The local paths among dropped URIs (file:// only, decoded).
+function pathsFromUris(uris) {
+    var out = [];
+    for (var i = 0; i < uris.length; i++) {
+        var u = String(uris[i]).trim();
+        if (u.indexOf("file://") !== 0)
+            continue;
+        var rest = u.slice(7);
+        var slash = rest.indexOf("/");
+        if (slash < 0 || (slash > 0 && rest.slice(0, slash) !== "localhost"))
+            continue;
+        try {
+            out.push(decodeURIComponent(rest.slice(slash)));
+        } catch (e) {
+        }
+    }
+    return out;
 }

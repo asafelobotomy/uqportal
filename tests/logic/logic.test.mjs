@@ -24,6 +24,7 @@ test("dates", () => {
 test("crumbs", () => {
   assert.deepEqual(L.crumbs("/home/u/Documents/x", "/home/u").map((c) => c.label), ["Home", "Documents", "x"]);
   assert.equal(L.crumbs("/home/u/Documents/x", "/home/u")[2].path, "/home/u/Documents/x");
+  assert.deepEqual(L.crumbs("recent:", "/home/u"), [{ label: "Recent", path: "recent:" }]);
   assert.deepEqual(L.crumbs("/usr/share", "/home/u").map((c) => c.path), ["/", "/usr", "/usr/share"]);
   assert.deepEqual(L.crumbs("/", "/home/u").map((c) => c.label), ["/"]);
   assert.deepEqual(L.crumbs("/home/user2", "/home/u").map((c) => c.label), ["/", "home", "user2"]);
@@ -64,4 +65,11 @@ test("paths, ranges and app search", () => {
   const apps = [{ id: "a", name: "Image Viewer" }, { id: "b", name: "Viewer" }, { id: "c", name: "Kate", comment: "views text" }];
   assert.deepEqual(L.filterApps(apps, "view").map((a) => a.id), ["b", "a", "c"]);
   assert.equal(L.filterApps(apps, "").length, 3);
+});
+
+test("file URIs for drags, and paths from drops", () => {
+  assert.equal(L.fileUri("/home/u/my file#1.png"), "file:///home/u/my%20file%231.png");
+  assert.deepEqual(
+    L.pathsFromUris(["file:///home/u/my%20file%231.png", "https://x.org/a", "file://localhost/tmp/b", "file://host/c", " file:///d\r"]),
+    ["/home/u/my file#1.png", "/tmp/b", "/d"]);
 });

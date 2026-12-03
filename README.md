@@ -48,7 +48,7 @@ Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or 
 
 ## Build
 
-Qt 6.5 or newer (Core, Gui, DBus, Qml, Quick, QuickControls2).
+Qt 6.9 or newer (Core, Gui, DBus, Qml, Quick, QuickControls2).
 
 ```sh
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build

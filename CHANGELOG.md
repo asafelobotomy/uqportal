@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Drag and drop: drag picked files out to any app (as file:// URIs), and drop a file from
+  another app on the dialog to go to its folder with it picked (Save takes its name too).
+- Recent in the side list (Open only): the files apps used lately, from the shared
+  recently-used.xbel, newest first, with when each was used.
+
 - Thumbnails of pictures, and of videos and documents that have a thumbnailer
   (ffmpegthumbnailer, poppler…), in the list and in a new grid view (Ctrl+1 list, Ctrl+2 grid,
   or the view menu). They come from and go to the freedesktop cache Dolphin, Nautilus, Thunar

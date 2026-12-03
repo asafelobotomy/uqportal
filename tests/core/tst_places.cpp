@@ -24,6 +24,7 @@ private slots:
         Fs fs;
         const QVariantList p = fs.places();
         QCOMPARE(p.first().toMap().value("path").toString(), QDir::homePath());
+        QCOMPARE(p.at(1).toMap().value("path").toString(), QString("recent:"));
         bool computer = false;
         for (const QVariant &v : p)
             computer |= v.toMap().value("path").toString() == "/";
@@ -34,6 +35,8 @@ private slots:
     {
         Fs fs;
         QCOMPARE(fs.resolve("~", "/x"), QDir::homePath());
+        QCOMPARE(fs.resolve("recent:", "/x"), QString("recent:"));
+        QCOMPARE(fs.resolve("a", "recent:"), QDir::homePath() + "/a");
         QCOMPARE(fs.resolve("~/a/../b", "/x"), QDir::homePath() + "/b");
         QCOMPARE(fs.resolve("c", "/x"), QString("/x/c"));
         QCOMPARE(fs.resolve("/usr/", "/x"), QString("/usr/"));

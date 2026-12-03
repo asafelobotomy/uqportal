@@ -1,7 +1,10 @@
 #include "folderloader.h"
+#include "mounts.h"
+#include "recent.h"
 #include "thumbnails.h"
 
 #include <QDirIterator>
+#include <QFile>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QMimeDatabase>
@@ -28,9 +31,37 @@ QThreadPool *loadPool()
     return pool;
 }
 
+// The Recent place: the newest 300 files apps opened or saved that are still there. Files on
+// network mounts are left out (looking at them could hang the list).
+void readRecent(QPromise<FolderBatch> &promise)
+{
+    FolderBatch batch;
+    QFile f(recent::xbelPath());
+    const QList<recent::Entry> all =
+        f.size() < 16 * 1024 * 1024 && f.open(QIODevice::ReadOnly) ? recent::parse(QString::fromUtf8(f.readAll())) : QList<recent::Entry>();
+    for (const recent::Entry &e : all) {
+        if (promise.isCanceled())
+            return;
+        if (batch.items.size() >= 300)
+            break;
+        if (mounts::isSlow(e.path))
+            continue;
+        const QFileInfo fi(e.path);
+        if (!fi.isFile())
+            continue;
+        FileItem it = readItem(fi, false);
+        it.used = e.used.toMSecsSinceEpoch();
+        batch.items << it;
+    }
+    batch.done = true;
+    promise.addResult(batch);
+}
+
 void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, int firstCount)
 {
     promise.start();
+    if (folder == recent::kPlace)
+        return readRecent(promise);
     const QFileInfo info(folder);
     FolderBatch batch;
     if (!info.isDir())

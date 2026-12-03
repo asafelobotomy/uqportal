@@ -21,6 +21,7 @@ struct FileItem {
     QString mime;
     bool hidden = false;
     bool thumb = false; // a thumbnail can be made of it (thumbs::canThumb)
+    qint64 used = 0;    // Recent: when an app last used it (ms since the epoch)
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and
@@ -32,7 +33,7 @@ struct FolderBatch {
     bool writable = false; // whether files can be made in the folder (set on the last batch)
 };
 
-/// Starts reading `folder` on a thread of its own pool. The first batch comes after `firstMs` or
+/// Starts reading `folder` (or recent::kPlace, the recently used files) on a thread of its own pool. The first batch comes after `firstMs` or
 /// `firstCount` entries (whichever is first), the rest in one more. Cancelling the future stops
 /// the read between entries.
 QFuture<FolderBatch> loadFolder(const QString &folder, int firstMs = 120, int firstCount = 400);

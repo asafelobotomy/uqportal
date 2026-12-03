@@ -1,5 +1,6 @@
 #include "places.h"
 #include "mounts.h"
+#include "recent.h"
 
 #include <QDir>
 #include <QFile>
@@ -35,6 +36,7 @@ QVariantList Fs::places() const
     QVariantList out;
     const QString h = home();
     out << place(QStringLiteral("Home"), h, QStringLiteral("user-home"), QStringLiteral("places"));
+    out << place(QStringLiteral("Recent"), recent::kPlace, QStringLiteral("document-open-recent"), QStringLiteral("places"));
     struct Std {
         QStandardPaths::StandardLocation loc;
         const char *icon;
@@ -100,13 +102,16 @@ QString Fs::resolve(const QString &typed, const QString &base) const
 {
     if (typed.isEmpty())
         return QString();
+    if (typed == recent::kPlace)
+        return typed;
     QString p = typed;
+    const QString from = base == recent::kPlace ? home() : base;
     if (p == QLatin1String("~"))
         p = home();
     else if (p.startsWith(QLatin1String("~/")))
         p = home() + p.mid(1);
     else if (!QDir::isAbsolutePath(p))
-        p = base + QLatin1Char('/') + p;
+        p = from + QLatin1Char('/') + p;
     const bool slash = p.endsWith(QLatin1Char('/')) && p.size() > 1;
     p = QDir::cleanPath(p);
     return slash && p != QLatin1String("/") ? p + QLatin1Char('/') : p;

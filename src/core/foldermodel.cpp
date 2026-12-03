@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include "mounts.h"
+#include "recent.h"
 #include <algorithm>
 
 namespace uqportal {
@@ -73,7 +74,7 @@ int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isVal
 QHash<int, QByteArray> FolderModel::roleNames() const
 {
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
-            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}};
+            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -93,6 +94,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case IsImage: return it.mime.startsWith(QLatin1String("image/"));
     case Hidden: return it.hidden;
     case Thumb: return it.thumb;
+    case Used: return double(it.used);
     }
     return {};
 }
@@ -178,14 +180,15 @@ void FolderModel::startLoad(bool keepRows)
     m_load.cancel();
     m_keepRows = keepRows;
     m_pending.clear();
+    // Loading before the list empties, so whoever reacts to the reset knows more is coming.
+    m_loading = true;
+    m_slow = false;
     if (!keepRows) {
         m_all.clear();
         m_error.clear();
         m_writable = false;
         refilter();
     }
-    m_loading = true;
-    m_slow = false;
     m_slowTimer.start();
     emit loadingChanged();
     m_load.setFuture(loadFolder(m_folder));
@@ -211,7 +214,8 @@ void FolderModel::takeBatches(int from, int to)
         m_loading = m_slow = false;
         m_slowTimer.stop();
         // A watch on a network mount would only ask the server again; local folders get one.
-        if (m_error.isEmpty() && !m_watch.directories().contains(m_folder) && !mounts::isSlow(m_folder))
+        if (m_error.isEmpty() && m_folder.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(m_folder)
+            && !mounts::isSlow(m_folder))
             m_watch.addPath(m_folder);
     }
     refilter();
@@ -255,7 +259,10 @@ void FolderModel::refilter()
             continue;
         shown << it;
     }
-    sortItems(shown, m_sortKey, m_foldersFirst);
+    if (m_folder == recent::kPlace) // newest use first, whatever the sort
+        std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
+    else
+        sortItems(shown, m_sortKey, m_foldersFirst);
     beginResetModel();
     m_items = shown;
     endResetModel();
