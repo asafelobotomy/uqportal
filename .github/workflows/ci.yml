@@ -55,7 +55,7 @@ jobs:
   # The page's Node and QML tests, then `uqctl integrations check` of uq/ (uQ's shared job).
   uq:
     name: uQ Settings page
-    uses: asafelobotomy/uq/.github/workflows/app-page-check.yml@v0.3.54
+    uses: asafelobotomy/uq/.github/workflows/app-page-check.yml@ec3e5693ad57fcf59b357b431da4d2382d7362a7 # v0.3.59
     with:
-      uq-tag: v0.3.54
+      uq-tag: v0.3.59
       qml-input: tests/uq/tst_page.qml
