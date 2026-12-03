@@ -1,4 +1,5 @@
 #include "config.h"
+#include "mounts.h"
 
 #include <QDir>
 #include <QFile>
@@ -151,13 +152,14 @@ bool set(const QString &key, const QString &value, QString *error, const QString
 
 QString startFolder(const QString &appId, const QString &requested, const QVariantMap &cfg)
 {
-    if (!requested.isEmpty() && QFileInfo(requested).isDir())
+    // A network folder that doesn't answer within a moment isn't worth the wait: Home instead.
+    if (!requested.isEmpty() && mounts::isDirWithin(requested, 800))
         return QDir(requested).absolutePath();
     if (cfg.value(QStringLiteral("start_in")).toString() == QLatin1String("last")) {
         const QString key = appId.isEmpty() ? QStringLiteral("-") : appId;
         for (const QString &line : readText(statePath()).split(QLatin1Char('\n'))) {
             const auto [k, v] = split(line);
-            if (k == key && QFileInfo(v).isDir())
+            if (k == key && mounts::isDirWithin(v, 800))
                 return v;
         }
     }

@@ -5,6 +5,9 @@
 #   3. ChooseApplication: the last choice is selected, Enter answers it;
 #   4. file actions in the picker: Copy + Paste, Rename (F2), New folder, Move to trash and the
 #      right-click menu;
+#   6. (with SMOKE_DEAD_MOUNT=DIR and SMOKE_DEAD_PID=PID: a FUSE network mount such as sshfs, and
+#      the process serving it) the server stops answering: the dialog still opens at once, a
+#      bookmark to it is listed, opening it says it is waiting, and another folder still works;
 #   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
 #      FileChooser to uqportal, and the app's Response carries the picked file.
 # Screenshots of each dialog go to OUT (default shots/).
@@ -46,7 +49,7 @@ XDG_PICTURES_DIR="\$HOME/Pictures"
 XDG_DOWNLOAD_DIR="\$HOME/Downloads"
 EOF
 
-"$build/uqportal" service &
+"$build/uqportal" service 2>"$out/service.log" &
 svc=$!
 trap 'kill $svc 2>/dev/null || true; rm -rf "$work"' EXIT
 for _ in $(seq 50); do
@@ -156,6 +159,37 @@ xdotool key Escape
 wait $caller || fail "OpenFile call failed"
 grep -q "^(uint32 1, " "$work/acts.out" || fail "Escape answered $(cat "$work/acts.out")"
 echo "ok: right-click menu shown, Escape cancelled"
+
+# 6. A network mount whose server has gone away (KDE bugs 519205, 363185: pickers freeze).
+if [ -n "${SMOKE_DEAD_MOUNT:-}" ] && [ -n "${SMOKE_DEAD_PID:-}" ]; then
+    printf 'file://%s NAS\n' "$SMOKE_DEAD_MOUNT" >> "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
+    kill -STOP "$SMOKE_DEAD_PID"
+    trap 'kill -CONT $SMOKE_DEAD_PID 2>/dev/null; kill $svc 2>/dev/null || true; rm -rf "$work"' EXIT
+    t0=$(date +%s%N)
+    call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t6 \
+        org.mozilla.firefox '' 'Dead mount' "{'current_folder': $(ay "$SMOKE_DEAD_MOUNT")}" > "$work/dead.out" &
+    caller=$!
+    window 'Dead mount' 10-dead-start
+    ms=$(( ($(date +%s%N) - t0) / 1000000 ))
+    [ "$ms" -lt 5000 ] || fail "the dialog took ${ms} ms to open over a dead mount"
+    echo "ok: dialog opened in ${ms} ms with the requested network folder not answering"
+    # Typing "/" in the list starts a location.
+    xdotool type --delay 40 "$SMOKE_DEAD_MOUNT"
+    xdotool key Return
+    sleep 2.5
+    import -window root "$out/10-dead-mount.png"
+    xdotool type --delay 40 "~/Documents/"
+    xdotool key Return
+    sleep 1
+    xdotool type --delay 60 letter
+    sleep 0.5
+    xdotool key Down Return
+    wait $caller || fail "OpenFile call failed"
+    kill -CONT "$SMOKE_DEAD_PID"
+    grep -q "'uris': <\['file://$HOME/Documents/letter.odt'\]>" "$work/dead.out" \
+        || fail "after the dead mount the dialog answered $(cat "$work/dead.out")"
+    echo "ok: waiting on the dead mount, then picked letter.odt from Documents"
+fi
 
 fi
 # 5. Through xdg-desktop-portal, as an app sees it.

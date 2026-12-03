@@ -1,4 +1,5 @@
 #include "places.h"
+#include "mounts.h"
 
 #include <QDir>
 #include <QFile>
@@ -54,9 +55,14 @@ QVariantList Fs::places() const
         cfg = h + QStringLiteral("/.config");
     for (const QVariant &b : parseBookmarks(readSmall(cfg + QStringLiteral("/gtk-3.0/bookmarks")))) {
         const QVariantMap m = b.toMap();
-        if (QFileInfo(m.value(QStringLiteral("path")).toString()).isDir())
-            out << place(m.value(QStringLiteral("name")).toString(), m.value(QStringLiteral("path")).toString(),
-                         QStringLiteral("folder"), QStringLiteral("bookmarks"));
+        const QString path = m.value(QStringLiteral("path")).toString();
+        // Network bookmarks are listed without a look (their server may be gone; opening one
+        // says so without freezing). Local ones only while they are there.
+        const bool remote = mounts::isSlow(path);
+        if (remote || QFileInfo(path).isDir())
+            out << place(m.value(QStringLiteral("name")).toString(), path,
+                         remote ? QStringLiteral("folder-network") : QStringLiteral("folder"),
+                         QStringLiteral("bookmarks"));
     }
     out << place(QStringLiteral("Computer"), QStringLiteral("/"), QStringLiteral("drive-harddisk"),
                  QStringLiteral("drives"));
@@ -114,6 +120,9 @@ QStringList Fs::complete(const QString &typed, const QString &base, bool dirsOnl
     const qsizetype cut = full.lastIndexOf(QLatin1Char('/'));
     const QString dir = cut <= 0 ? QStringLiteral("/") : full.left(cut);
     const QString stem = full.mid(cut + 1);
+    // No completion from a network folder that doesn't answer at once (Tab mustn't freeze).
+    if (!mounts::probe(dir, 300).answered)
+        return {};
     QDir::Filters f = QDir::NoDotAndDotDot | QDir::Dirs | (dirsOnly ? QDir::Filters() : QDir::Files);
     if (stem.startsWith(QLatin1Char('.')))
         f |= QDir::Hidden;
@@ -129,13 +138,24 @@ QStringList Fs::complete(const QString &typed, const QString &base, bool dirsOnl
     return out;
 }
 
-bool Fs::isDir(const QString &path) const { return !path.isEmpty() && QFileInfo(path).isDir(); }
-bool Fs::exists(const QString &path) const { return !path.isEmpty() && QFileInfo::exists(path); }
+// These run on the window's thread: on a network mount they wait at most 1.5 s.
+bool Fs::isDir(const QString &path) const { return mounts::probe(path, 1500).dir; }
+bool Fs::exists(const QString &path) const { return mounts::probe(path, 1500).exists; }
+bool Fs::isSlow(const QString &path) const { return mounts::isSlow(path); }
+
+QString Fs::kind(const QString &path) const
+{
+    const mounts::Probe p = mounts::probe(path, 600);
+    return !p.answered ? QStringLiteral("waiting")
+         : p.dir       ? QStringLiteral("folder")
+         : p.exists    ? QStringLiteral("file")
+                       : QString();
+}
 
 bool Fs::isWritableDir(const QString &path) const
 {
-    const QFileInfo fi(path);
-    return fi.isDir() && fi.isWritable();
+    const mounts::Probe p = mounts::probe(path, 1500);
+    return p.dir && p.writable;
 }
 
 QString Fs::parentOf(const QString &path) const
@@ -149,6 +169,8 @@ QString Fs::parentOf(const QString &path) const
 
 QString Fs::textPreview(const QString &path) const
 {
+    if (mounts::isSlow(path))
+        return QString();
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return QString();

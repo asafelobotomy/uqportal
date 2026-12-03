@@ -19,6 +19,16 @@ class TstFolderModel : public QObject {
     Q_OBJECT
     QTemporaryDir d;
 
+    // Sets the folder and waits for its last entry.
+    static void load(FolderModel &m, const QString &folder)
+    {
+        QSignalSpy spy(&m, &FolderModel::loaded);
+        m.setFolder(folder);
+        QVERIFY(m.loading());
+        QVERIFY(spy.wait(3000));
+        QVERIFY(!m.loading());
+    }
+
     QStringList names(const FolderModel &m)
     {
         QStringList out;
@@ -39,16 +49,17 @@ private slots:
     void defaultOrder()
     {
         FolderModel m;
-        m.setFolder(d.path());
+        load(m, d.path());
         QCOMPARE(names(m), QStringList({"zdir", "a2.PNG", "a10.png", "b.txt"}));
         QVERIFY(m.get(0).value("isDir").toBool());
+        QVERIFY(m.writable());
         QCOMPARE(m.get(1).value("isImage").toBool(), true);
     }
 
     void options()
     {
         FolderModel m;
-        m.setFolder(d.path());
+        load(m, d.path());
         m.setShowHidden(true);
         QVERIFY(names(m).contains(".hidden"));
         m.setShowHidden(false);
@@ -72,7 +83,7 @@ private slots:
     void missingFolder()
     {
         FolderModel m;
-        m.setFolder(d.path() + "/gone");
+        load(m, d.path() + "/gone");
         QCOMPARE(m.count(), 0);
         QVERIFY(!m.error().isEmpty());
     }
@@ -80,12 +91,47 @@ private slots:
     void followsChanges()
     {
         FolderModel m;
-        m.setFolder(d.path());
+        load(m, d.path());
         const int before = m.count();
         QSignalSpy spy(&m, &FolderModel::countChanged);
         touch(d.path() + "/new.txt");
         QVERIFY(spy.wait(3000));
         QCOMPARE(m.count(), before + 1);
+    }
+
+    // A big folder: setFolder returns at once, the first rows come before the rest, and a
+    // reload keeps the rows shown until the new list is complete.
+    void bigFolderStreams()
+    {
+        QTemporaryDir big;
+        for (int i = 0; i < 3000; ++i)
+            touch(big.path() + QString("/f%1.txt").arg(i));
+        FolderModel m;
+        QSignalSpy counts(&m, &FolderModel::countChanged);
+        load(m, big.path());
+        QCOMPARE(m.count(), 3000);
+        QVERIFY(counts.count() >= 2); // cleared, first batch, the rest
+        QSignalSpy reloaded(&m, &FolderModel::loaded);
+        counts.clear();
+        m.reload();
+        QCOMPARE(m.count(), 3000);
+        QVERIFY(reloaded.wait(3000));
+        QCOMPARE(counts.count(), 1);
+        QCOMPARE(m.count(), 3000);
+    }
+
+    // Switching folder mid-load: only the new folder's entries end up in the list.
+    void switchMidLoad()
+    {
+        QTemporaryDir small;
+        touch(small.path() + "/only.txt");
+        FolderModel m;
+        QSignalSpy spy(&m, &FolderModel::loaded);
+        m.setFolder(QDir::rootPath() + "usr/share");
+        m.setFolder(small.path());
+        QVERIFY(spy.wait(3000));
+        QTRY_VERIFY(!m.loading());
+        QCOMPARE(names(m), QStringList({"only.txt"}));
     }
 };
 

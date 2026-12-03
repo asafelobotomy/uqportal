@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Folders load off the window's thread, the first rows at once: a big folder or a network drive
+  that has gone away no longer freezes the dialog. A folder slow to answer says so, and the rest
+  of the dialog keeps working (KDE bugs 519205, 363185 are this freeze in KDE's picker).
+- Network and automounted folders (NFS, SMB, sshfs, rclone, kio-fuse, autofs) are never looked at
+  on the window's thread for more than a moment: a dead start folder falls back to the last or
+  Home folder, network bookmarks are listed without a look, Tab completion skips them.
+
 ## 0.1.0
 
 - First release: uQ's file picker (Open, Save, Save files) and Open with dialog as an

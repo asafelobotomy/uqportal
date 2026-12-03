@@ -68,7 +68,8 @@ Window {
 
     function go(path) {
         const p = fs.resolve(path, folder);
-        if (!fs.isDir(p)) {
+        // A network folder is opened without a look first: the list says if it doesn't answer.
+        if (!fs.isSlow(p) && !fs.isDir(p)) {
             problem = "“" + path + "” isn't a folder.";
             return;
         }
@@ -119,7 +120,9 @@ Window {
                 last = row;
             }
         }
-        keep = [];
+        // Mid-load the kept paths may not be in yet: keep them for the next batch.
+        if (!model.loading)
+            keep = [];
         selected = s;
         anchorRow = last;
         if (last >= 0)
@@ -169,12 +172,14 @@ Window {
         problem = "";
         if (top.locationText !== "") {
             const p = fs.resolve(top.locationText, folder);
-            if (fs.isDir(p)) {
+            const kind = fs.kind(p);
+            // A network path that doesn't answer is opened as a folder: the list says it's waiting.
+            if (kind === "folder" || kind === "waiting") {
                 top.closeLocation();
                 go(p);
                 return;
             }
-            if (req.kind === "open" && !req.directory && fs.exists(p)) {
+            if (req.kind === "open" && !req.directory && kind === "file") {
                 finish([p]);
                 return;
             }

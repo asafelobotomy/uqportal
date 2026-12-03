@@ -1,14 +1,19 @@
 // One folder's entries for the dialog's list: sorted (folders first, by name / newest / largest),
 // filtered (hidden files, the chosen filter's globs, the search box, folders only), and kept up
-// to date with a file watch while the folder is shown.
+// to date with a file watch while the folder is shown. Folders load off the window's thread
+// (folderloader.h): `loading` is true until the last entry is in, and `slow` once that has taken
+// long enough to say so (a network drive that went away).
 #pragma once
 
 #include <QAbstractListModel>
 #include <QDateTime>
 #include <QFileSystemWatcher>
+#include <QFutureWatcher>
 #include <QList>
 #include <QRegularExpression>
 #include <QTimer>
+
+#include "folderloader.h"
 
 namespace uqportal {
 
@@ -22,24 +27,19 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(QStringList globs MEMBER m_globs WRITE setGlobs NOTIFY optionsChanged)
     Q_PROPERTY(QString search MEMBER m_search WRITE setSearch NOTIFY optionsChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
-    Q_PROPERTY(QString error READ error NOTIFY folderChanged)
+    Q_PROPERTY(QString error READ error NOTIFY loadingChanged)
+    Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
+    Q_PROPERTY(bool slow READ slow NOTIFY loadingChanged)
+    Q_PROPERTY(bool writable READ writable NOTIFY loadingChanged)
 
 public:
     enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden };
     Q_ENUM(Role)
 
-    struct Item {
-        QString name;
-        QString path;
-        bool dir = false;
-        qint64 size = 0;
-        QDateTime modified;
-        QString icon;
-        QString mime;
-        bool hidden = false;
-    };
+    using Item = FileItem;
 
     explicit FolderModel(QObject *parent = nullptr);
+    ~FolderModel() override;
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -55,11 +55,16 @@ public:
     void setSearch(const QString &v);
     int count() const { return int(m_items.size()); }
     QString error() const { return m_error; }
+    bool loading() const { return m_loading; }
+    bool slow() const { return m_slow; }
+    /// Whether files can be made in the folder, once it has loaded.
+    bool writable() const { return m_writable; }
 
     /// The row of `name`, or -1.
     Q_INVOKABLE int indexOf(const QString &name) const;
     /// {name, path, isDir, size, modified, icon, mime, isImage}; {} out of range.
     Q_INVOKABLE QVariantMap get(int row) const;
+    /// Reads the folder again; the rows shown stay until the new ones are all in.
     Q_INVOKABLE void reload();
 
     /// Whether `name` matches any of `globs` (case-insensitive). No globs match everything.
@@ -71,9 +76,14 @@ signals:
     void folderChanged();
     void optionsChanged();
     void countChanged();
+    void loadingChanged();
+    /// The folder's last entry is in (or it couldn't be read).
+    void loaded();
 
 private:
     void refilter();
+    void startLoad(bool keepRows);
+    void takeBatches(int from, int to);
     QString m_folder;
     QString m_error;
     bool m_showHidden = false;
@@ -85,8 +95,15 @@ private:
     QString m_search;
     QList<Item> m_all;   // everything in the folder
     QList<Item> m_items; // what is shown
+    QList<Item> m_pending; // a reload's entries, shown once they are all in
+    bool m_keepRows = false;
+    bool m_loading = false;
+    bool m_slow = false;
+    bool m_writable = false;
+    QFutureWatcher<FolderBatch> m_load;
     QFileSystemWatcher m_watch;
     QTimer m_debounce;
+    QTimer m_slowTimer;
 };
 
 } // namespace uqportal

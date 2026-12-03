@@ -145,11 +145,14 @@ Rectangle {
     Column {
         anchors.centerIn: parent
         spacing: Theme.gap
-        visible: view.count === 0
+        // Nothing while the first rows are on their way (they come within a moment), then a
+        // word when a folder is slow to answer.
+        visible: view.count === 0 && (!pane.folderModel.loading || pane.folderModel.slow)
         width: parent.width * 0.7
         Image {
             anchors.horizontalCenter: parent.horizontalCenter
-            source: "image://icon/" + (pane.folderModel.error !== "" ? "dialog-warning" : "folder")
+            source: "image://icon/" + (pane.folderModel.error !== "" ? "dialog-warning"
+                : pane.folderModel.loading ? "folder-network" : "folder")
             sourceSize: Qt.size(48, 48)
             opacity: 0.5
         }
@@ -158,7 +161,8 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             muted: true
-            text: pane.folderModel.error !== "" ? pane.folderModel.error
+            text: pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
+                : pane.folderModel.error !== "" ? pane.folderModel.error
                 : pane.folderModel.search !== "" ? "Nothing here matches “" + pane.folderModel.search + "”."
                 : pane.dialog.filter ? "No " + pane.dialog.filter.name + " in this folder."
                 : pane.dialog.pickFolder ? "No folders in here." : "This folder is empty."

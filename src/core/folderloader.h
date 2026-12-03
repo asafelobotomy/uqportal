@@ -1,0 +1,43 @@
+// Reads a folder's entries away from the window's thread, in batches: the first rows show at
+// once and a big folder or a slow network mount never freezes the dialog. Used by FolderModel;
+// nothing here touches a window, so uQ Files can use it as it is. Qt Core and Concurrent only.
+#pragma once
+
+#include <QDateTime>
+#include <QFileInfo>
+#include <QFuture>
+#include <QList>
+#include <QString>
+
+namespace uqportal {
+
+struct FileItem {
+    QString name;
+    QString path;
+    bool dir = false;
+    qint64 size = 0;
+    QDateTime modified;
+    QString icon;
+    QString mime;
+    bool hidden = false;
+};
+
+/// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and
+/// carries `error` ("" when the folder could be read).
+struct FolderBatch {
+    QList<FileItem> items;
+    bool done = false;
+    QString error;
+    bool writable = false; // whether files can be made in the folder (set on the last batch)
+};
+
+/// Starts reading `folder` on a thread of its own pool. The first batch comes after `firstMs` or
+/// `firstCount` entries (whichever is first), the rest in one more. Cancelling the future stops
+/// the read between entries.
+QFuture<FolderBatch> loadFolder(const QString &folder, int firstMs = 120, int firstCount = 400);
+
+/// One entry, the way the list shows it. `cheap` looks at the name only for the file type (for
+/// very big folders), else at the contents too when the name doesn't tell.
+FileItem readItem(const QFileInfo &fi, bool cheap);
+
+} // namespace uqportal

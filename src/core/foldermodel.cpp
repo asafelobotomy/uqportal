@@ -2,15 +2,12 @@
 
 #include <QDir>
 #include <QFileInfo>
-#include <QMimeDatabase>
+#include "mounts.h"
 #include <algorithm>
 
 namespace uqportal {
 
 namespace {
-
-// Folders this big are listed in full anyway, but without a MIME look at each file's contents.
-constexpr int kMaxEntries = 20000;
 
 // "a2" before "a10", any case: runs of digits compare as numbers (whatever the locale).
 int naturalCompare(const QString &a, const QString &b)
@@ -57,6 +54,18 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
     m_debounce.setInterval(200);
     connect(&m_debounce, &QTimer::timeout, this, &FolderModel::reload);
     connect(&m_watch, &QFileSystemWatcher::directoryChanged, &m_debounce, qOverload<>(&QTimer::start));
+    m_slowTimer.setSingleShot(true);
+    m_slowTimer.setInterval(1500);
+    connect(&m_slowTimer, &QTimer::timeout, this, [this] {
+        m_slow = m_loading;
+        emit loadingChanged();
+    });
+    connect(&m_load, &QFutureWatcher<FolderBatch>::resultsReadyAt, this, &FolderModel::takeBatches);
+}
+
+FolderModel::~FolderModel()
+{
+    m_load.cancel();
 }
 
 int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : int(m_items.size()); }
@@ -95,8 +104,7 @@ void FolderModel::setFolder(const QString &folder)
     if (!m_watch.directories().isEmpty())
         m_watch.removePaths(m_watch.directories());
     m_folder = clean;
-    m_watch.addPath(m_folder);
-    reload();
+    startLoad(false);
     emit folderChanged();
 }
 
@@ -161,36 +169,55 @@ void FolderModel::setSearch(const QString &v)
 
 void FolderModel::reload()
 {
-    m_all.clear();
-    m_error.clear();
-    const QDir dir(m_folder);
-    if (!dir.exists())
-        m_error = QStringLiteral("This folder doesn't exist any more.");
-    else if (!QFileInfo(m_folder).isReadable())
-        m_error = QStringLiteral("You aren't allowed to look inside this folder.");
-    const QFileInfoList infos =
-        dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System, QDir::Unsorted);
-    QMimeDatabase db;
-    const bool cheap = infos.size() > kMaxEntries;
-    for (const QFileInfo &fi : infos) {
-        Item it;
-        it.name = fi.fileName();
-        it.path = fi.absoluteFilePath();
-        it.dir = fi.isDir();
-        it.size = it.dir ? 0 : fi.size();
-        it.modified = fi.lastModified();
-        it.hidden = it.name.startsWith(QLatin1Char('.'));
-        if (it.dir) {
-            it.icon = QStringLiteral("folder");
-            it.mime = QStringLiteral("inode/directory");
-        } else {
-            const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
-            it.mime = t.name();
-            it.icon = t.iconName();
+    startLoad(true);
+}
+
+void FolderModel::startLoad(bool keepRows)
+{
+    m_load.cancel();
+    m_keepRows = keepRows;
+    m_pending.clear();
+    if (!keepRows) {
+        m_all.clear();
+        m_error.clear();
+        m_writable = false;
+        refilter();
+    }
+    m_loading = true;
+    m_slow = false;
+    m_slowTimer.start();
+    emit loadingChanged();
+    m_load.setFuture(loadFolder(m_folder));
+}
+
+void FolderModel::takeBatches(int from, int to)
+{
+    bool done = false;
+    for (int i = from; i < to; ++i) {
+        const FolderBatch b = m_load.resultAt(i);
+        (m_keepRows ? m_pending : m_all) << b.items;
+        if (b.done) {
+            done = true;
+            m_error = b.error;
+            m_writable = b.writable;
         }
-        m_all << it;
+    }
+    if (done && m_keepRows)
+        m_all = std::exchange(m_pending, {});
+    if (!done && m_keepRows)
+        return;
+    if (done) {
+        m_loading = m_slow = false;
+        m_slowTimer.stop();
+        // A watch on a network mount would only ask the server again; local folders get one.
+        if (m_error.isEmpty() && !m_watch.directories().contains(m_folder) && !mounts::isSlow(m_folder))
+            m_watch.addPath(m_folder);
     }
     refilter();
+    if (done) {
+        emit loadingChanged();
+        emit loaded();
+    }
 }
 
 bool FolderModel::matches(const QString &name, const QList<QRegularExpression> &globs)
