@@ -3,6 +3,7 @@
 // in the file is read as the default, and `set` refuses one with a plain sentence.
 #pragma once
 
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QVariantMap>
@@ -41,6 +42,12 @@ QString startFolder(const QString &appId, const QString &requested, const QVaria
 
 /// Remembers `folder` as `appId`'s last folder.
 void rememberFolder(const QString &appId, const QString &folder);
+
+/// The file picker's size when it was last closed ("980x620" in $XDG_STATE_HOME/uqportal/window),
+/// within 640x420 and 4000x3000; 980x620 when none is saved.
+QSize windowSize();
+/// Remembers the file picker's size for the next one (any app's), as GTK's and KDE's pickers do.
+void rememberWindowSize(const QSize &size);
 
 /// Writes `data` to `file` through a temporary file and a rename, creating the folder.
 bool writeAtomically(const QString &file, const QByteArray &data);

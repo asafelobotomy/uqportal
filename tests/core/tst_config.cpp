@@ -56,6 +56,18 @@ private slots:
         config::rememberFolder("app", "/");
         QCOMPARE(config::startFolder("app", "", cfg), QString("/"));
     }
+
+    void windowSizeRemembered()
+    {
+        QTemporaryDir st;
+        qputenv("UQPORTAL_STATE", (st.path() + "/last-folders").toUtf8());
+        QCOMPARE(config::windowSize(), QSize(980, 620));
+        config::rememberWindowSize(QSize(1200, 800));
+        QCOMPARE(config::windowSize(), QSize(1200, 800));
+        config::rememberWindowSize(QSize(100, 50000));
+        QCOMPARE(config::windowSize(), QSize(640, 3000));
+        qunsetenv("UQPORTAL_STATE");
+    }
 };
 
 QTEST_GUILESS_MAIN(TstConfig)

@@ -122,7 +122,13 @@ bool Dialogs::open(const QString &type, Ctl *ctl, const QString &parentWindow)
             win->setTransientParent(QWindow::fromWinId(id));
     }
     ++m_open;
-    connect(ctl, &Ctl::finished, win, [this, win] {
+    // The file picker opens at the size it was last left at.
+    const bool picker = type == QLatin1String("FileDialog");
+    if (picker)
+        win->resize(config::windowSize());
+    connect(ctl, &Ctl::finished, win, [this, win, picker] {
+        if (picker)
+            config::rememberWindowSize(win->size());
         win->hide();
         win->deleteLater();
         --m_open;

@@ -252,6 +252,8 @@ window 'Recent files' 15-recent-start
 xdotool mousemove --window "$id" 77 164 click 1
 sleep 1.2
 import -window root "$out/15-recent.png"
+xdotool windowsize "$id" 1100 700 # the next dialog opens at this size
+sleep 0.5
 xdotool key Down Return
 wait $caller || fail "OpenFile call failed"
 grep -q "'uris': <\['file://$P/sunset.jpg'\]>" "$work/recent.out" || fail "Recent answered $(cat "$work/recent.out")"
@@ -262,6 +264,9 @@ call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/de
     org.mozilla.firefox '' 'Search below' "{'current_folder': $(ay "$HOME")}" > "$work/deep.out" &
 caller=$!
 window 'Search below' 16-search-start
+geo=$(xdotool getwindowgeometry "$id" | sed -n 's/.*Geometry: //p')
+[ "$geo" = 1100x700 ] || fail "the dialog didn't open at the size it was left at: $geo"
+echo "ok: the dialog opened at the size the last one was left at (1100x700)"
 xdotool type --delay 60 meeting
 sleep 1.5
 import -window root "$out/16-search-below.png"

@@ -188,4 +188,27 @@ void rememberFolder(const QString &appId, const QString &folder)
     writeAtomically(statePath(), (out.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
 }
 
+namespace {
+QString windowPath()
+{
+    return QFileInfo(statePath()).absolutePath() + QStringLiteral("/window");
+}
+} // namespace
+
+QSize windowSize()
+{
+    const QStringList wh = readText(windowPath()).trimmed().split(QLatin1Char('x'));
+    const int w = wh.value(0).toInt(), h = wh.value(1).toInt();
+    if (w <= 0 || h <= 0)
+        return {980, 620};
+    return {qBound(640, w, 4000), qBound(420, h, 3000)};
+}
+
+void rememberWindowSize(const QSize &size)
+{
+    if (!size.isValid() || size == windowSize())
+        return;
+    writeAtomically(windowPath(), QStringLiteral("%1x%2\n").arg(size.width()).arg(size.height()).toUtf8());
+}
+
 } // namespace uqportal::config
