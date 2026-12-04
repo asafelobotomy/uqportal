@@ -63,7 +63,7 @@ void readRecent(QPromise<FolderBatch> &promise)
 void readTrash(QPromise<FolderBatch> &promise)
 {
     FolderBatch batch;
-    for (const trash::Entry &e : trash::list()) {
+    for (const trash::Entry &e : trash::listAll()) {
         if (promise.isCanceled())
             return;
         FileItem it = readItem(QFileInfo(e.inTrash), false);

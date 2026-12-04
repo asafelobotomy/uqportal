@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4
+
+- **The trash shows other drives' trashes too.** Things deleted on a USB stick or a second disk
+  lie in that drive's own trash (`.Trash-<your id>`), as the desktop standard says. The Trash
+  place now lists them with the home trash, and Restore, Delete for good and Empty trash work on
+  them. Network drives are left out, because a look at one that has gone away can hang.
+
 ## 0.4.3
 
 - **New from template.** Files in your Templates folder (`~/Templates`, or wherever
@@ -35,7 +42,7 @@
   good and Empty trash. The last two ask first, and Enter on the question cancels, because they
   are the only things in uQportal that can't be undone. Dragging files onto the list while the
   trash is open moves them to it. It is the same trash Dolphin, Nautilus and Thunar use. Trashes
-  on other drives are not listed yet.
+  on other drives are not listed yet (they are from 0.4.4).
 - **Properties** (Alt+Enter, or the right-click menu): type, size, where it is, when it was
   changed and made, its owner, and in words whether you can open and change it. A folder's size
   is counted in the background ("4.2 GB in 310 files and 12 folders") and never holds the window

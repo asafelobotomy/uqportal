@@ -254,10 +254,15 @@ void FolderModel::takeBatches(int from, int to)
         m_loading = m_slow = false;
         m_slowTimer.stop();
         // A watch on a network mount would only ask the server again; local folders get one.
-        const QString watch = m_folder == trash::kPlace ? trash::homeDir() + QStringLiteral("/files") : m_folder;
-        if (m_error.isEmpty() && watch.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(watch)
-            && !mounts::isSlow(watch))
-            m_watch.addPath(watch);
+        QStringList watch{m_folder};
+        if (m_folder == trash::kPlace) {
+            watch.clear();
+            for (const QString &d : trash::dirs())
+                watch << d + QStringLiteral("/files");
+        }
+        for (const QString &w : std::as_const(watch))
+            if (m_error.isEmpty() && w.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(w) && !mounts::isSlow(w))
+                m_watch.addPath(w);
     }
     refilter();
     if (done) {
