@@ -1,5 +1,6 @@
 #include "jobs.h"
 
+#include "archive.h"
 #include "fileops.h"
 #include "journal.h"
 #include "places.h"
@@ -24,6 +25,19 @@ QString countOf(qsizetype n, const QString &one)
     return n == 1 ? QStringLiteral("“%1”").arg(one) : QStringLiteral("%1 items").arg(n);
 }
 
+/// "Copying ", and for the undo list "Copy of ".
+QString doing(int kind)
+{
+    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing "};
+    return QString::fromLatin1(verbs[kind]);
+}
+
+QString didIt(int kind)
+{
+    static const char *const nouns[] = {"Copy of ", "Move of ", "Unpacking of ", "Packing of "};
+    return QString::fromLatin1(nouns[kind]);
+}
+
 } // namespace
 
 Jobs::Jobs(QObject *parent) : QObject(parent) {}
@@ -37,9 +51,28 @@ Jobs::~Jobs()
 
 void Jobs::transfer(const QStringList &paths, const QString &folder, bool move)
 {
-    if (paths.isEmpty())
-        return;
-    m_queue.append({paths, folder, move});
+    if (!paths.isEmpty())
+        add({paths, folder, move ? Plan::Move : Plan::Copy, {}});
+}
+
+void Jobs::extract(const QStringList &paths, const QString &folder)
+{
+    for (const QString &p : paths)
+        add({{p}, folder, Plan::Extract, {}});
+}
+
+void Jobs::pack(const QStringList &paths, const QString &folder, const QString &name)
+{
+    if (!paths.isEmpty())
+        add({paths, folder, Plan::Pack, name});
+}
+
+bool Jobs::unpacks(const QString &path) const { return archive::handles(path); }
+QStringList Jobs::packFormats() const { return archive::formats(); }
+
+void Jobs::add(const Plan &plan)
+{
+    m_queue.append(plan);
     if (m_running)
         emit busyChanged(); // one more waiting
     else
@@ -60,8 +93,8 @@ void Jobs::startNext()
     m_running = true;
     m_cancel = false;
     m_progress = -1;
-    m_label = (plan.move ? QStringLiteral("Moving ") : QStringLiteral("Copying "))
-        + countOf(plan.paths.size(), QFileInfo(plan.paths.first()).fileName());
+    m_label = doing(plan.kind) + (plan.kind == Plan::Pack ? QStringLiteral("“%1”").arg(plan.name)
+                                      : countOf(plan.paths.size(), QFileInfo(plan.paths.first()).fileName()));
     emit busyChanged();
     emit progressChanged();
 
@@ -71,7 +104,7 @@ void Jobs::startNext()
         hooks.ask = [this](const transfer::Conflict &c) { return ask(c); };
         QElapsedTimer since;
         since.start();
-        const QString verb = plan.move ? QStringLiteral("Moving ") : QStringLiteral("Copying ");
+        const QString verb = doing(plan.kind);
         hooks.progress = [this, &since, verb](qint64 done, qint64 total, const QString &name) {
             // Ten times a second is as often as a bar needs to move.
             if (since.elapsed() < 100 && done < total)
@@ -84,7 +117,9 @@ void Jobs::startNext()
                 emit progressChanged();
             }, Qt::QueuedConnection);
         };
-        const transfer::Result r = transfer::run(plan.paths, plan.folder, plan.move, hooks);
+        const transfer::Result r = plan.kind == Plan::Extract ? archive::extract(plan.paths.first(), plan.folder, hooks)
+            : plan.kind == Plan::Pack ? archive::pack(plan.paths, plan.folder, plan.name, hooks)
+                                      : transfer::run(plan.paths, plan.folder, plan.kind == Plan::Move, hooks);
         QMetaObject::invokeMethod(this, [this, r, plan] {
             if (!r.steps.isEmpty()) {
                 qsizetype made = 0;
@@ -95,8 +130,7 @@ void Jobs::startNext()
                     if (made++ == 0)
                         first = QFileInfo(s.to).fileName();
                 }
-                remember((plan.move ? QStringLiteral("Move of ") : QStringLiteral("Copy of ")) + countOf(made, first),
-                         r.steps);
+                remember(didIt(plan.kind) + countOf(made, first), r.steps);
             }
             QString note;
             if (r.cancelled)

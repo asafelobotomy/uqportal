@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2
+
+- **Archives.** "Extract here" in the right-click menu unpacks a zip, 7z, rar, tar (and its
+  compressed kinds), cab or iso into the folder it is in: one thing at the archive's top comes
+  out as itself, several come out together in a folder named after the archive. "Compress" packs
+  what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z. Both show progress with Stop, never
+  write over anything (a taken name gets "(copy)"), leave nothing half-done behind, and are
+  taken back by Ctrl+Z. An archive locked with a password says so; those can't be opened yet.
+- Fixed: the arrow keys in the right-click menu could stop on an entry that wasn't shown.
+
 ## 0.5.1
 
 - **Rename several things at once.** With more than one file or folder picked, F2 (or Rename in

@@ -244,6 +244,18 @@ function sharedMime(rows) {
     return rows.every(r => r.mime === rows[0].mime) ? rows[0].mime : "";
 }
 
+/// What a new archive of `rows` is called, without its ending: one thing gives its own name
+/// (a file's without its last ending), several give "Archive". "" for nothing.
+function archiveBase(rows) {
+    if (rows.length === 0)
+        return "";
+    if (rows.length > 1)
+        return "Archive";
+    const name = rows[0].name;
+    const dot = name.lastIndexOf(".");
+    return rows[0].isDir || dot <= 0 ? name : name.slice(0, dot);
+}
+
 /// What a tab (and the window) is called for `folder`.
 function tabTitle(folder, home) {
     if (folder === "recent:")
