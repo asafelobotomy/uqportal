@@ -35,7 +35,7 @@ Item {
             height: parent.height
             spacing: 2
             Repeater {
-                model: Logic.crumbs(crumbs.path, crumbs.home)
+                model: Logic.crumbs(crumbs.path, crumbs.home, App.network.placeFor(crumbs.path))
                 delegate: Row {
                     required property var modelData
                     required property int index

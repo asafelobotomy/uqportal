@@ -6,7 +6,9 @@ import "logic.js" as Logic
 // Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Dolphin, Nautilus
 // and Thunar share too) and the drives. The place that holds the current folder is marked.
 // Drives come from the disk service (App.drives): one that isn't mounted yet is mounted (or
-// unlocked) by a click, and each has an eject button.
+// unlocked) by a click, and each has an eject button. Network folders and phones come from
+// App.network (gvfs): "Connect to…" asks for an address, and a question from the other computer
+// (password, "is this computer the right one") is asked here, by the window that started it.
 Rectangle {
     id: side
     property string current
@@ -23,15 +25,28 @@ Rectangle {
     color: Theme.surface
     property var places: side.read()
     readonly property var drives: App.drives
+    readonly property var net: App.network
+    /// This window started the connection that is running, so its questions are ours to ask.
+    property bool connecting: false
     function read() {
         const fixed = App.fs.places().filter(p => (side.showRecent || p.path !== "recent:") && (side.showTrash || p.path !== "trash:"));
+        const more = net.list.concat([{ name: "Connect to…", path: "", icon: "network-server", section: "network", connect: true }]);
         if (!drives.available)
-            return fixed;
+            return fixed.concat(more);
         // The disk service knows more than /run/media: also what isn't mounted yet.
-        return fixed.filter(p => p.section !== "drives" || p.path === "/").concat(drives.list);
+        return fixed.filter(p => p.section !== "drives" || p.path === "/").concat(drives.list, more);
+    }
+    /// Connects a network address; the folder is shown once it answers.
+    function connectTo(address) {
+        connecting = true;
+        net.open(address);
     }
     function open(place) {
-        if (!place.id || place.mounted)
+        if (place.connect)
+            netPop.askAddress(a => side.connectTo(a));
+        else if (place.network && !place.mounted)
+            side.connectTo(place.id);
+        else if (!place.id || place.mounted)
             side.picked(place.path);
         else if (place.locked)
             pass.ask(place.name, p => drives.unlock(place.id, p));
@@ -42,7 +57,10 @@ Rectangle {
         // Leave the drive first, so this window isn't what keeps it busy.
         if (place.path !== "" && (current === place.path || current.startsWith(place.path + "/")))
             side.picked(App.fs.home);
-        drives.eject(place.id);
+        if (place.network)
+            net.disconnect(place.id);
+        else
+            drives.eject(place.id);
     }
     onShowRecentChanged: places = read()
 
@@ -60,7 +78,27 @@ Rectangle {
             side.said(safe ? "“" + name + "” can be pulled out now." : "“" + name + "” is unmounted.", false);
         }
     }
+    Connections {
+        target: side.net
+        function onChanged() { side.places = side.read(); }
+        function onQuestionChanged() {
+            if (side.connecting && side.net.question.kind)
+                netPop.ask(side.net.question);
+        }
+        function onOpened(address, path) {
+            if (side.connecting)
+                side.picked(path);
+            side.connecting = false;
+        }
+        function onFailed(address, error) {
+            if (side.connecting && error !== "")
+                side.said(error, true);
+            side.connecting = false;
+        }
+        function onDisconnected(name) { side.said("“" + name + "” is disconnected.", false); }
+    }
     PassPopup { id: pass }
+    NetPopup { id: netPop }
 
     function isCurrent(path) {
         return path !== "" && current === path;
@@ -81,7 +119,7 @@ Rectangle {
             height: section === "places" ? 0 : 28
             visible: section !== "places"
             leftPadding: 10
-            text: section === "bookmarks" ? "Bookmarks" : "Drives"
+            text: section === "bookmarks" ? "Bookmarks" : section === "network" ? "Network" : "Drives"
             muted: true
             small: true
             font.weight: Font.DemiBold
@@ -92,7 +130,7 @@ Rectangle {
             width: ListView.view.width
             height: 34
             hoverEnabled: true
-            readonly property bool busy: !!modelData.id && side.drives.working === modelData.id
+            readonly property bool busy: !!modelData.id && (side.drives.working === modelData.id || side.net.working === modelData.id)
             Accessible.name: modelData.name
             Accessible.description: modelData.detail || ""
             background: Rectangle {
@@ -144,8 +182,9 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 implicitHeight: 28
                 iconName: "media-eject"
-                ToolTip.text: row.modelData.removable ? "Eject" : "Unmount"
-                Accessible.name: (row.modelData.removable ? "Eject " : "Unmount ") + row.modelData.name
+                readonly property string verb: row.modelData.network ? "Disconnect" : row.modelData.removable ? "Eject" : "Unmount"
+                ToolTip.text: verb
+                Accessible.name: verb + " " + row.modelData.name
                 onClicked: side.eject(row.modelData)
             }
         }

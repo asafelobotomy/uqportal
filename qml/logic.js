@@ -38,13 +38,19 @@ function formatDate(ms, nowMs) {
 }
 
 /// The path bar's buttons for `path`: [{label, path}], starting at Home when the path is in it.
-function crumbs(path, home) {
+function crumbs(path, home, net) {
     if (path === "recent:" || path === "trash:")
         return [{ label: path === "trash:" ? "Trash" : "Recent", path: path }];
     var out = [];
     var rest = path;
     var base = "";
-    if (home && (path === home || path.indexOf(home + "/") === 0)) {
+    var top = net && net.top && (path === net.top || path.indexOf(net.top + "/") === 0) ? net.top : "";
+    if (top !== "") {
+        // A network folder starts at its own name, not at gvfs's folder for it.
+        out.push({ label: net.name, path: top });
+        rest = path.slice(top.length);
+        base = top;
+    } else if (home && (path === home || path.indexOf(home + "/") === 0)) {
         out.push({ label: "Home", path: home });
         rest = path.slice(home.length);
         base = home;
@@ -256,8 +262,11 @@ function archiveBase(rows) {
     return rows[0].isDir || dot <= 0 ? name : name.slice(0, dot);
 }
 
-/// What a tab (and the window) is called for `folder`.
-function tabTitle(folder, home) {
+/// What a tab (and the window) is called for `folder`. `net` is {top, name} for a folder on
+/// the network (App.network.placeFor).
+function tabTitle(folder, home, net) {
+    if (net && net.top === folder)
+        return net.name;
     if (folder === "recent:")
         return "Recent";
     if (folder === "trash:")

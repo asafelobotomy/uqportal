@@ -11,6 +11,9 @@ option(UQPORTAL_TESTS "Build the core tests" ON)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Core Concurrent Gui DBus Qml Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.5)
+# GIO talks to gvfs for network folders (src/core/network.cpp); Qt already needs GLib.
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
 
 # Everything without a window: the request and results vardicts, the folder model, places,
 # desktop entries, settings, portals.conf and the CLI. The tests use only this.
@@ -41,12 +44,13 @@ add_library(uqportal_core STATIC
     src/core/jobs.cpp src/core/jobs.h
     src/core/drivelist.cpp src/core/drivelist.h
     src/core/drives.cpp src/core/drives.h
+    src/core/network.cpp src/core/network.h
     src/core/uqtheme.cpp src/core/uqtheme.h
     src/core/uqdiag.cpp src/core/uqdiag.h
 )
 target_include_directories(uqportal_core PUBLIC src/core)
 target_compile_definitions(uqportal_core PUBLIC UQPORTAL_VERSION="${PROJECT_VERSION}")
-target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui)
+target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE PkgConfig::GIO)
 
 qt_add_executable(uqportal
     src/main.cpp
@@ -74,7 +78,7 @@ qt_add_qml_module(uqportal
         qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
-        qml/AppsMenu.qml qml/RenamePopup.qml
+        qml/AppsMenu.qml qml/RenamePopup.qml qml/NetPopup.qml
 )
 
 target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2)
@@ -82,7 +86,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer archive jobs drives)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer archive jobs drives network)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

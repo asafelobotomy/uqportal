@@ -88,9 +88,18 @@ Window {
         App.jobs.transfer(paths, target, !copy && fs.sameDrive(paths[0], target));
         return true;
     }
+    /// For Logic's titles and path buttons: the network place `folder` is in.
+    function net(folder) { return App.network.placeFor(folder); }
     /// Enter in the location or the search box.
     function accept() {
         problem = "";
+        // A network address is connected first; its folder shows once it answers.
+        if (top.locationText !== "" && App.network.addressOf(top.locationText) !== "") {
+            const address = top.locationText;
+            top.closeLocation();
+            sidebar.connectTo(address);
+            return;
+        }
         if (top.locationText !== "") {
             const p = fs.resolve(top.locationText, folder);
             const kind = fs.kind(p);
@@ -167,7 +176,7 @@ Window {
         pane = split && onRight ? splitPane : current < panes.count ? panes.itemAt(current) : null;
         const t = [];
         for (let i = 0; i < panes.count; i++)
-            t.push(Logic.tabTitle(panes.itemAt(i).folder, fs.home));
+            t.push(Logic.tabTitle(panes.itemAt(i).folder, fs.home, net(panes.itemAt(i).folder)));
         titles = t;
     }
     onCurrentChanged: {
@@ -230,6 +239,7 @@ Window {
             spacing: 0
 
             Sidebar {
+                id: sidebar
                 Layout.preferredWidth: 196
                 Layout.fillHeight: true
                 current: win.folder
@@ -331,7 +341,7 @@ Window {
             small: true
             muted: !name.mine
             font.weight: name.mine ? Font.DemiBold : Font.Normal
-            text: name.shown ? (name.shown.listed ? Logic.tabTitle(name.shown.folder, win.fs.home) : Logic.tilde(name.shown.folder, win.fs.home)) : ""
+            text: name.shown ? (name.shown.listed ? Logic.tabTitle(name.shown.folder, win.fs.home, win.net(name.shown.folder)) : Logic.tilde(name.shown.folder, win.fs.home)) : ""
         }
         TapHandler { onTapped: win.side(name.onRightSide) }
     }

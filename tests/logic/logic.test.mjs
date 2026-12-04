@@ -136,6 +136,18 @@ test("tilde", () => {
     assert.equal(L.tilde("/srv/x", "/home/u"), "/srv/x");
 });
 
+test("network folders in crumbs and titles", () => {
+    const top = "/run/user/1000/gvfs/sftp:host=nas";
+    const net = {top: top, name: "nas"};
+    assert.deepEqual(L.crumbs(top + "/srv/www", "/home/me", net), [
+        {label: "nas", path: top}, {label: "srv", path: top + "/srv"}, {label: "www", path: top + "/srv/www"}]);
+    assert.deepEqual(L.crumbs(top, "/home/me", net), [{label: "nas", path: top}]);
+    assert.deepEqual(L.crumbs("/etc", "/home/me", {}), [{label: "/", path: "/"}, {label: "etc", path: "/etc"}]);
+    assert.equal(L.tabTitle(top, "/home/me", net), "nas");
+    assert.equal(L.tabTitle(top + "/srv", "/home/me", net), "srv");
+    assert.equal(L.tabTitle("/etc", "/home/me", {}), "etc");
+});
+
 test("archiveBase", () => {
     assert.equal(L.archiveBase([]), "");
     assert.equal(L.archiveBase([{name: "notes.txt", isDir: false}]), "notes");
