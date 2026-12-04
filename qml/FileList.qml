@@ -177,6 +177,8 @@ Rectangle {
             required property double used
             required property string where
             readonly property bool picked: !!pane.dialog.selected[index]
+            /// What oysterAV flagged this file for ("" when it didn't).
+            readonly property string threat: App.scan.available && App.scan.revision >= 0 ? App.scan.threat(path) : ""
 
             width: GridView.view.cellWidth - (pane.grid ? 6 : 0)
             height: GridView.view.cellHeight - (pane.grid ? 6 : 0)
@@ -217,7 +219,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: row.name
-                    color: pick.ink
+                    color: row.threat !== "" && !row.picked ? Theme.error : pick.ink
                     small: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -240,12 +242,21 @@ Rectangle {
                     dim: row.hidden
                 }
                 Txt {
-                    Layout.fillWidth: !row.where
+                    Layout.fillWidth: !row.where && row.threat === ""
                     Layout.maximumWidth: parent.width * 0.6
                     text: row.name
-                    color: pick.ink
+                    color: row.threat !== "" && !row.picked ? Theme.error : pick.ink
                     elide: Text.ElideMiddle
                     opacity: row.hidden ? 0.7 : 1
+                }
+                Txt {
+                    objectName: "flagged"
+                    visible: row.threat !== ""
+                    text: Logic.flaggedText(row.threat)
+                    color: row.picked ? pick.ink : Theme.error
+                    small: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
                 }
                 // A find below the folder: where it is.
                 Txt {

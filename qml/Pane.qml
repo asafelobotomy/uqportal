@@ -42,9 +42,15 @@ Item {
         globs: pane.filter ? pane.filter.globs : []
         search: pane.search
         searchBelow: App.config.search_below !== "false"
-        onFolderChanged: pane.clearSelection()
+        onFolderChanged: { pane.clearSelection(); pane.askScanner(); }
         onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
-        onModelReset: pane.restoreSelection()
+        onModelReset: { pane.restoreSelection(); pane.askScanner(); }
+    }
+    Component.onCompleted: askScanner()
+    /// What oysterAV knows about this folder (flagged files, its last scan): asked, not scanned.
+    function askScanner() {
+        if (App.scan.available && folder.charAt(0) === "/" && !fs.isSlow(folder))
+            App.scan.look(folder);
     }
     // A network folder isn't watched (it would be asked over and over), so after something was
     // done or undone here it is read again.

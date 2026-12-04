@@ -44,3 +44,16 @@ Exec=$work/bin/stub-scan %F
 EOF
 chmod +x "$XDG_DATA_HOME/kio/servicemenus/stub-scan.desktop"
 export PATH="$work/bin:$PATH"
+# oysterAV's command, as uQportal asks it about a folder: Incoming holds one flagged file, was
+# scanned yesterday and is watched; every other folder is clean and was never scanned.
+mkdir -p "$HOME/Incoming/Installers"
+echo x > "$HOME/Incoming/setup.exe"; echo x > "$HOME/Incoming/holiday.txt"; echo x > "$HOME/Incoming/Installers/tool.bin"
+cat > "$work/bin/oyst-cli" <<EOF
+#!/bin/sh
+echo "\$*" >> "$work/oyst-asked"
+case "\$3" in
+"$HOME/Incoming") echo '{"ok": true, "watched": true, "last_scan": {"job_id": "j", "finished_at": "2026-12-03T09:30:00", "clean": false}, "flagged": [{"path": "$HOME/Incoming/setup.exe", "threat": "Win.Test.EICAR_HDB-1"}, {"path": "$HOME/Incoming/Installers/tool.bin", "threat": "X"}]}' ;;
+*) echo '{"ok": true, "watched": false, "last_scan": null, "flagged": []}' ;;
+esac
+EOF
+chmod +x "$work/bin/oyst-cli"

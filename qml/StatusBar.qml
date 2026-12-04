@@ -13,6 +13,9 @@ Rectangle {
     /// The folder is the administrator's: changes there ask for the password.
     property bool asAdmin: false
     signal dismissed()
+    /// What oysterAV says about the folder (App.scan): how many files it flagged, its last scan.
+    readonly property int flagged: pane && App.scan.revision >= 0 ? App.scan.flaggedIn(pane.folder) : 0
+    readonly property string scanned: pane && App.scan.revision >= 0 ? App.scan.summary(pane.folder) : ""
     readonly property double free: pane ? App.fs.freeBytes(pane.folder) : -1
 
     implicitHeight: 30
@@ -37,6 +40,20 @@ Rectangle {
             small: true
             color: Theme.accent
             text: App.admin.working ? "Working as administrator…" : "Administrator's folder: changes ask for the password"
+        }
+        Txt {
+            objectName: "scanFlagged"
+            visible: bar.problem === "" && text !== ""
+            small: true
+            color: Theme.error
+            text: Logic.flaggedCount(bar.flagged)
+        }
+        Txt {
+            objectName: "scanState"
+            visible: bar.problem === "" && text !== ""
+            small: true
+            muted: true
+            text: bar.scanned
         }
         Txt {
             visible: bar.problem === "" && bar.free >= 0

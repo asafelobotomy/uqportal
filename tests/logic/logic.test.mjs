@@ -103,6 +103,15 @@ test("tabTitle", () => {
     assert.equal(L.tabTitle("recent:", "/home/u"), "Recent");
 });
 
+test("flagged by oysterAV", () => {
+    assert.equal(L.flaggedText("Eicar-Test"), "Flagged by oysterAV: Eicar-Test");
+    assert.equal(L.flaggedText("a threat"), "Flagged by oysterAV");
+    assert.equal(L.flaggedText("something inside"), "oysterAV flagged something inside");
+    assert.equal(L.flaggedCount(0), "");
+    assert.equal(L.flaggedCount(1), "1 file flagged by oysterAV");
+    assert.equal(L.flaggedCount(3), "3 files flagged by oysterAV");
+});
+
 test("statusText", () => {
     assert.equal(L.statusText(0, [], true), "Loading…");
     assert.equal(L.statusText(0, [], false), "No items");
