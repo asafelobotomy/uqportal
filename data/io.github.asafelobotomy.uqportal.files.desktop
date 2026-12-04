@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=uQportal
+GenericName=File manager
+Comment=Browse, copy, move and open your files
+Icon=io.github.asafelobotomy.uqportal
+Exec=/usr/bin/uqportal %U
+MimeType=inode/directory;
+Categories=System;FileTools;FileManager;
+Keywords=files;folders;file manager;browse;copy;move;drives;
+StartupWMClass=io.github.asafelobotomy.uqportal.files
+Terminal=false

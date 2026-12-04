@@ -189,26 +189,26 @@ void rememberFolder(const QString &appId, const QString &folder)
 }
 
 namespace {
-QString windowPath()
+QString windowPath(const QString &which)
 {
-    return QFileInfo(statePath()).absolutePath() + QStringLiteral("/window");
+    return QFileInfo(statePath()).absolutePath() + QStringLiteral("/window") + (which.isEmpty() ? which : QLatin1Char('-') + which);
 }
 } // namespace
 
-QSize windowSize()
+QSize windowSize(const QString &which)
 {
-    const QStringList wh = readText(windowPath()).trimmed().split(QLatin1Char('x'));
+    const QStringList wh = readText(windowPath(which)).trimmed().split(QLatin1Char('x'));
     const int w = wh.value(0).toInt(), h = wh.value(1).toInt();
     if (w <= 0 || h <= 0)
-        return {980, 620};
+        return which.isEmpty() ? QSize{980, 620} : QSize{1120, 700};
     return {qBound(640, w, 4000), qBound(420, h, 3000)};
 }
 
-void rememberWindowSize(const QSize &size)
+void rememberWindowSize(const QSize &size, const QString &which)
 {
-    if (!size.isValid() || size == windowSize())
+    if (!size.isValid() || size == windowSize(which))
         return;
-    writeAtomically(windowPath(), QStringLiteral("%1x%2\n").arg(size.width()).arg(size.height()).toUtf8());
+    writeAtomically(windowPath(which), QStringLiteral("%1x%2\n").arg(size.width()).arg(size.height()).toUtf8());
 }
 
 } // namespace uqportal::config

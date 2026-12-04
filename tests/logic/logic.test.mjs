@@ -95,3 +95,23 @@ test("waitingText", () => {
     assert.equal(L.waitingText(1), "1 more waiting");
     assert.equal(L.waitingText(3), "3 more waiting");
 });
+
+test("tabTitle", () => {
+    assert.equal(L.tabTitle("/home/u", "/home/u"), "Home");
+    assert.equal(L.tabTitle("/home/u/Music", "/home/u"), "Music");
+    assert.equal(L.tabTitle("/", "/home/u"), "Computer");
+    assert.equal(L.tabTitle("recent:", "/home/u"), "Recent");
+});
+
+test("statusText", () => {
+    assert.equal(L.statusText(0, [], true), "Loading…");
+    assert.equal(L.statusText(0, [], false), "No items");
+    assert.equal(L.statusText(1, [], false), "1 item");
+    assert.equal(L.statusText(14, [], false), "14 items");
+    assert.equal(L.statusText(14, [{ name: "a.txt", isDir: false, size: 2048 }], false), "“a.txt” selected, 2.0 KB");
+    assert.equal(L.statusText(14, [{ name: "a", isDir: false, size: 1024 }, { name: "b", isDir: false, size: 1024 }], false),
+        "2 of 14 selected, 2.0 KB");
+    // A folder's size isn't known, so no total is claimed.
+    assert.equal(L.statusText(14, [{ name: "Docs", isDir: true, size: 0 }, { name: "b", isDir: false, size: 1024 }], false),
+        "2 of 14 selected");
+});

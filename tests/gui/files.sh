@@ -1,0 +1,185 @@
+#!/bin/sh
+# The file manager window under Xvfb on its own session bus, driven with real keys and the mouse
+# (xdotool):
+#   1. `uqportal DIR` opens a window on DIR; Enter on a folder goes in, Alt+Left comes back;
+#   2. Ctrl+T opens a tab, a second `uqportal OTHER` hands its folder to the running one (a third
+#      tab) and leaves, Ctrl+W closes a tab;
+#   3. org.freedesktop.FileManager1.ShowItems ("Show in folder") shows the file's folder with the
+#      file selected;
+#   4. a file dragged onto a folder row moves into it, and Ctrl+Z brings it back;
+#   5. Enter on a file opens it in the app set for its type (a stub that notes what it was given);
+#   6. the commands without a window still answer (`uqportal status`), and a typo is refused.
+# Screenshots go to OUT (default shots/).
+#   sh tests/gui/files.sh BUILD_DIR [OUT]
+set -eu
+build=$(cd "${1:?usage: files.sh BUILD_DIR [OUT]}" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+out=${2:-shots}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+
+if [ -z "${FILES_INNER:-}" ]; then
+    export FILES_INNER=1
+    export DISPLAY=:96
+    Xvfb :96 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    xvfb=$!
+    trap 'kill $xvfb 2>/dev/null || true' EXIT
+    sleep 1
+    dbus-run-session -- sh ${FILES_TRACE:+-x} "$0" "$build" "$out"
+    exit $?
+fi
+
+work=$(mktemp -d)
+export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$work/home/.local/state"
+export XDG_DATA_HOME="$work/home/.local/share" XDG_CURRENT_DESKTOP=Hyprland
+export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1
+export UQPORTAL_UQ_TOKENS="$here/tokens.json"
+D="$HOME/Documents"
+mkdir -p "$D/Archive" "$D/Reports" "$HOME/Pictures" "$HOME/Music" "$XDG_DATA_HOME/applications" "$XDG_CONFIG_HOME" "$work/bin"
+printf 'Q3 numbers\n' > "$D/budget.ods"
+printf 'notes\n' > "$D/notes.txt"
+printf 'old\n' > "$D/Reports/2025.txt"
+cp "$repo/icons/io.github.asafelobotomy.uqportal.svg" "$HOME/Pictures/logo.svg"
+cat > "$XDG_CONFIG_HOME/user-dirs.dirs" <<EOF
+XDG_DOCUMENTS_DIR="\$HOME/Documents"
+XDG_PICTURES_DIR="\$HOME/Pictures"
+XDG_MUSIC_DIR="\$HOME/Music"
+EOF
+# The app that opens text files: it writes down what it was started with.
+cat > "$work/bin/stub-editor" <<EOF
+#!/bin/sh
+printf '%s\n' "\$@" > "$work/opened"
+EOF
+chmod +x "$work/bin/stub-editor"
+cat > "$XDG_DATA_HOME/applications/stub-editor.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Stub editor
+Exec=$work/bin/stub-editor %f
+MimeType=text/plain;
+EOF
+printf '[Default Applications]\ntext/plain=stub-editor.desktop\n' > "$XDG_CONFIG_HOME/mimeapps.list"
+export PATH="$work/bin:$PATH"
+
+fail() { echo "FAIL: $*" >&2; import -window root "$out/fail.png" 2>/dev/null || true; tail -n 20 "$out/files.log" >&2 || true; exit 1; }
+shot() { import -window root "$out/$1.png"; }
+# Waits for the window titled $1 and gives it the keyboard.
+window() {
+    id=
+    for _ in $(seq 60); do
+        id=$(xdotool search --name "^$1" 2>/dev/null | head -n1 || true)
+        [ -n "$id" ] && break
+        sleep 0.2
+    done
+    [ -n "$id" ] || fail "no window called $1"
+    xdotool windowactivate --sync "$id" 2>/dev/null || xdotool windowfocus "$id"
+    sleep 0.8
+}
+titled() { xdotool getwindowname "$id"; }
+expect_title() {
+    for _ in $(seq 25); do
+        case "$(titled)" in "$1"*) return 0 ;; esac
+        sleep 0.2
+    done
+    fail "$2 (the window is called “$(titled)”)"
+}
+
+"$build/uqportal" "$D" 2>"$out/files.log" &
+app=$!
+trap 'kill $app 2>/dev/null || true; rm -rf "$work"' EXIT
+
+# 1. The window, into a folder and back.
+window Documents
+xdotool windowmove "$id" 0 0 windowsize "$id" 1120 690
+sleep 0.5
+shot 30-files
+xdotool key Down Return # Archive, the first row
+expect_title Archive "Enter on a folder didn't go into it"
+xdotool key alt+Left
+expect_title Documents "Alt+Left didn't come back"
+xdotool key alt+Right
+expect_title Archive "Alt+Right didn't go forward"
+xdotool key alt+Up
+expect_title Documents "Alt+Up didn't go up"
+echo "ok: the window opened on Documents; Enter, Alt+Left, Alt+Right and Alt+Up moved around"
+
+# 2. Tabs, and a second run hands over.
+xdotool key ctrl+t
+sleep 0.5
+xdotool key ctrl+l ctrl+a
+xdotool type --delay 40 '~/Pictures'
+xdotool key Return
+expect_title Pictures "the new tab didn't go to Pictures"
+"$build/uqportal" "$HOME/Music" 2>>"$out/files.log" || fail "the second uqportal didn't hand over"
+expect_title Music "the running window didn't take the second run's folder"
+[ "$(xdotool search --name '^(Documents|Pictures|Music)' | wc -l)" = 1 ] || fail "a second window opened"
+shot 31-tabs
+xdotool key ctrl+w
+expect_title Pictures "Ctrl+W didn't close the tab"
+xdotool key ctrl+shift+Tab
+expect_title Documents "Ctrl+Shift+Tab didn't step back a tab"
+echo "ok: Ctrl+T made a tab, a second uqportal handed its folder over (one window), Ctrl+W closed it"
+
+# 3. Show in folder.
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
+    --method org.freedesktop.FileManager1.ShowItems "['file://$D/Reports/2025.txt']" '' >/dev/null \
+    || fail "FileManager1.ShowItems wasn't answered"
+expect_title Reports "Show in folder didn't open the file's folder"
+sleep 0.8
+shot 32-show-in-folder
+xdotool key Return # opens what is selected
+for _ in $(seq 25); do [ -f "$work/opened" ] && break; sleep 0.2; done
+[ "$(cat "$work/opened" 2>/dev/null)" = "$D/Reports/2025.txt" ] || fail "Show in folder didn't select the file (Enter opened: $(cat "$work/opened" 2>/dev/null))"
+rm -f "$work/opened"
+echo "ok: FileManager1.ShowItems showed Reports with 2025.txt selected"
+xdotool key ctrl+w
+expect_title Pictures "closing the Reports tab"
+xdotool key ctrl+shift+Tab
+expect_title Documents "back to Documents"
+
+# 4. Drag a file onto a folder row, then undo.
+drag() { # from-x from-y to-x to-y (screen)
+    xdotool mousemove "$1" "$2" mousedown 1
+    for s in 1 2 3 4 5 6 7 8 9 10; do
+        xdotool mousemove $(( $1 + ($3 - $1) * s / 10 )) $(( $2 + ($4 - $2) * s / 10 ))
+        sleep 0.08
+    done
+    sleep 0.3
+    [ -z "${5:-}" ] || shot "$5"
+    xdotool mouseup 1
+    sleep 1
+}
+# Rows (34 px each, the first at y≈${ROW0:-155} below the tab strip): Archive, Reports, budget.ods, notes.txt.
+r0=${ROW0:-155}
+drag 420 $((r0 + 102)) 420 "$r0" 33-drag-onto-folder
+[ -f "$D/Archive/notes.txt" ] && [ ! -e "$D/notes.txt" ] || fail "dragging notes.txt onto Archive didn't move it: $(ls "$D" "$D/Archive")"
+xdotool windowfocus "$id"
+xdotool key ctrl+z
+sleep 1
+[ -f "$D/notes.txt" ] && [ ! -e "$D/Archive/notes.txt" ] || fail "Ctrl+Z didn't bring notes.txt back"
+echo "ok: a file dragged onto a folder moved into it, and Ctrl+Z brought it back"
+
+# 5. Enter on a file opens it in its app.
+xdotool mousemove 420 $((r0 + 102)) click 1
+sleep 0.3
+xdotool key Return
+for _ in $(seq 25); do [ -f "$work/opened" ] && break; sleep 0.2; done
+[ "$(cat "$work/opened" 2>/dev/null)" = "$D/notes.txt" ] || fail "Enter on notes.txt didn't open it in the text app: $(cat "$work/opened" 2>/dev/null)"
+shot 34-status
+echo "ok: Enter on a text file started the app set for text files with that file"
+
+# 6. The commands without a window.
+"$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
+if "$build/uqportal" statsu 2>"$work/typo.err"; then fail "a typo opened something"; fi
+grep -q "neither a command nor a file or folder" "$work/typo.err" || fail "a typo wasn't explained"
+echo "ok: status still answers, and a mistyped command is refused"
+
+if grep -E "TypeError|ReferenceError|Unable to assign|is not a function" "$out/files.log"; then
+    fail "the window logged QML errors"
+fi
+xdotool key ctrl+q
+for _ in $(seq 25); do kill -0 $app 2>/dev/null || break; sleep 0.2; done
+kill -0 $app 2>/dev/null && fail "Ctrl+Q didn't end uqportal"
+[ "$(cat "$XDG_STATE_HOME/uqportal/window-files" 2>/dev/null)" = 1120x690 ] || fail "the window's size wasn't remembered"
+echo "all file manager checks passed"

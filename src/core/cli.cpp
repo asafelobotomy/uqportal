@@ -15,8 +15,11 @@ namespace uqportal {
 namespace {
 
 const char *kUsage =
-    "uQportal " UQPORTAL_VERSION ": uQ's file picker and Open with dialog for xdg-desktop-portal\n"
+    "uQportal " UQPORTAL_VERSION ": uQ's file manager, and its file picker and Open with dialog for\n"
+    "xdg-desktop-portal\n"
     "\n"
+    "  uqportal [FOLDER or FILE…]   the file manager: each folder in a tab, a file shown in its\n"
+    "                               folder (`uqportal open NAME` when NAME reads like a command)\n"
     "  uqportal status              is it in use? (JSON)\n"
     "  uqportal enable              use uQ's dialogs for every app that asks the portal\n"
     "  uqportal disable             go back to the dialogs used before\n"

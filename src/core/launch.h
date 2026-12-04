@@ -1,0 +1,33 @@
+// What a `uqportal …` command line asks for: the portal service, a subcommand without a window
+// (cli.h), or the file manager with the folders and files to show. Qt Core only.
+#pragma once
+
+#include <QString>
+#include <QStringList>
+
+namespace uqportal::launch {
+
+enum class Kind {
+    Files,   // the file manager: `uqportal`, `uqportal ~/Music`, `uqportal open file:///tmp`
+    Service, // `uqportal service`
+    Cli,     // status, enable, disable, config, --help, --version
+    Unknown, // a word that is neither a command nor a path
+};
+
+struct Launch {
+    Kind kind = Kind::Files;
+    QStringList paths; // Files: absolute paths, in the order given
+};
+
+/// "file:///a%20b" → "/a b", "~/x" → home + "/x", "x" → cwd + "/x"; cleaned ("/a/../b" → "/b").
+QString toPath(const QString &arg, const QString &cwd, const QString &home);
+
+/// Whether `arg` reads as a place rather than a command: a file:// URI, or it starts with "/",
+/// "~" or ".", or it has a "/" in it.
+bool looksLikePath(const QString &arg);
+
+/// `args` is the command line without the program name. A bare word counts as a path when
+/// something by that name is in `cwd`.
+Launch parse(const QStringList &args, const QString &cwd, const QString &home);
+
+} // namespace uqportal::launch

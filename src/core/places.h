@@ -51,6 +51,13 @@ public:
     /// text.
     Q_INVOKABLE QString textPreview(const QString &path) const;
 
+    /// What a file of this type is called ("PNG image"), for the Type column.
+    Q_INVOKABLE QString typeName(const QString &mime) const;
+    /// Whether both are on the same drive (a drag between them moves; across drives it copies).
+    Q_INVOKABLE bool sameDrive(const QString &a, const QString &b) const;
+    /// The bytes free on the drive `path` is on; -1 for a network folder or when unknown.
+    Q_INVOKABLE double freeBytes(const QString &path) const;
+
     /// The bookmarks in GTK's bookmarks file text ("file:///path Label" lines): [{name, path}].
     static QVariantList parseBookmarks(const QString &text);
 };

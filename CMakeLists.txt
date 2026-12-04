@@ -26,6 +26,7 @@ add_library(uqportal_core STATIC
     src/core/thumbnails.cpp src/core/thumbnails.h
     src/core/recent.cpp src/core/recent.h
     src/core/cli.cpp src/core/cli.h
+    src/core/launch.cpp src/core/launch.h
     src/core/fileops.cpp src/core/fileops.h
     src/core/transfer.cpp src/core/transfer.h
     src/core/journal.cpp src/core/journal.h
@@ -44,6 +45,7 @@ qt_add_executable(uqportal
     src/uqwheel_quick.cpp src/uqwheel.h
     src/ui/service.cpp src/ui/service.h
     src/ui/dialogs.cpp src/ui/dialogs.h
+    src/ui/manager.cpp src/ui/manager.h
     src/ui/iconprovider.h src/ui/thumbprovider.h
     src/ui/clipboard.cpp src/ui/clipboard.h
 )
@@ -58,11 +60,12 @@ qt_add_qml_module(uqportal
     QML_FILES
         qml/Theme.qml qml/UqThemeBase.qml qml/logic.js
         qml/Btn.qml qml/Field.qml qml/Txt.qml
-        qml/FileDialog.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
+        qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
         qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
+        qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml
 )
 
 target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2)
@@ -70,7 +73,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli fileops transfer jobs drives)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch fileops transfer jobs drives)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})
@@ -83,7 +86,7 @@ install(TARGETS uqportal RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES data/uq.portal DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal/portals)
 install(FILES data/org.freedesktop.impl.portal.desktop.uq.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
 install(FILES data/uqportal.service DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/systemd/user)
-install(FILES data/io.github.asafelobotomy.uqportal.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/io.github.asafelobotomy.uqportal.desktop data/io.github.asafelobotomy.uqportal.files.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES icons/io.github.asafelobotomy.uqportal.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES uq/diag/uqportal.toml DESTINATION ${CMAKE_INSTALL_DATADIR}/uq/diag)
 install(DIRECTORY uq/pages/uqportal/ DESTINATION ${CMAKE_INSTALL_DATADIR}/uq/settings/pages/uqportal)
