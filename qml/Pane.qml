@@ -108,6 +108,18 @@ Item {
         }
     }
     function typeAhead(text) { host.typeAhead(text); }
+    /// Space: the one thing picked, shown large (QuickLook.qml).
+    function quickLook() {
+        if (selectedRows().length === 1 && !selectedItems()[0].isDir)
+            look.open();
+    }
+    /// Picks `row` alone and puts the keyboard's place on it; nothing when there is no such row.
+    function pickRow(row) {
+        if (row < 0 || row >= model.count)
+            return;
+        list.setCurrent(row);
+        clickRow(row, 0);
+    }
     /// Files dropped on the list; `onto` is the folder row they were let go over ("" for none).
     /// In the file manager "none" means this folder, which need not be the one the window works on.
     function dropped(paths, onto, copy) { return host.dropped(paths, onto === "" && host.manager ? folder : onto, copy); }
@@ -180,4 +192,5 @@ Item {
         folderModel: model
         onListFocusChanged: if (listFocus) pane.focused()
     }
+    QuickLook { id: look; shown: pane }
 }

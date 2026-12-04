@@ -153,6 +153,9 @@ Rectangle {
             if (event.key === Qt.Key_Backspace) {
                 pane.dialog.up();
                 event.accepted = true;
+            } else if (event.key === Qt.Key_Space && !(event.modifiers & Qt.ControlModifier)) {
+                pane.dialog.quickLook();
+                event.accepted = true;
             } else if (event.text.length === 1 && event.text >= " " && !(event.modifiers & Qt.ControlModifier)) {
                 pane.dialog.typeAhead(event.text);
                 event.accepted = true;
@@ -178,6 +181,13 @@ Rectangle {
             width: GridView.view.cellWidth - (pane.grid ? 6 : 0)
             height: GridView.view.cellHeight - (pane.grid ? 6 : 0)
             hoverEnabled: true
+            // The current row has the keyboard (the view gives it), and as a button it would take
+            // Space for a click: Space is quick look.
+            Keys.onSpacePressed: event => {
+                if (!(event.modifiers & Qt.ControlModifier))
+                    pane.dialog.quickLook();
+                event.accepted = true;
+            }
             Accessible.name: name
             Accessible.selected: picked
             // uQ's one look for a choice: picked is solid, under the pointer (or a drop) seen through.

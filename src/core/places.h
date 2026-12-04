@@ -49,7 +49,7 @@ public:
 
     /// The start of a text file for the preview (at most 4 KB and 40 lines), or "" when it isn't
     /// text.
-    Q_INVOKABLE QString textPreview(const QString &path) const;
+    Q_INVOKABLE QString textPreview(const QString &path, int bytes = 4096, int lines = 40) const;
 
     /// What a file of this type is called ("PNG image"), for the Type column.
     Q_INVOKABLE QString typeName(const QString &mime) const;

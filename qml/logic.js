@@ -310,6 +310,11 @@ function trashText(names) {
     return what + " will go to the trash. You can restore " + (names.length === 1 ? "it" : "them") + " from there.";
 }
 
+/// Quick look's line under the name: the parts that are known, with dots between.
+function lookLine(type, size, modified) {
+    return [type, size, modified ? "Modified " + modified : ""].filter(function (s) { return !!s; }).join(" · ");
+}
+
 /// The status line: how many items the folder shows, or what is selected (with its size when
 /// only files are; a folder's size isn't known without counting it).
 function statusText(count, picked, loading) {

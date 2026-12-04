@@ -153,6 +153,11 @@ test("trashText", () => {
     assert.equal(L.trashText(["a", "b"]), "2 items will go to the trash. You can restore them from there.");
 });
 
+test("lookLine", () => {
+    assert.equal(L.lookLine("Plain text document", "6 B", "18:05"), "Plain text document · 6 B · Modified 18:05");
+    assert.equal(L.lookLine("Folder", "", ""), "Folder");
+});
+
 test("archiveBase", () => {
     assert.equal(L.archiveBase([]), "");
     assert.equal(L.archiveBase([{name: "notes.txt", isDir: false}]), "notes");
