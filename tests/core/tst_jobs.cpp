@@ -1,0 +1,142 @@
+// The job queue: jobs run one after another in the background, a clash waits for an answer,
+// Cancel stops a job, and Undo takes back copies, renames, new files and the trash.
+#include "jobs.h"
+
+#include <QDir>
+#include <QFile>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace uqportal;
+
+namespace {
+void touch(const QString &path, const QByteArray &data = "x")
+{
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(data);
+}
+QByteArray slurp(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<unreadable>");
+}
+} // namespace
+
+class TstJobs : public QObject {
+    Q_OBJECT
+    QTemporaryDir m_home;
+private slots:
+    void initTestCase()
+    {
+        qputenv("XDG_DATA_HOME", m_home.filePath("share").toUtf8());
+        qputenv("HOME", m_home.path().toUtf8());
+    }
+
+    void jobsQueueAndFinishInOrder()
+    {
+        QTemporaryDir d;
+        QDir(d.path()).mkdir("to");
+        touch(d.filePath("f"));
+        touch(d.filePath("g"));
+        Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
+        jobs.transfer({d.filePath("f")}, d.filePath("to"), true);
+        QVERIFY(jobs.busy());
+        jobs.transfer({d.filePath("g")}, d.filePath("to"), false);
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 2, 5000);
+        QCOMPARE(done.at(0).at(0).toString(), QString());
+        QVERIFY(!jobs.busy());
+        QVERIFY(QFile::exists(d.filePath("to/f")));
+        QVERIFY(QFile::exists(d.filePath("to/g")));
+        QCOMPARE(jobs.undoLabel(), QString("Copy of “g”"));
+        QCOMPARE(jobs.undo(), QString());
+        QVERIFY(!QFile::exists(d.filePath("to/g")));
+        QCOMPARE(jobs.undoLabel(), QString("Move of “f”"));
+        QCOMPARE(jobs.undo(), QString());
+        QVERIFY(QFile::exists(d.filePath("f")));
+        QCOMPARE(jobs.undoLabel(), QString());
+        QVERIFY(!jobs.undo().isEmpty());
+    }
+
+    void aClashWaitsForItsAnswer()
+    {
+        QTemporaryDir d;
+        QDir(d.path()).mkdir("to");
+        touch(d.filePath("a.txt"), "new");
+        touch(d.filePath("to/a.txt"), "old");
+        Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
+        QSignalSpy asked(&jobs, &Jobs::conflictChanged);
+        jobs.transfer({d.filePath("a.txt")}, d.filePath("to"), false);
+        QVERIFY(asked.wait(5000));
+        QCOMPARE(jobs.conflict().value("name").toString(), QString("a.txt"));
+        QCOMPARE(jobs.conflict().value("left").toInt(), 0);
+        QVERIFY(done.isEmpty());
+        QVERIFY(jobs.busy());
+        jobs.answer("replace", false);
+        QVERIFY(jobs.conflict().isEmpty());
+        QVERIFY(done.wait(5000));
+        QCOMPARE(slurp(d.filePath("to/a.txt")), QByteArray("new"));
+        // Undo removes the copy and brings the replaced file back from the trash.
+        QCOMPARE(jobs.undo(), QString());
+        QCOMPARE(slurp(d.filePath("to/a.txt")), QByteArray("old"));
+    }
+
+    void cancelAnswersAWaitingClash()
+    {
+        QTemporaryDir d;
+        QDir(d.path()).mkdir("to");
+        touch(d.filePath("a"), "new");
+        touch(d.filePath("to/a"), "old");
+        Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
+        QSignalSpy asked(&jobs, &Jobs::conflictChanged);
+        jobs.transfer({d.filePath("a")}, d.filePath("to"), true);
+        QVERIFY(asked.wait(5000));
+        jobs.cancel();
+        QVERIFY(done.wait(5000));
+        QVERIFY(done.first().at(2).toString().startsWith("Stopped"));
+        QCOMPARE(slurp(d.filePath("to/a")), QByteArray("old"));
+        QCOMPARE(slurp(d.filePath("a")), QByteArray("new"));
+    }
+
+    void renameNewAndTrashCanBeUndone()
+    {
+        QTemporaryDir d;
+        Jobs jobs;
+        QCOMPARE(jobs.newFile(d.path(), "n.txt"), QString());
+        QCOMPARE(jobs.rename(d.filePath("n.txt"), "m.txt"), QString());
+        QCOMPARE(jobs.newFolder(d.path(), "dir"), QString());
+        QCOMPARE(jobs.trash({d.filePath("m.txt"), d.filePath("dir")}), QString());
+        QVERIFY(QDir(d.path()).isEmpty());
+        QCOMPARE(jobs.undoLabel(), QString("Move to trash of 2 items"));
+        QCOMPARE(jobs.undo(), QString());
+        QVERIFY(QFile::exists(d.filePath("m.txt")));
+        QVERIFY(QFileInfo(d.filePath("dir")).isDir());
+        QCOMPARE(jobs.undo(), QString()); // the new folder
+        QCOMPARE(jobs.undo(), QString()); // the rename
+        QVERIFY(QFile::exists(d.filePath("n.txt")));
+        QCOMPARE(jobs.undo(), QString()); // the new file
+        QVERIFY(QDir(d.path()).isEmpty());
+        QVERIFY(!jobs.trash({d.filePath("gone")}).isEmpty());
+    }
+
+    void closingWithAJobWaitingDoesNotHang()
+    {
+        QTemporaryDir d;
+        QDir(d.path()).mkdir("to");
+        touch(d.filePath("a"));
+        touch(d.filePath("to/a"));
+        auto *jobs = new Jobs;
+        QSignalSpy asked(jobs, &Jobs::conflictChanged);
+        jobs->transfer({d.filePath("a")}, d.filePath("to"), false);
+        QVERIFY(asked.wait(5000));
+        delete jobs; // must return
+        QCOMPARE(slurp(d.filePath("to/a")), QByteArray("x"));
+    }
+};
+
+QTEST_GUILESS_MAIN(TstJobs)
+#include "tst_jobs.moc"

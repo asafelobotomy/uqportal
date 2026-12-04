@@ -15,7 +15,7 @@ namespace uqportal {
 namespace {
 
 const char *kUsage =
-    "uqportal " UQPORTAL_VERSION ": uQ's file picker and Open with dialog for xdg-desktop-portal\n"
+    "uQportal " UQPORTAL_VERSION ": uQ's file picker and Open with dialog for xdg-desktop-portal\n"
     "\n"
     "  uqportal status              is it in use? (JSON)\n"
     "  uqportal enable              use uQ's dialogs for every app that asks the portal\n"
@@ -94,7 +94,7 @@ int disable(QTextStream &out, QTextStream &err)
         return 1;
     }
     restartPortal(err);
-    out << "Apps get the dialogs they used before uqportal.\n";
+    out << "Apps get the dialogs they used before uQportal.\n";
     return 0;
 }
 

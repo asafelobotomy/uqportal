@@ -35,7 +35,7 @@ fi
 work=$(mktemp -d)
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$work/home/.local/state"
 export XDG_DATA_HOME="$work/home/.local/share" XDG_CURRENT_DESKTOP=Hyprland
-export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1
+export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1 UQPORTAL_SLOW_COPY_MS=400
 export UQPORTAL_UQ_TOKENS="$here/tokens.json"
 mkdir -p "$HOME/Documents/Reports" "$HOME/Pictures" "$HOME/Downloads" "$XDG_CONFIG_HOME/gtk-3.0"
 printf 'Q3 numbers\n' > "$HOME/Documents/budget-2026.ods"
@@ -150,6 +150,64 @@ xdotool key Delete
 sleep 1
 [ ! -e "$D/Archive" ] && [ -d "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Delete didn't trash the new folder"
 echo "ok: New folder, then Delete moved it to the trash"
+xdotool key ctrl+z
+sleep 1
+[ -d "$D/Archive" ] && [ ! -e "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Ctrl+Z didn't bring the folder back from the trash"
+echo "ok: Ctrl+Z brought it back from the trash"
+# A name clash: q3.ods is copied into Archive, which has an older q3.ods. The question shows,
+# Replace sends the old one to the trash, and Ctrl+Z puts everything back.
+printf 'old numbers\n' > "$D/Archive/q3.ods"
+touch -d '2 days ago' "$D/Archive/q3.ods"
+xdotool type --delay 80 q3
+sleep 0.6
+xdotool key Down ctrl+c
+xdotool key ctrl+l
+sleep 0.3
+xdotool key ctrl+a
+xdotool type --delay 20 "$D/Archive"
+xdotool key Return
+sleep 1
+xdotool key ctrl+v
+sleep 1
+import -window root "$out/17-conflict.png"
+[ "$(cat "$D/Archive/q3.ods")" = "old numbers" ] || fail "the clash was settled without asking"
+xdotool key shift+Tab space
+sleep 1.2
+[ "$(cat "$D/Archive/q3.ods")" = "Q3 numbers" ] || fail "Replace didn't put the new file in: $(cat "$D/Archive/q3.ods")"
+[ "$(cat "$XDG_DATA_HOME/Trash/files/q3.ods")" = "old numbers" ] || fail "Replace didn't send the old file to the trash"
+echo "ok: a name clash asked first; Replace sent the old file to the trash"
+xdotool key ctrl+z
+sleep 1
+[ "$(cat "$D/Archive/q3.ods")" = "old numbers" ] && [ -f "$D/q3.ods" ] || fail "Ctrl+Z didn't undo the replace"
+echo "ok: Ctrl+Z put the old file back"
+# A copy that takes a while shows its progress and can be stopped; no part file is left.
+head -c 12000000 /dev/zero > "$D/big.iso"
+xdotool key ctrl+l
+sleep 0.3
+xdotool key ctrl+a
+xdotool type --delay 20 "$D"
+xdotool key Return
+sleep 1
+xdotool type --delay 80 big
+sleep 0.6
+xdotool key Down ctrl+c
+xdotool key ctrl+l
+sleep 0.3
+xdotool key ctrl+a
+xdotool type --delay 20 "$D/Archive"
+xdotool key Return
+sleep 1
+xdotool key ctrl+v
+sleep 1.5
+import -window root "$out/18-progress.png"
+[ -n "$(find "$D/Archive" -name '.big.iso.uqpart*')" ] || fail "no copy in progress to stop: $(ls -a "$D/Archive")"
+bar=$(xdotool search --name 'Pick a file' | head -n1)
+eval "$(xdotool getwindowgeometry --shell "$bar")"
+xdotool mousemove $((X + WIDTH - 50)) $((Y + HEIGHT - 82)) click 1
+sleep 1.5
+import -window root "$out/19-stopped.png"
+[ -z "$(ls -A "$D/Archive" | grep -v '^q3.ods$')" ] || fail "Stop left something behind: $(ls -A "$D/Archive")"
+echo "ok: a long copy showed progress, Stop ended it and left no part file"
 xdotool mousemove --window "$id" 520 150 click 3
 sleep 0.6
 import -window root "$out/8-menu.png"

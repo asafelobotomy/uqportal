@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0
+
+The first step of growing uQportal from a file picker into uQ's file manager: safe file jobs.
+
+- **Nothing is replaced without asking.** Pasting onto a name that is already in the folder
+  asks: Replace, Keep both ("x (copy).txt") or Skip, with both sizes and dates and which one is
+  newer, and "Do the same for the others". Replace moves the old one to the trash, so even that
+  can be taken back. Pasting a copy beside its original still just keeps both.
+- **Undo (Ctrl+Z, and on the right-click menu)** for copy, move, rename, new file, new folder
+  and move to trash, up to 30 steps back. Undo never destroys work: a copy that was edited
+  since goes to the trash instead of being deleted, and nothing is moved back over something
+  that has taken its place.
+- **Progress and Stop.** A copy or move shows what it is doing and how far it is above the
+  buttons, with Stop. Several pastes queue up instead of being refused ("Wait for the last copy
+  to finish" is gone). A copy is written under a hidden part name and only gets its real name
+  once it is whole, so a stopped or failed copy (a full disk, a pulled drive) leaves nothing
+  half-written behind, and a move across drives removes the original only after the copy is
+  complete.
+- Move to trash works on a brand-new account that has no `~/.local/share` yet.
+- The name is written **uQportal** wherever people read it (help text, problem texts, README).
+  The command, package and paths stay `uqportal`.
+
 ## 0.2.1
 
 - **The mouse wheel only scrolls.** In the file picker, turning the wheel with the pointer over the file-type box or a choice box changed it. The wheel now scrolls the view and never changes a control (uQ's `uq-wheel` kit, pinned in `uq/native.toml`). An open drop-down list still scrolls. The page in uQ Settings gets the same fix with uQ 0.3.65.

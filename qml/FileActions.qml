@@ -6,11 +6,13 @@ import UqPortal
 // the default app, copy, cut, paste, rename, move to the trash, copy path, new folder, new file,
 // select all and bookmark. Copy and paste go through the system clipboard, so they work with
 // Dolphin, Nautilus and Thunar too. A text field with the keyboard keeps its own Ctrl+C/V.
+// Everything that changes a file goes through App.jobs, so Ctrl+Z takes it back.
 Item {
     id: acts
     required property var dialog
     required property var folderModel
     readonly property var ops: App.ops
+    readonly property var jobs: App.jobs
     readonly property var clip: App.clipboard
     readonly property var rows: dialog.selectedRows().map(r => folderModel.get(r)).filter(i => !!i.name)
     readonly property var paths: rows.map(i => i.path)
@@ -34,9 +36,8 @@ Item {
         const f = clip.files();
         if (f.paths.length === 0)
             return;
-        if (!ops.transfer(f.paths, dialog.folder, f.cut))
-            report("Wait for the last copy to finish.");
-        else if (f.cut)
+        jobs.transfer(f.paths, dialog.folder, f.cut);
+        if (f.cut)
             clip.clear();
     }
     function rename() {
@@ -44,7 +45,7 @@ Item {
             return;
         const it = rows[0];
         names.ask("Rename “" + it.name + "”", "Rename", it.name, name => {
-            const err = ops.rename(it.path, name);
+            const err = jobs.rename(it.path, name);
             if (err === "")
                 selectName(name);
             return err;
@@ -52,11 +53,11 @@ Item {
     }
     function trash() {
         if (paths.length > 0)
-            report(ops.trash(paths));
+            report(jobs.trash(paths));
     }
     function newFolder(thenOpen) {
         names.ask("New folder", "Make folder", "", name => {
-            const err = dialog.fs.makeFolder(dialog.folder, name);
+            const err = jobs.newFolder(dialog.folder, name);
             if (err === "" && thenOpen)
                 dialog.go(dialog.folder + "/" + name);
             else if (err === "")
@@ -66,7 +67,7 @@ Item {
     }
     function newFile() {
         names.ask("New file", "Make file", "", name => {
-            const err = ops.newFile(dialog.folder, name);
+            const err = jobs.newFile(dialog.folder, name);
             if (err === "")
                 selectName(name);
             return err;
@@ -78,13 +79,15 @@ Item {
         report(ops.bookmark(dirs.length === 1 ? dirs[0] : dialog.folder));
     }
     function selectAll() { dialog.selectAll(); }
+    function undo() { report(jobs.undo()); }
 
     Connections {
-        target: acts.ops
-        function onFinished(error, folder) { acts.report(error); }
+        target: acts.jobs
+        function onFinished(error, folder, note) { acts.report(error); }
     }
 
     NamePopup { id: names }
+    ConflictPopup {}
 
     UqMenu {
         id: menu
@@ -93,9 +96,15 @@ Item {
         UqMenuItem { text: menu.one && acts.rows[0].isDir ? "Open folder" : "Pick"; enabled: menu.one; onTriggered: acts.dialog.activateRow(acts.dialog.selectedRows()[0]) }
         UqMenuItem { text: "Open in default app"; enabled: menu.one; onTriggered: acts.openExternally() }
         MenuSeparator {}
+        UqMenuItem {
+            text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
+            keys: "Ctrl+Z"
+            enabled: acts.jobs.undoLabel !== ""
+            onTriggered: acts.undo()
+        }
         UqMenuItem { text: "Cut"; keys: "Ctrl+X"; enabled: menu.any && acts.canChange; onTriggered: acts.copy(true) }
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: menu.any; onTriggered: acts.copy(false) }
-        UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange && !acts.ops.busy; onTriggered: acts.paste() }
+        UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
         MenuSeparator {}
         UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.one && acts.canChange; onTriggered: acts.rename() }
@@ -119,6 +128,7 @@ Item {
     Shortcut { sequences: [StandardKey.Cut]; enabled: acts.canChange; onActivated: acts.copy(true) }
     Shortcut { sequences: [StandardKey.Paste]; enabled: acts.canChange; onActivated: acts.paste() }
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
     Shortcut { sequence: "F2"; enabled: acts.canChange; onActivated: acts.rename() }
     Shortcut { sequences: [StandardKey.Delete]; enabled: acts.canChange; onActivated: acts.trash() }
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
