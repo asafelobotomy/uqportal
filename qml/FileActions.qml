@@ -20,10 +20,19 @@ Item {
     readonly property var rows: pane ? pane.selectedItems() : []
     readonly property var paths: rows.map(i => i.path)
     // From the folder's load (off the window's thread), so a network folder never holds it up.
-    readonly property bool canChange: !!folderModel && folderModel.writable
+    readonly property bool mine: !!folderModel && folderModel.writable
+    /// A folder on this computer that only the administrator may change: the file manager does
+    /// the plain changes there after the password (App.admin), with no undo and no trash.
+    readonly property bool asAdmin: !!host.manager && !!folderModel && !folderModel.loading && !mine && !inTrash
+                                    && !pane.listed && App.admin.available && !App.fs.isSlow(pane.folder)
+    readonly property bool canChange: mine || asAdmin
     readonly property bool inTrash: !!pane && pane.trash
 
     function report(err) { host.problem = err; }
+    function sudo(verb, args) {
+        App.admin.run(verb, args, pane.folder);
+        return "";
+    }
     /// Picks `name` once the folder shows it.
     function selectName(name) { pane.keep = [pane.folder + "/" + name]; }
     function openMenu() {
@@ -41,9 +50,9 @@ Item {
         openWith.entries = openWith.mime === "" ? [] : App.opener.appsFor(openWith.mime);
         always.entries = openWith.entries.length > 1 ? openWith.entries : [];
         actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
-        templates.entries = host.manager && canChange ? ops.templates() : [];
+        templates.entries = host.manager && mine ? ops.templates() : [];
         const base = Logic.archiveBase(sel);
-        packs.entries = canChange && base !== "" ? jobs.packFormats().map(f => ({ name: base + "." + f })) : [];
+        packs.entries = mine && base !== "" ? jobs.packFormats().map(f => ({ name: base + "." + f })) : [];
     }
     function started(ok, what) {
         if (!ok)
@@ -62,11 +71,18 @@ Item {
         const f = clip.files();
         if (f.paths.length === 0)
             return;
-        jobs.transfer(f.paths, pane.folder, f.cut);
+        if (asAdmin)
+            sudo(f.cut ? "move" : "copy", [pane.folder].concat(f.paths));
+        else
+            jobs.transfer(f.paths, pane.folder, f.cut);
         if (f.cut)
             clip.clear();
     }
     function rename() {
+        if (rows.length > 1 && asAdmin) {
+            report("As administrator, rename one thing at a time.");
+            return;
+        }
         if (rows.length > 1) {
             const here = [];
             for (let i = 0; i < folderModel.count; i++)
@@ -83,7 +99,7 @@ Item {
             return;
         const it = rows[0];
         names.ask("Rename “" + it.name + "”", "Rename", it.name, name => {
-            const err = jobs.rename(it.path, name);
+            const err = asAdmin ? sudo("rename", [it.path, name]) : jobs.rename(it.path, name);
             if (err === "")
                 selectName(name);
             return err;
@@ -94,6 +110,11 @@ Item {
         if (paths.length === 0)
             return;
         const gone = paths;
+        if (asAdmin) {
+            confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)) + " As administrator there is no trash.", "Delete",
+                        () => sudo("delete", gone));
+            return;
+        }
         // A network folder has no trash of its own, so there Delete asks and deletes.
         if (!inTrash && App.fs.isSlow(pane.folder)) {
             confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)) + " A network folder has no trash.", "Delete",
@@ -124,7 +145,7 @@ Item {
     }
     function newFolder(thenOpen) {
         names.ask("New folder", "Make folder", "", name => {
-            const err = jobs.newFolder(pane.folder, name);
+            const err = asAdmin ? sudo("folder", [pane.folder, name]) : jobs.newFolder(pane.folder, name);
             if (err === "" && thenOpen)
                 pane.go(pane.folder + "/" + name);
             else if (err === "")
@@ -135,7 +156,7 @@ Item {
     /// An empty file, or a copy of the template `from` ({name, path}).
     function newFile(from) {
         names.ask(from ? "New “" + from.name + "”" : "New file", "Make file", from ? from.name : "", name => {
-            const err = jobs.newFile(pane.folder, name, from ? from.path : "");
+            const err = asAdmin ? sudo("file", [pane.folder, name]) : jobs.newFile(pane.folder, name, from ? from.path : "");
             if (err === "")
                 selectName(name);
             return err;
@@ -160,6 +181,10 @@ Item {
     Connections {
         target: acts.jobs
         function onFinished(error, folder, note) { acts.report(error); }
+    }
+    Connections {
+        target: App.admin
+        function onFinished(error, folder) { acts.report(error); }
     }
 
     NamePopup { id: names }
@@ -215,7 +240,7 @@ Item {
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, acts.paths), e.name)
         }
-        UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.extract() }
+        UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.extract() }
         // One entry per kind of archive, each already named after what is picked.
         AppsMenu {
             id: packs
@@ -229,16 +254,16 @@ Item {
             enabled: acts.jobs.undoLabel !== ""
             onTriggered: acts.undo()
         }
-        UqMenuItem { text: "Cut"; keys: "Ctrl+X"; enabled: menu.any && acts.canChange; onTriggered: acts.copy(true) }
+        UqMenuItem { text: "Cut"; keys: "Ctrl+X"; enabled: menu.any && acts.mine; onTriggered: acts.copy(true) }
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: menu.any; onTriggered: acts.copy(false) }
         UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
         UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any; onTriggered: acts.toOther(false) }
-        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any && acts.canChange; onTriggered: acts.toOther(true) }
+        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any && acts.mine; onTriggered: acts.toOther(true) }
         // A hidden entry is switched off too, or the arrow keys would still stop on it.
         MenuSeparator {}
         UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.any && acts.canChange; onTriggered: acts.rename() }
-        UqMenuItem { text: "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }
+        UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }
         MenuSeparator {}
         UqMenuItem { text: "New folder…"; keys: "Ctrl+Shift+N"; enabled: acts.canChange; onTriggered: acts.newFolder(false) }
         UqMenuItem { text: "New file…"; enabled: acts.canChange; onTriggered: acts.newFile(null) }
@@ -262,7 +287,7 @@ Item {
 
     // Window-wide keys. A focused text field takes Ctrl+C/X/V/A and Delete first.
     Shortcut { sequences: [StandardKey.Copy]; onActivated: acts.copy(false) }
-    Shortcut { sequences: [StandardKey.Cut]; enabled: acts.canChange; onActivated: acts.copy(true) }
+    Shortcut { sequences: [StandardKey.Cut]; enabled: acts.mine; onActivated: acts.copy(true) }
     Shortcut { sequences: [StandardKey.Paste]; enabled: acts.canChange; onActivated: acts.paste() }
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }

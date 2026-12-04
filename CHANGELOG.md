@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+- **Administrator's folders.** In a folder only the administrator may change (/etc, /usr/share,
+  someone else's home), New folder, New file, Rename, Paste and Delete now work: the status line
+  says the folder is the administrator's, and the change is made once you have typed the
+  password. Only that one change runs with those rights (a small helper started through polkit);
+  the window itself never does. These changes can't be undone with Ctrl+Z, and Delete there
+  asks first and deletes for good, as the administrator has no trash of yours. "/" and the
+  folders right under it can't be deleted or renamed this way.
+- Network folders and phones work out of the box: the package now brings `gvfs` and `gvfs-mtp`
+  itself (`gvfs-smb`, for Windows and NAS shares, stays optional).
+
 ## 0.6.0
 
 - **Network folders.** Type an address in the location bar (Ctrl+L), or pick "Connect to…" in
