@@ -74,6 +74,9 @@ public:
     /// Deletes things in the trash for good; this is the one job that can't be undone.
     Q_INVOKABLE QString erase(const QStringList &inTrash);
     Q_INVOKABLE QString emptyTrash();
+    /// Deletes `paths` for good where there is no trash to move them to: only on a network
+    /// folder (mounts::isSlow); anywhere else it refuses. Can't be undone either.
+    Q_INVOKABLE QString removeForGood(const QStringList &paths);
 
     /// Takes back the last thing done here. "" on success, else what couldn't be taken back.
     Q_INVOKABLE QString undo();

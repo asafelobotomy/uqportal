@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0
+
+- **Network folders.** Type an address in the location bar (Ctrl+L), or pick "Connect to…" in
+  the side list: sftp://name@computer/folder for anything you reach with SSH, smb://computer/share
+  for Windows and NAS shares (\\\\computer\\share works too). uQportal asks for the password
+  itself, can keep it in the keyring, and asks before trusting a computer it hasn't seen. What
+  is connected sits under Network in the side list, in the picker too, with a button to
+  disconnect; titles and the path show the computer's name. Copies, moves, renames and undo
+  work there as everywhere; Delete asks first, as a network folder has no trash. A phone plugged
+  in by USB shows up under Network as well. This uses gvfs, the service Nautilus and Thunar use:
+  install `gvfs`, plus `gvfs-smb` for shares and `gvfs-mtp` for phones.
+- A folder that isn't watched for changes (network folders) is read again after you change
+  something in it.
+
 ## 0.5.2
 
 - **Archives.** "Extract here" in the right-click menu unpacks a zip, 7z, rar, tar (and its

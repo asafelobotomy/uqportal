@@ -4,6 +4,7 @@
 #include "config.h"
 #include "fileops.h"
 #include "drives.h"
+#include "network.h"
 #include "jobs.h"
 #include "foldermodel.h"
 #include "iconprovider.h"
@@ -63,6 +64,13 @@ QObject *AppState::drives()
     if (!m_drives)
         m_drives = new Drives(this);
     return m_drives;
+}
+
+QObject *AppState::network()
+{
+    if (!m_network)
+        m_network = new Network(this);
+    return m_network;
 }
 
 QObject *AppState::props()

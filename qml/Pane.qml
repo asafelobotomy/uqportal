@@ -46,6 +46,17 @@ Item {
         onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
         onModelReset: pane.restoreSelection()
     }
+    // A network folder isn't watched (it would be asked over and over), so after something was
+    // done or undone here it is read again.
+    Connections {
+        target: App.jobs
+        function onUndoChanged() { pane.rereadIfUnwatched(); }
+        function onFinished(error, folder, note) { pane.rereadIfUnwatched(); }
+    }
+    function rereadIfUnwatched() {
+        if (!listed && fs.isSlow(folder))
+            model.reload();
+    }
 
     function go(path) {
         const p = fs.resolve(path, folder);

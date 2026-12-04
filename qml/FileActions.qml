@@ -93,11 +93,17 @@ Item {
     function trash() {
         if (paths.length === 0)
             return;
+        const gone = paths;
+        // A network folder has no trash of its own, so there Delete asks and deletes.
+        if (!inTrash && App.fs.isSlow(pane.folder)) {
+            confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)) + " A network folder has no trash.", "Delete",
+                        () => report(jobs.removeForGood(gone)));
+            return;
+        }
         if (!inTrash) {
             report(jobs.trash(paths));
             return;
         }
-        const gone = paths;
         confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)), "Delete", () => report(jobs.erase(gone)));
     }
     /// Properties of what is selected, or of this folder when nothing is.

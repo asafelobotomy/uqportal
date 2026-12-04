@@ -3,6 +3,7 @@
 #include "archive.h"
 #include "fileops.h"
 #include "journal.h"
+#include "mounts.h"
 #include "places.h"
 #include "trash.h"
 
@@ -315,6 +316,22 @@ QString Jobs::emptyTrash()
 {
     const int left = trash::emptyAll();
     return left == 0 ? QString() : QStringLiteral("Couldn't delete %1 from the trash.").arg(countOf(left, QStringLiteral("one item")));
+}
+
+QString Jobs::removeForGood(const QStringList &paths)
+{
+    QStringList failed;
+    for (const QString &p : paths) {
+        const QFileInfo fi(p);
+        if (!mounts::isSlow(p))
+            return QStringLiteral("“%1” isn't on a network folder: it goes to the trash instead.").arg(fi.fileName());
+        const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(p).removeRecursively() : QFile::remove(p);
+        if (!ok)
+            failed << fi.fileName();
+    }
+    emit undoChanged(); // nothing new to undo, but the folder changed: views of it read it again
+    return failed.isEmpty() ? QString()
+                            : QStringLiteral("Couldn't delete %1.").arg(countOf(failed.size(), failed.first()));
 }
 
 QString Jobs::undo()
