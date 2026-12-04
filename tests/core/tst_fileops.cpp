@@ -20,6 +20,28 @@ void touch(const QString &path, const QByteArray &data = "x")
 class TstFileOps : public QObject {
     Q_OBJECT
 private slots:
+    void templates()
+    {
+        QTemporaryDir d;
+        QVERIFY(QDir(d.path()).mkpath("Templates/Sub"));
+        touch(d.filePath("Templates/letter.odt"), "Dear");
+        touch(d.filePath("Templates/Budget.ods"));
+        const QVariantList list = FileOps::templatesIn(d.filePath("Templates"));
+        QCOMPARE(list.size(), 2); // folders are left out
+        QCOMPARE(list[0].toMap()["name"].toString(), QString("Budget.ods"));
+        QCOMPARE(list[1].toMap()["path"].toString(), d.filePath("Templates/letter.odt"));
+        QVERIFY(FileOps::templatesIn(d.filePath("none")).isEmpty());
+        QVERIFY(FileOps::templatesIn(QDir::homePath()).isEmpty());
+
+        FileOps ops;
+        QCOMPARE(ops.newFile(d.path(), "to Ann.odt", d.filePath("Templates/letter.odt")), QString());
+        QFile made(d.filePath("to Ann.odt"));
+        QVERIFY(made.open(QIODevice::ReadOnly));
+        QCOMPARE(made.readAll(), QByteArray("Dear"));
+        QVERIFY(ops.newFile(d.path(), "to Ann.odt", d.filePath("Templates/letter.odt")).contains("already"));
+        QVERIFY(ops.newFile(d.path(), "x.odt", d.filePath("Templates/gone.odt")).contains("gone"));
+        QVERIFY(!QFile::exists(d.filePath("x.odt")));
+    }
     void renameAndNewFile()
     {
         QTemporaryDir d;

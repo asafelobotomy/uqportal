@@ -56,6 +56,19 @@ Rectangle {
         }
     }
 
+    // What a drag out of the list comes from. A native drag, run to its end (startDrag returns
+    // after the drop), so nothing that changes meanwhile can cancel it.
+    Item {
+        id: dragSource
+        Drag.supportedActions: pane.manager ? Qt.CopyAction | Qt.MoveAction : Qt.CopyAction
+        function run(uris) {
+            Drag.mimeData = { "text/uri-list": uris };
+            Drag.active = true;
+            Drag.startDrag(Drag.supportedActions);
+            Drag.active = false;
+        }
+    }
+
     // A column's heading; a click sorts by it.
     component Head: Txt {
         property string key
@@ -273,15 +286,11 @@ Rectangle {
                         view.currentIndex = row.index;
                         pane.dialog.clickRow(row.index, 0);
                     }
-                    // A native drag, started here and run to its end (startDrag returns after
-                    // the drop), so nothing that changes meanwhile can cancel it.
-                    row.Drag.mimeData = { "text/uri-list": pane.dragUris(row.index) };
-                    row.Drag.active = true;
-                    row.Drag.startDrag(row.Drag.supportedActions);
-                    row.Drag.active = false;
+                    // Run from the list, not from this row: the folder may be read again
+                    // while the files are in the air, and that takes the row away.
+                    Qt.callLater(dragSource.run, pane.dragUris(row.index));
                 }
             }
-            Drag.supportedActions: pane.manager ? Qt.CopyAction | Qt.MoveAction : Qt.CopyAction
         }
     }
 

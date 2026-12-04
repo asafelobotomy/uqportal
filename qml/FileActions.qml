@@ -41,6 +41,7 @@ Item {
         openWith.entries = openWith.mime === "" ? [] : App.opener.appsFor(openWith.mime);
         always.entries = openWith.entries.length > 1 ? openWith.entries : [];
         actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
+        templates.entries = host.manager && canChange ? ops.templates() : [];
     }
     function started(ok, what) {
         if (!ok)
@@ -111,9 +112,10 @@ Item {
             return err;
         });
     }
-    function newFile() {
-        names.ask("New file", "Make file", "", name => {
-            const err = jobs.newFile(pane.folder, name);
+    /// An empty file, or a copy of the template `from` ({name, path}).
+    function newFile(from) {
+        names.ask(from ? "New “" + from.name + "”" : "New file", "Make file", from ? from.name : "", name => {
+            const err = jobs.newFile(pane.folder, name, from ? from.path : "");
             if (err === "")
                 selectName(name);
             return err;
@@ -197,7 +199,13 @@ Item {
         UqMenuItem { text: "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }
         MenuSeparator {}
         UqMenuItem { text: "New folder…"; keys: "Ctrl+Shift+N"; enabled: acts.canChange; onTriggered: acts.newFolder(false) }
-        UqMenuItem { text: "New file…"; enabled: acts.canChange; onTriggered: acts.newFile() }
+        UqMenuItem { text: "New file…"; enabled: acts.canChange; onTriggered: acts.newFile(null) }
+        // The files in the Templates folder: a new file starts as a copy of one.
+        AppsMenu {
+            id: templates
+            title: "New from template"
+            onPicked: e => acts.newFile(e)
+        }
         UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
         UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; onTriggered: acts.bookmark() }
         UqMenuItem {

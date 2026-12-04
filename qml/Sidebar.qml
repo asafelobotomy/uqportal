@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import UqPortal
+import "logic.js" as Logic
 
 // Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Dolphin, Nautilus
 // and Thunar share too) and the drives. The place that holds the current folder is marked.
@@ -13,6 +14,9 @@ Rectangle {
     /// The file manager lists the trash; a picker has no use for it.
     property bool showTrash: false
     signal picked(string path)
+    /// The file manager takes files let go over a place: they go into it.
+    property bool takesDrops: false
+    signal dropped(var paths, string onto, bool copy)
     /// Something to tell the person: an error, or a note such as “can be pulled out now”.
     signal said(string text, bool error)
 
@@ -93,8 +97,8 @@ Rectangle {
             Accessible.description: modelData.detail || ""
             background: Rectangle {
                 radius: Theme.radiusControl
-                color: side.isCurrent(row.modelData.path) ? Theme.selection : row.hovered ? Theme.hover : "transparent"
-                border.color: row.visualFocus ? Theme.accent : "transparent"
+                color: side.isCurrent(row.modelData.path) ? Theme.selection : row.hovered || dropHere.containsDrag ? Theme.hover : "transparent"
+                border.color: row.visualFocus || dropHere.containsDrag ? Theme.accent : "transparent"
             }
             contentItem: Row {
                 spacing: 10
@@ -116,6 +120,21 @@ Rectangle {
                 }
             }
             onClicked: side.open(modelData)
+            DropArea {
+                id: dropHere
+                anchors.fill: parent
+                keys: ["text/uri-list"]
+                // Not Recent (a list of files), nor a drive that isn't mounted yet.
+                enabled: side.takesDrops && !!row.modelData.path && row.modelData.path !== "recent:"
+                onDropped: drop => {
+                    const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
+                    // Nothing goes into itself.
+                    if (paths.length === 0 || paths.indexOf(row.modelData.path) >= 0)
+                        return;
+                    side.dropped(paths, row.modelData.path, drop.proposedAction === Qt.CopyAction);
+                    drop.acceptProposedAction();
+                }
+            }
             Btn {
                 id: ejectBtn
                 visible: !!row.modelData.id && row.modelData.canEject && (row.modelData.mounted || row.modelData.removable)
