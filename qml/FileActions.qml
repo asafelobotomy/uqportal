@@ -121,6 +121,10 @@ Item {
                         () => report(jobs.removeForGood(gone)));
             return;
         }
+        if (!inTrash && host.manager && App.config.confirm_trash === "true") {
+            confirm.ask("Move to the trash?", Logic.trashText(rows.map(i => i.name)), "Move to trash", () => report(jobs.trash(gone)));
+            return;
+        }
         if (!inTrash) {
             report(jobs.trash(paths));
             return;

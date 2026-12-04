@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.2
+
+- Two options for the file manager: **open files and folders with one click** (Ctrl+click and
+  Shift+click still only pick), and **ask before moving things to the trash**. Both are off
+  until you turn them on, in uQ Settings or with `uqportal config set single_click true` and
+  `uqportal config set confirm_trash true`.
+- The page in uQ Settings is now called "Files" (it was "File picker"): it has a File manager
+  card for the two options above, and a switch for searching subfolders too.
+- A setting changed in uQ Settings reaches a file manager window that is already open.
+
 ## 0.7.1
 
 - One look for a choice, the same as in the rest of uQ (0.3.68): what is picked or current (the

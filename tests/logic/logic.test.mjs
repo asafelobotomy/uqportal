@@ -148,6 +148,11 @@ test("network folders in crumbs and titles", () => {
     assert.equal(L.tabTitle("/etc", "/home/me", {}), "etc");
 });
 
+test("trashText", () => {
+    assert.equal(L.trashText(["a.txt"]), "“a.txt” will go to the trash. You can restore it from there.");
+    assert.equal(L.trashText(["a", "b"]), "2 items will go to the trash. You can restore them from there.");
+});
+
 test("archiveBase", () => {
     assert.equal(L.archiveBase([]), "");
     assert.equal(L.archiveBase([{name: "notes.txt", isDir: false}]), "notes");

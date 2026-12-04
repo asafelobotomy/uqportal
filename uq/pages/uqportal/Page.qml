@@ -75,7 +75,7 @@ SettingsPage {
     ]
 
     SettingsTab {
-        title: "File picker"
+        title: "Files"
         iconName: "io.github.asafelobotomy.uqportal"
 
         SettingsCard {
@@ -138,6 +138,14 @@ SettingsPage {
                 onChosen: v => page.run("config-set", ["thumbnails", v ? "true" : "false"])
                 HelpTip { tip: "Pictures, and videos and documents that have a thumbnailer, from the cache Dolphin and Nautilus share." }
             }
+            SwitchRow {
+                settingId: "search_below"
+                label: "Search subfolders too"
+                highlight: page.highlight
+                value: page.value("search_below") !== "false"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["search_below", v ? "true" : "false"])
+            }
             SettingRow {
                 settingId: "view"
                 label: "Show files as"
@@ -170,6 +178,30 @@ SettingsPage {
                     enabled: page.config !== null && !page.working
                     onActivated: i => page.run("config-set", ["start_in", Logic.STARTS[i][0]])
                 }
+            }
+        }
+
+        SettingsCard {
+            title: "File manager"
+            iconName: "system-file-manager"
+            help: "These two only change uQportal's own window, not the picker other apps open."
+
+            SwitchRow {
+                settingId: "single_click"
+                label: "Open files and folders with one click"
+                highlight: page.highlight
+                value: page.value("single_click") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["single_click", v ? "true" : "false"])
+                HelpTip { tip: "Ctrl+click and Shift+click still pick things without opening them." }
+            }
+            SwitchRow {
+                settingId: "confirm_trash"
+                label: "Ask before moving things to the trash"
+                highlight: page.highlight
+                value: page.value("confirm_trash") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["confirm_trash", v ? "true" : "false"])
             }
         }
     }

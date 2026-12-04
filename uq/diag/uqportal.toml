@@ -15,7 +15,7 @@ id = "UQPORTAL-002"
 severity = "warn"
 title = "A file picker setting wasn't saved"
 means = "The file picker couldn't write ~/.config/uqportal/config, so a change such as Show hidden files lasts only for this dialog."
-fix = "Check that ~/.config/uqportal can be written (it should belong to you), or change the setting on uQ Settings' File picker page."
+fix = "Check that ~/.config/uqportal can be written (it should belong to you), or change the setting on uQ Settings' Files page."
 
 [[code]]
 id = "UQPORTAL-003"
