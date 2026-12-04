@@ -66,7 +66,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   background). The right-click menu has Open with (and Always open with, which sets the default
   app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus),
   and New from template for the files in your Templates folder. Files dropped onto a place in the
-  side list go into it. F3 shows two folders side by side (F6 switches sides).
+  side list go into it. F3 shows two folders side by side (F6 switches sides). F2 with several
+  things picked renames them together (swap text, or number them).
 
 ## Use it
 

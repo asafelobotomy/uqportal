@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1
+
+- **Rename several things at once.** With more than one file or folder picked, F2 (or Rename in
+  the right-click menu) opens a window with two ways: swap a piece of text in every name, or
+  number them after one name ("Trip ##" gives Trip 01.jpg, Trip 02.jpg; each keeps its ending).
+  The list shows every old name and what it becomes as you type. Nothing is renamed while two
+  would get one name or a name is already taken, and one Ctrl+Z takes the whole rename back.
+- Fixed: a click with Ctrl or Shift held didn't add to what was picked; it picked only the row
+  clicked. This was in the picker too.
+
 ## 0.5.0
 
 - **Two folders side by side.** F3 (or the view menu) opens a second folder beside the tab's.

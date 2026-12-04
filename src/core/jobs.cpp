@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QSet>
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace uqportal {
@@ -178,6 +179,39 @@ QString Jobs::rename(const QString &path, const QString &name)
     if (err.isEmpty() && fi.fileName() != name)
         remember(QStringLiteral("Rename of “%1”").arg(fi.fileName()),
                  {{Step::Moved, path, fi.absolutePath() + QLatin1Char('/') + name, -1, {}}});
+    return err;
+}
+
+QString Jobs::renameMany(const QStringList &paths, const QStringList &names)
+{
+    if (paths.size() != names.size())
+        return QStringLiteral("Couldn't rename: the list changed meanwhile.");
+    // Every new name must be good and free before anything moves.
+    QSet<QString> targets;
+    for (int i = 0; i < paths.size(); ++i) {
+        const QFileInfo fi(paths.at(i));
+        const QString bad = nameProblem(names.at(i));
+        if (!bad.isEmpty())
+            return bad;
+        const QString dest = fi.absolutePath() + QLatin1Char('/') + names.at(i);
+        if (targets.contains(dest))
+            return QStringLiteral("Two of them would be called “%1”.").arg(names.at(i));
+        targets.insert(dest);
+        if (dest != fi.absoluteFilePath() && QFileInfo::exists(dest))
+            return QStringLiteral("“%1” is already here.").arg(names.at(i));
+    }
+    QList<Step> steps;
+    QString err;
+    for (int i = 0; i < paths.size() && err.isEmpty(); ++i) {
+        const QFileInfo fi(paths.at(i));
+        if (fi.fileName() == names.at(i))
+            continue;
+        err = FileOps().rename(paths.at(i), names.at(i));
+        if (err.isEmpty())
+            steps << Step{Step::Moved, paths.at(i), fi.absolutePath() + QLatin1Char('/') + names.at(i), -1, {}};
+    }
+    if (!steps.isEmpty())
+        remember(QStringLiteral("Rename of ") + countOf(steps.size(), QFileInfo(steps.first().from).fileName()), steps);
     return err;
 }
 

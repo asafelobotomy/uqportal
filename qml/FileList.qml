@@ -145,7 +145,8 @@ Rectangle {
         // Left and Right mean nothing in the list (its cells are one per row).
         Keys.onLeftPressed: event => event.accepted = !pane.grid
         Keys.onRightPressed: event => event.accepted = !pane.grid
-        onCurrentIndexChanged: if (currentIndex >= 0 && activeFocus && !pane.dialog.selected[currentIndex]) pane.dialog.clickRow(currentIndex, 0)
+        property bool byClick: false
+        onCurrentIndexChanged: if (currentIndex >= 0 && activeFocus && !byClick && !pane.dialog.selected[currentIndex]) pane.dialog.clickRow(currentIndex, 0)
         Keys.onReturnPressed: pane.dialog.activateRow(currentIndex)
         Keys.onEnterPressed: pane.dialog.activateRow(currentIndex)
         Keys.onPressed: event => {
@@ -262,11 +263,19 @@ Rectangle {
                 }
             }
             TapHandler {
+                id: rowTap
                 acceptedModifiers: Qt.KeyboardModifierMask
-                onTapped: (point, button) => {
+                // Ctrl and Shift as they were when the button went down: the point the tap
+                // hands over doesn't carry them.
+                property int mods: 0
+                onPressedChanged: if (pressed) mods = point.modifiers
+                onTapped: {
                     view.forceActiveFocus();
+                    // The click says what is picked; moving the current row must not pick again.
+                    view.byClick = true;
                     view.currentIndex = row.index;
-                    pane.dialog.clickRow(row.index, point.modifiers);
+                    view.byClick = false;
+                    pane.dialog.clickRow(row.index, mods);
                 }
                 onDoubleTapped: pane.dialog.activateRow(row.index)
             }

@@ -142,3 +142,20 @@ test("sharedMime", () => {
     assert.equal(L.sharedMime([{mime: "text/plain"}, {mime: "image/png"}]), "");
     assert.equal(L.sharedMime([{mime: ""}]), "");
 });
+
+test("renamePlan", () => {
+    const names = ["IMG_1.jpg", "IMG_2.jpg", "notes"];
+    let p = L.renamePlan(names, {mode: "replace", find: "IMG_", replace: "Rome "}, names);
+    assert.deepEqual(p.map(x => x.to), ["Rome 1.jpg", "Rome 2.jpg", "notes"]);
+    assert.equal(L.renameProblem(p), "");
+    p = L.renamePlan(names, {mode: "number", pattern: "Trip ##", start: 9}, names);
+    assert.deepEqual(p.map(x => x.to), ["Trip 09.jpg", "Trip 10.jpg", "Trip 11"]);
+    p = L.renamePlan(names, {mode: "number", pattern: "Trip", start: 1}, names);
+    assert.deepEqual(p.map(x => x.to), ["Trip 1.jpg", "Trip 2.jpg", "Trip 3"]);
+    // Nothing typed yet, a clash with a file that is there, two with one name, an empty name.
+    assert.match(L.renameProblem(L.renamePlan(names, {mode: "replace", find: "", replace: "x"}, names)), /Nothing/);
+    assert.match(L.renameProblem(L.renamePlan(["a.txt"], {mode: "replace", find: "a", replace: "b"}, ["a.txt", "b.txt"])), /already here/);
+    assert.match(L.renameProblem(L.renamePlan(["a-1", "a_1"], {mode: "replace", find: "-", replace: "_"}, [])), /Two of them/);
+    assert.match(L.renameProblem(L.renamePlan(["a", "b"], {mode: "replace", find: "a", replace: ""}, ["a", "b"])), /without a name/);
+    assert.match(L.renameProblem(L.renamePlan([".hidden"], {mode: "number", pattern: "x #", start: 1}, [])), /^$/);
+});
