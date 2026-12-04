@@ -31,6 +31,8 @@ release.yml, whose `aur` artifact holds the AUR files. The AUR push is manual.
 
 Open with and Actions are `AppsMenu` submenus inside `FileActions`' menu, filled in `fillOpens()` just before it pops up; `UqMenu`'s delegate hides a submenu's entry while the submenu is empty (don't add and remove submenus at run time: Qt leaves their entries disabled).
 
+Split view: `Manager.split` shows `splitPane` beside the tabs' stack; `win.pane` is the side worked on (`onRight`), `win.other` the opposite one. A pane says `focused()` when its list takes the keyboard, and `win.side()` switches.
+
 A drag out of the list runs from `dragSource` in `FileList` through `Qt.callLater`, never from the row's own handler: `startDrag` is a nested event loop, and a folder reload during it destroys the row (Qt then aborts). `tests/gui/files.sh` step 11 crashed on this before the fix.
 
 `recent:` and `trash:` are lists, not folders (`Pane.listed`): the loader fills them, nothing is pasted or made in them. Deleting from the trash is the only thing that can't be undone, so it goes through `ConfirmPopup` (Cancel holds the keyboard) and `trash::erase` refuses any path that isn't directly under a trash's `files/`.

@@ -21,8 +21,14 @@ Window {
     readonly property var actions: acts
 
     property int current: 0
-    /// The tab on show; null only before the first tab is made.
+    /// Two folders side by side (F3): the tab on the left, a second folder on the right.
+    property bool split: false
+    /// Which of the two the window works on (the bar, the keys, the menu, paste).
+    property bool onRight: false
+    /// The folder view the window works on; null only before the first tab is made.
     property var pane: null
+    /// The other side while split, else null: where "Copy to other side" goes.
+    readonly property var other: !split ? null : onRight ? (current < panes.count ? panes.itemAt(current) : null) : splitPane
     property var titles: []
     property string problem: ""
     // For the tabs: inside them `top` is an Item's own anchor, not the bar.
@@ -140,14 +146,32 @@ Window {
         sync();
     }
     function step(by) { current = (current + by + tabs.count) % tabs.count; }
+    function toggleSplit() {
+        if (!split) {
+            splitPane.backStack = [];
+            splitPane.forwardStack = [];
+            splitPane.folder = pane.listed ? fs.home : folder;
+        }
+        split = !split;
+        side(split);
+    }
+    /// Works on the right side (or the left).
+    function side(right) {
+        onRight = right && split;
+        top.clearAll();
+        sync();
+        if (pane)
+            pane.forceActiveFocus();
+    }
     function sync() {
-        pane = current < panes.count ? panes.itemAt(current) : null;
+        pane = split && onRight ? splitPane : current < panes.count ? panes.itemAt(current) : null;
         const t = [];
         for (let i = 0; i < panes.count; i++)
             t.push(Logic.tabTitle(panes.itemAt(i).folder, fs.home));
         titles = t;
     }
     onCurrentChanged: {
+        onRight = false;
         top.clearAll();
         sync();
         if (pane)
@@ -178,6 +202,8 @@ Window {
     Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: win.step(1) }
     Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+PgUp"]; onActivated: win.step(-1) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
+    Shortcut { sequence: "F3"; onActivated: win.toggleSplit() }
+    Shortcut { sequence: "F6"; enabled: win.split; onActivated: win.side(!win.onRight) }
 
     ColumnLayout {
         anchors.fill: parent
@@ -214,33 +240,62 @@ Window {
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }
             Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }
-            StackLayout {
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                currentIndex: win.current
-                Repeater {
-                    id: panes
-                    model: tabs
-                    onItemAdded: (index, item) => {
-                        win.sync();
-                        if (index === win.current)
-                            item.forceActiveFocus();
-                    }
-                    Pane {
-                        required property int index
-                        required property string start
-                        required property string select
-                        host: win
-                        folder: start
-                        keep: select !== "" ? [select] : []
-                        search: index === win.current ? win.searchText : ""
-                        onFolderChanged: win.sync()
-                        onSaid: problem => win.problem = problem
-                        onNavigated: if (index === win.current) win.clearBar()
+                Layout.preferredWidth: 100
+                spacing: 0
+                SideName { onRightSide: false }
+                StackLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: win.current
+                    Repeater {
+                        id: panes
+                        model: tabs
+                        onItemAdded: (index, item) => {
+                            win.sync();
+                            if (index === win.current)
+                                item.forceActiveFocus();
+                        }
+                        Pane {
+                            required property int index
+                            required property string start
+                            required property string select
+                            host: win
+                            folder: start
+                            keep: select !== "" ? [select] : []
+                            search: index === win.current && !win.onRight ? win.searchText : ""
+                            onFolderChanged: win.sync()
+                            onSaid: problem => win.problem = problem
+                            onNavigated: if (index === win.current && !win.onRight) win.clearBar()
+                            onFocused: if (index === win.current && win.onRight) win.side(false)
+                        }
                     }
                 }
             }
+            Rectangle { Layout.fillHeight: true; width: 1; visible: win.split; color: Qt.alpha(Theme.border, 0.5) }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: 100
+                visible: win.split
+                spacing: 0
+                SideName { onRightSide: true }
+                Pane {
+                    id: splitPane
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    host: win
+                    search: win.onRight ? win.searchText : ""
+                    onSaid: problem => win.problem = problem
+                    onNavigated: if (win.onRight) win.clearBar()
+                    onFocused: if (win.split && !win.onRight) win.side(true)
+                }
+            }
+            // Two lists need the room the preview takes.
             Preview {
+                visible: !win.split
                 Layout.preferredWidth: 240
                 Layout.fillHeight: true
                 dialog: win.pane
@@ -255,6 +310,30 @@ Window {
             problem: win.problem
             onDismissed: win.problem = ""
         }
+    }
+    // Over each side while split: which folder it shows, marked on the side the window works on.
+    // A click works on that side.
+    component SideName: Rectangle {
+        id: name
+        required property bool onRightSide
+        readonly property bool mine: win.onRight === onRightSide
+        readonly property var shown: onRightSide ? splitPane : win.current < panes.count ? panes.itemAt(win.current) : null
+        Layout.fillWidth: true
+        implicitHeight: 28
+        visible: win.split
+        color: mine ? Theme.selection : Theme.surface
+        Txt {
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 10
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideMiddle
+            small: true
+            muted: !name.mine
+            font.weight: name.mine ? Font.DemiBold : Font.Normal
+            text: name.shown ? (name.shown.listed ? Logic.tabTitle(name.shown.folder, win.fs.home) : Logic.tilde(name.shown.folder, win.fs.home)) : ""
+        }
+        TapHandler { onTapped: win.side(name.onRightSide) }
     }
     FileActions {
         id: acts

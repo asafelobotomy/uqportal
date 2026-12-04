@@ -7,6 +7,8 @@ import UqPortal
 UqMenu {
     id: menu
     readonly property var cfg: App.config
+    /// The file manager window, which can show two folders side by side; null in a picker.
+    property var manager: null
 
     UqMenuItem {
         text: "List"
@@ -27,6 +29,15 @@ UqMenu {
         checkable: true
         checked: menu.cfg.thumbnails !== "false"
         onTriggered: App.setConfig("thumbnails", checked ? "true" : "false")
+    }
+    UqMenuItem {
+        text: "Two folders side by side"
+        keys: "F3"
+        visible: !!menu.manager
+        height: visible ? implicitHeight : 0
+        checkable: true
+        checked: !!menu.manager && menu.manager.split
+        onTriggered: menu.manager.toggleSplit()
     }
     MenuSeparator {}
     UqMenuItem {

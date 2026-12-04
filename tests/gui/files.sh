@@ -14,7 +14,8 @@
 #   8. Properties (Alt+Enter, and FileManager1.ShowItemProperties);
 #   9. the right-click menu's Open with, Always open with and an app's own entry (Actions);
 #  10. New from template copies a file from the Templates folder under a typed name;
-#  11. a file dragged onto a place in the side list moves there.
+#  11. a file dragged onto a place in the side list moves there;
+#  12. F3 shows two folders side by side: drag across, F6 to switch sides.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -326,6 +327,38 @@ xdotool key ctrl+z
 sleep 1
 [ -f "$D/notes.txt" ] && [ ! -e "$HOME/Pictures/notes.txt" ] || fail "Ctrl+Z didn't bring notes.txt back from Pictures"
 echo "ok: a file dragged onto a place in the side list moved there, and Ctrl+Z brought it back"
+
+# 12. Two folders side by side: F3 opens the second, a click or F6 says which one the window
+# works on, and a file dragged across moves to the other folder.
+xdotool key F3
+sleep 0.6
+xdotool key ctrl+l ctrl+a
+xdotool type --delay 40 '~/Pictures'
+xdotool key Return
+sleep 0.8
+[ "$(titled)" = "Documents — uQportal" ] || fail "the window's name followed the right side (it is “$(titled)”)"
+xdotool mousemove 300 $((r0 + 96)) click 1 # notes.txt on the left (below the side's name): the left side is worked on
+sleep 0.4
+shot 47-split
+drag 300 $((r0 + 96)) 900 420 48-drag-across
+[ -f "$HOME/Pictures/notes.txt" ] && [ ! -e "$D/notes.txt" ] || fail "dragging notes.txt to the right side didn't move it to Pictures: $(ls "$D" "$HOME/Pictures")"
+xdotool windowfocus "$id"
+xdotool key ctrl+z
+sleep 1
+[ -f "$D/notes.txt" ] || fail "Ctrl+Z didn't bring notes.txt back from the right side"
+# F6 goes to the right side: a new folder is made there, not on the left.
+xdotool key F6
+sleep 0.4
+xdotool key ctrl+shift+n
+sleep 0.5
+xdotool type --delay 40 'Scans'
+xdotool key Return
+for _ in $(seq 25); do [ -d "$HOME/Pictures/Scans" ] && break; sleep 0.2; done
+[ -d "$HOME/Pictures/Scans" ] && [ ! -e "$D/Scans" ] || fail "after F6 the new folder wasn't made on the right side: $(ls "$D" "$HOME/Pictures")"
+xdotool key F3
+sleep 0.5
+shot 49-split-closed
+echo "ok: F3 showed two folders side by side, a drag across moved a file, F6 switched sides, F3 closed it"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

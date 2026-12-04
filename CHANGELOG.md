@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- **Two folders side by side.** F3 (or the view menu) opens a second folder beside the tab's.
+  Each side says which folder it shows; the marked one is the one the bar, the keys and the menu
+  work on. A click in a side or F6 switches. Drag files across, or use "Copy to other side" and
+  "Move to other side" in the right-click menu. Each side keeps its own way back. The preview
+  makes room while two folders are on show.
+- Files dropped on the empty part of a list go into that list's folder.
+
 ## 0.4.4
 
 - **The trash shows other drives' trashes too.** Things deleted on a USB stick or a second disk
