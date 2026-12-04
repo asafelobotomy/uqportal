@@ -10,6 +10,7 @@
 #include "thumbprovider.h"
 #include "places.h"
 #include "props.h"
+#include "opener.h"
 
 #include <QIcon>
 #include <QQmlComponent>
@@ -69,6 +70,13 @@ QObject *AppState::props()
     if (!m_props)
         m_props = new Props(this);
     return m_props;
+}
+
+QObject *AppState::opener()
+{
+    if (!m_opener)
+        m_opener = new Opener(this);
+    return m_opener;
 }
 
 QObject *AppState::jobs()

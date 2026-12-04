@@ -11,7 +11,8 @@
 #   6. the commands without a window still answer (`uqportal status`), and a typo is refused;
 #   7. Delete moves a file to the trash; in the Trash place Restore puts it back, and Delete asks
 #      first (Enter cancels) before deleting for good;
-#   8. Properties (Alt+Enter, and FileManager1.ShowItemProperties).
+#   8. Properties (Alt+Enter, and FileManager1.ShowItemProperties);
+#   9. the right-click menu's Open with, Always open with and an app's own entry (Actions).
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -63,6 +64,35 @@ Exec=$work/bin/stub-editor %f
 MimeType=text/plain;
 EOF
 printf '[Default Applications]\ntext/plain=stub-editor.desktop\n' > "$XDG_CONFIG_HOME/mimeapps.list"
+# A second app for text files, and an app's own right-click entry (a KDE service menu).
+cat > "$work/bin/stub-viewer" <<EOF
+#!/bin/sh
+printf '%s\n' "\$@" > "$work/viewed"
+EOF
+chmod +x "$work/bin/stub-viewer"
+cat > "$XDG_DATA_HOME/applications/stub-viewer.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Stub viewer
+Exec=$work/bin/stub-viewer %U
+MimeType=text/plain;
+EOF
+cat > "$work/bin/stub-scan" <<EOF
+#!/bin/sh
+printf '%s\n' "\$@" > "$work/scanned"
+EOF
+chmod +x "$work/bin/stub-scan"
+mkdir -p "$XDG_DATA_HOME/kio/servicemenus"
+cat > "$XDG_DATA_HOME/kio/servicemenus/stub-scan.desktop" <<EOF
+[Desktop Entry]
+Type=Service
+MimeType=text/plain;
+Actions=scan;
+[Desktop Action scan]
+Name=Scan with Stub
+Exec=$work/bin/stub-scan %F
+EOF
+chmod +x "$XDG_DATA_HOME/kio/servicemenus/stub-scan.desktop"
 export PATH="$work/bin:$PATH"
 
 fail() { echo "FAIL: $*" >&2; import -window root "$out/fail.png" 2>/dev/null || true; tail -n 20 "$out/files.log" >&2 || true; exit 1; }
@@ -231,6 +261,37 @@ shot 39-properties-asked
 xdotool key Return
 sleep 0.3
 echo "ok: Properties opened from Alt+Enter and from another app's request"
+
+# 9. Open with, Always open with, and an app's own entry, from the right-click menu by keys.
+menu_on_notes() { xdotool mousemove 420 $((r0 + 68)) click 3; sleep 0.6; }
+waitfile() { for _ in $(seq 25); do [ -f "$1" ] && break; sleep 0.2; done; cat "$1" 2>/dev/null || true; }
+menu_on_notes
+xdotool key Down Down Right # Open, Open with (Open in new tab is for folders)
+sleep 0.5
+shot 40-open-with
+xdotool key Down Return # the second app
+[ "$(waitfile "$work/viewed")" = "file://$D/notes.txt" ] || fail "Open with didn't start the second app with the file: $(cat "$work/viewed" 2>/dev/null)"
+rm -f "$work/viewed" "$work/opened"
+menu_on_notes
+xdotool key Down Down Right Down Down Right # ... Always open with
+sleep 0.5
+shot 41-always-open-with
+xdotool key Down Return
+sleep 0.6
+grep -q '^text/plain=stub-viewer.desktop' "$XDG_CONFIG_HOME/mimeapps.list" || fail "Always open with didn't set the default: $(cat "$XDG_CONFIG_HOME/mimeapps.list")"
+xdotool mousemove 420 $((r0 + 68)) click 1
+sleep 0.3
+xdotool key Return
+[ "$(waitfile "$work/viewed")" = "file://$D/notes.txt" ] || fail "Enter didn't open the file in the new default app"
+[ ! -e "$work/opened" ] || fail "the old default app was started too"
+echo "ok: Open with started another app, and Always open with made it the default"
+menu_on_notes
+xdotool key Down Down Down Right # Actions
+sleep 0.5
+shot 42-actions
+xdotool key Return
+[ "$(waitfile "$work/scanned")" = "$D/notes.txt" ] || fail "the app's right-click entry didn't run on the file: $(cat "$work/scanned" 2>/dev/null)"
+echo "ok: an app's own right-click entry ran on the selected file"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

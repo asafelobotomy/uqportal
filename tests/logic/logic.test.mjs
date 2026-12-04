@@ -135,3 +135,10 @@ test("tilde", () => {
     assert.equal(L.tilde("/home/user2/x", "/home/u"), "/home/user2/x");
     assert.equal(L.tilde("/srv/x", "/home/u"), "/srv/x");
 });
+
+test("sharedMime", () => {
+    assert.equal(L.sharedMime([]), "");
+    assert.equal(L.sharedMime([{mime: "text/plain"}, {mime: "text/plain"}]), "text/plain");
+    assert.equal(L.sharedMime([{mime: "text/plain"}, {mime: "image/png"}]), "");
+    assert.equal(L.sharedMime([{mime: ""}]), "");
+});

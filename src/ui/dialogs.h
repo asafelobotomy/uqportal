@@ -59,6 +59,7 @@ class AppState : public QObject {
     Q_PROPERTY(QObject *jobs READ jobs CONSTANT)
     Q_PROPERTY(QObject *drives READ drives CONSTANT)
     Q_PROPERTY(QObject *props READ props CONSTANT)
+    Q_PROPERTY(QObject *opener READ opener CONSTANT)
     Q_PROPERTY(QObject *clipboard READ clipboard CONSTANT)
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
 
@@ -70,6 +71,7 @@ public:
     QObject *jobs();
     QObject *drives();
     QObject *props();
+    QObject *opener();
     QObject *clipboard();
     QVariantMap config() const { return m_config; }
     void reloadConfig();
@@ -87,6 +89,7 @@ private:
     QObject *m_jobs = nullptr;
     QObject *m_drives = nullptr;
     QObject *m_props = nullptr;
+    QObject *m_opener = nullptr;
     QObject *m_clipboard = nullptr;
     QVariantMap m_config;
 };

@@ -26,7 +26,26 @@ Item {
     function report(err) { host.problem = err; }
     /// Picks `name` once the folder shows it.
     function selectName(name) { pane.keep = [pane.folder + "/" + name]; }
-    function openMenu() { (inTrash ? trashMenu : menu).popup(); }
+    function openMenu() {
+        if (inTrash) {
+            trashMenu.popup();
+            return;
+        }
+        fillOpens();
+        menu.popup();
+    }
+    /// "Open with" and "Actions" for what is selected now (the file manager's menu only).
+    function fillOpens() {
+        const sel = host.manager ? rows : [];
+        openWith.mime = Logic.sharedMime(sel);
+        openWith.entries = openWith.mime === "" ? [] : App.opener.appsFor(openWith.mime);
+        always.entries = openWith.entries.length > 1 ? openWith.entries : [];
+        actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
+    }
+    function started(ok, what) {
+        if (!ok)
+            report("Couldn't start “" + what + "”.");
+    }
 
     function openExternally() {
         if (paths.length === 1 && !clip.openExternally(paths[0]))
@@ -138,6 +157,29 @@ Item {
             text: acts.host.manager ? "Open in new tab" : "Open in default app"
             enabled: menu.one && (!acts.host.manager || acts.rows[0].isDir)
             onTriggered: acts.host.manager ? acts.host.openTab(acts.paths[0], "") : acts.openExternally()
+        }
+        AppsMenu {
+            id: openWith
+            property string mime
+            title: "Open with"
+            label: (e, index) => e.name + (index === 0 ? " (default)" : "")
+            onPicked: e => acts.started(App.opener.openWith(e.id, acts.paths), e.name)
+            // Below the apps: which of them opens this kind of file from now on.
+            AppsMenu {
+                id: always
+                title: "Always open with"
+                ticked: 0
+                onPicked: e => {
+                    if (!App.opener.setDefault(openWith.mime, e.id))
+                        acts.report("Couldn't make “" + e.name + "” the default app.");
+                }
+            }
+        }
+        AppsMenu {
+            id: actions
+            title: "Actions"
+            label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
+            onPicked: e => acts.started(App.opener.runAction(e.file, e.id, acts.paths), e.name)
         }
         MenuSeparator {}
         UqMenuItem {

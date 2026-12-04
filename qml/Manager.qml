@@ -66,7 +66,7 @@ Window {
             problem = "“" + item.name + "” is in the trash. Restore it first to open it.";
         else if (item.isDir)
             pane.go(item.path);
-        else if (!App.clipboard.openExternally(item.path))
+        else if (!App.opener.open([item.path], item.mime) && !App.clipboard.openExternally(item.path))
             problem = "Couldn't open “" + item.name + "”. No app is set to open it.";
     }
     /// Files let go over the list: into the folder row under them, else into this folder. They

@@ -6,6 +6,14 @@ import UqPortal
 Menu {
     id: menu
     padding: 4
+    overlap: 2
+    // A submenu's own entry, which is only there while the submenu has something in it.
+    delegate: UqMenuItem {
+        keys: "›"
+        visible: !!subMenu && subMenu.count > 0
+        enabled: visible
+        height: visible ? implicitHeight : 0
+    }
     background: Rectangle {
         implicitWidth: 260
         radius: Theme.radius
