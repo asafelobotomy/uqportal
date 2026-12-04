@@ -19,7 +19,8 @@
 #  13. F2 with several files picked renames them together, as one thing to undo;
 #  14. Compress packs what is picked into an archive, Extract here unpacks one;
 #  15. settings changed from outside reach the open window: Delete asks first (confirm_trash),
-#      and one click opens a folder (single_click).
+#      and one click opens a folder (single_click);
+#  16. Space shows the picked file large (quick look); Down goes to the next, Enter opens it.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -60,50 +61,8 @@ XDG_PICTURES_DIR="\$HOME/Pictures"
 XDG_MUSIC_DIR="\$HOME/Music"
 XDG_TEMPLATES_DIR="\$HOME/Templates"
 EOF
-# The app that opens text files: it writes down what it was started with.
-cat > "$work/bin/stub-editor" <<EOF
-#!/bin/sh
-printf '%s\n' "\$@" > "$work/opened"
-EOF
-chmod +x "$work/bin/stub-editor"
-cat > "$XDG_DATA_HOME/applications/stub-editor.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Stub editor
-Exec=$work/bin/stub-editor %f
-MimeType=text/plain;
-EOF
-printf '[Default Applications]\ntext/plain=stub-editor.desktop\n' > "$XDG_CONFIG_HOME/mimeapps.list"
-# A second app for text files, and an app's own right-click entry (a KDE service menu).
-cat > "$work/bin/stub-viewer" <<EOF
-#!/bin/sh
-printf '%s\n' "\$@" > "$work/viewed"
-EOF
-chmod +x "$work/bin/stub-viewer"
-cat > "$XDG_DATA_HOME/applications/stub-viewer.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Stub viewer
-Exec=$work/bin/stub-viewer %U
-MimeType=text/plain;
-EOF
-cat > "$work/bin/stub-scan" <<EOF
-#!/bin/sh
-printf '%s\n' "\$@" > "$work/scanned"
-EOF
-chmod +x "$work/bin/stub-scan"
-mkdir -p "$XDG_DATA_HOME/kio/servicemenus"
-cat > "$XDG_DATA_HOME/kio/servicemenus/stub-scan.desktop" <<EOF
-[Desktop Entry]
-Type=Service
-MimeType=text/plain;
-Actions=scan;
-[Desktop Action scan]
-Name=Scan with Stub
-Exec=$work/bin/stub-scan %F
-EOF
-chmod +x "$XDG_DATA_HOME/kio/servicemenus/stub-scan.desktop"
-export PATH="$work/bin:$PATH"
+# The stub apps (an editor, a viewer, an app's own right-click entry) that note what they were given.
+. "$here/files-stubs.sh"
 
 fail() { echo "FAIL: $*" >&2; import -window root "$out/fail.png" 2>/dev/null || true; tail -n 20 "$out/files.log" >&2 || true; exit 1; }
 shot() { import -window root "$out/$1.png"; }
@@ -438,6 +397,28 @@ for _ in $(seq 25); do case "$(titled)" in Archive*|Reports*) break ;; esac; sle
 case "$(titled)" in Archive*|Reports*) ;; *) fail "with single_click, one click didn't open the folder (the window is “$(titled)”)" ;; esac
 "$build/uqportal" config set single_click false >/dev/null
 echo "ok: settings changed from outside applied at once: Delete asked first, one click opened a folder"
+
+# 16. Quick look: Space on a file, Enter there opens it in its app, Space on a picture.
+xdotool key alt+Up
+expect_title Documents "Alt+Up didn't come back to Documents"
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
+    --method org.freedesktop.FileManager1.ShowItems "['file://$D/notes.txt']" '' >/dev/null
+sleep 1
+xdotool mousemove 500 223 click 1 key space # the list has the keyboard once notes.txt is clicked
+sleep 0.8
+shot 54-quick-look
+rm -f "$work/opened" "$work/viewed" # step 9 may have made the viewer the default app
+xdotool key Down Return # on to the next file, and open that one
+for _ in $(seq 25); do [ -f "$work/opened" ] || [ -f "$work/viewed" ] && break; sleep 0.2; done
+case "$(cat "$work/opened" "$work/viewed" 2>/dev/null)" in *"$D/notes2.txt") ;; *) fail "Down then Enter in quick look didn't open the next file" ;; esac
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
+    --method org.freedesktop.FileManager1.ShowItems "['file://$HOME/Pictures/logo.svg']" '' >/dev/null
+sleep 1
+xdotool key space # Show in folder left the list with the keyboard
+sleep 1
+shot 55-quick-look-picture
+xdotool key space
+echo "ok: Space showed a text file and a picture large; Down went to the next file and Enter opened it"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

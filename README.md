@@ -71,6 +71,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   archive beside it; Compress packs what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z.
   Network folders: type sftp://name@computer/folder or smb://computer/share in the location bar,
   or use "Connect to…" in the side list (`gvfs-smb` is needed for shares).
+- **Quick look**: Space shows the picked file large (pictures, text, thumbnails of videos and
+  documents); the arrow keys go on to the next file, Enter opens it, Space or Esc closes.
 - **Administrator's folders**: in /etc or /usr/share, New folder, Rename, Paste and Delete ask
   for the password and make just that change as administrator; the window never runs as root.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- **Quick look.** Space on a file shows it large over the window, without starting an app: a
+  picture whole, a text file's first pages (it scrolls), a video or a document as its thumbnail,
+  anything else as its icon, with its name, type, size and date. The arrow keys go to the next
+  file while it stays open, Enter opens the file for real, Space or Esc closes. It works in the
+  file manager and in the picker other apps open.
+
 ## 0.7.2
 
 - Two options for the file manager: **open files and folders with one click** (Ctrl+click and

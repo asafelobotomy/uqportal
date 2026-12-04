@@ -204,21 +204,21 @@ double Fs::freeBytes(const QString &path) const
     return s.isValid() && s.bytesTotal() > 0 ? double(s.bytesAvailable()) : -1;
 }
 
-QString Fs::textPreview(const QString &path) const
+QString Fs::textPreview(const QString &path, int bytes, int lines) const
 {
     if (mounts::isSlow(path))
         return QString();
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return QString();
-    const QByteArray head = f.read(4096);
+    const QByteArray head = f.read(bytes);
     if (head.contains('\0'))
         return QString();
     QStringDecoder utf8(QStringDecoder::Utf8);
     QString text = utf8.decode(head);
-    if (utf8.hasError() && head.size() < 4096)
+    if (utf8.hasError() && head.size() < bytes)
         return QString();
-    return text.split(QLatin1Char('\n')).mid(0, 40).join(QLatin1Char('\n'));
+    return text.split(QLatin1Char('\n')).mid(0, lines).join(QLatin1Char('\n'));
 }
 
 QString nameProblem(const QString &name)

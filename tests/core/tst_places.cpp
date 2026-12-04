@@ -61,6 +61,20 @@ private slots:
         QCOMPARE(fs.parentOf("/"), QString("/"));
         QCOMPARE(fs.parentOf("/usr"), QString("/"));
     }
+    void textPreviewTakesAsMuchAsAsked()
+    {
+        QTemporaryDir tmp;
+        const QString p = tmp.filePath(QStringLiteral("long.txt"));
+        QFile f(p);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        for (int i = 0; i < 300; ++i)
+            f.write("a line of text\n");
+        f.close();
+        Fs fs;
+        QCOMPARE(fs.textPreview(p).count(QLatin1Char('\n')), 39); // the side pane: 40 lines
+        QCOMPARE(fs.textPreview(p, 65536, 2000).count(QLatin1Char('\n')), 300); // quick look: all of it
+        QCOMPARE(fs.textPreview(p, 65536, 100).count(QLatin1Char('\n')), 99);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstPlaces)
