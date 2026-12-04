@@ -28,6 +28,9 @@ Item {
     /// The folder changed by go(), back() or forward().
     signal navigated()
     signal said(string problem)
+    /// The list took the keyboard (a click in it, or a key): with two folders side by side, this
+    /// one is now the one the window works on.
+    signal focused()
 
     FolderModel {
         id: model
@@ -95,7 +98,8 @@ Item {
     }
     function typeAhead(text) { host.typeAhead(text); }
     /// Files dropped on the list; `onto` is the folder row they were let go over ("" for none).
-    function dropped(paths, onto, copy) { return host.dropped(paths, onto, copy); }
+    /// In the file manager "none" means this folder, which need not be the one the window works on.
+    function dropped(paths, onto, copy) { return host.dropped(paths, onto === "" && host.manager ? folder : onto, copy); }
     function clearSelection() {
         selected = ({});
         anchorRow = -1;
@@ -163,5 +167,6 @@ Item {
         anchors.fill: parent
         dialog: pane
         folderModel: model
+        onListFocusChanged: if (listFocus) pane.focused()
     }
 }

@@ -121,6 +121,11 @@ Item {
             return err;
         });
     }
+    /// With two folders side by side: what is picked goes to the other one.
+    function toOther(move) {
+        if (paths.length > 0 && host.other)
+            jobs.transfer(paths, host.other.folder, move);
+    }
     function copyPath() { clip.copyText((paths.length > 0 ? paths : [pane.folder]).join("\n")); }
     function bookmark() {
         const dirs = rows.filter(i => i.isDir).map(i => i.path);
@@ -154,6 +159,8 @@ Item {
         id: menu
         readonly property bool one: acts.rows.length === 1
         readonly property bool any: acts.rows.length > 0
+        /// Split view, and the other side is a folder (not Recent or the trash).
+        readonly property bool toOther: !!acts.host.manager && !!acts.host.other && !acts.host.other.listed
         UqMenuItem { text: menu.one && acts.rows[0].isDir ? "Open folder" : acts.host.openLabel; enabled: menu.one; onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0]) }
         UqMenuItem {
             text: acts.host.manager ? "Open in new tab" : "Open in default app"
@@ -194,6 +201,8 @@ Item {
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: menu.any; onTriggered: acts.copy(false) }
         UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
+        UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: menu.any; onTriggered: acts.toOther(false) }
+        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: menu.any && acts.canChange; onTriggered: acts.toOther(true) }
         MenuSeparator {}
         UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.one && acts.canChange; onTriggered: acts.rename() }
         UqMenuItem { text: "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }

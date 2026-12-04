@@ -27,6 +27,8 @@ Rectangle {
 
     color: Theme.bg
     function forceActiveFocus() { view.forceActiveFocus(); }
+    /// The list has the keyboard.
+    readonly property bool listFocus: view.activeFocus
     function setCurrent(row) { view.currentIndex = row; }
     /// The file:// URIs a drag from `row` carries: every picked file when it is one of them.
     function dragUris(row) {

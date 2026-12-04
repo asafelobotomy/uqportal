@@ -23,6 +23,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 | ![Grid of thumbnails](docs/screenshots/11-grid.png) | ![Search below the folder](docs/screenshots/16-search-below.png) |
 | ![A name that is already there](docs/screenshots/17-conflict.png) | ![A copy in progress](docs/screenshots/18-progress.png) |
 | ![The trash](docs/screenshots/36-trash-menu.png) | ![Properties](docs/screenshots/38-properties.png) |
+| ![Two folders side by side](docs/screenshots/47-split.png) | ![New from template](docs/screenshots/43-new-from-template.png) |
 | ![Open with, in the right-click menu](docs/screenshots/40-open-with.png) | ![Apps' own entries](docs/screenshots/42-actions.png) |
 | ![Recent](docs/screenshots/15-recent.png) | ![A network drive that went away](docs/screenshots/10-dead-mount.png) |
 
@@ -65,7 +66,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   background). The right-click menu has Open with (and Always open with, which sets the default
   app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus),
   and New from template for the files in your Templates folder. Files dropped onto a place in the
-  side list go into it.
+  side list go into it. F3 shows two folders side by side (F6 switches sides).
 
 ## Use it
 
