@@ -63,7 +63,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   with the selection's size and the drive's free space. Trash is a place with Restore, Delete
   for good and Empty trash, and Alt+Enter shows Properties (a folder's size is counted in the
   background). The right-click menu has Open with (and Always open with, which sets the default
-  app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus).
+  app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus),
+  and New from template for the files in your Templates folder. Files dropped onto a place in the
+  side list go into it.
 
 ## Use it
 

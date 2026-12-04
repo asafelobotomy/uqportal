@@ -51,7 +51,8 @@ public:
 
     /// These four return "" on success, else why not, and can be undone.
     Q_INVOKABLE QString rename(const QString &path, const QString &name);
-    Q_INVOKABLE QString newFile(const QString &folder, const QString &name);
+    /// `from`: a template file to start as a copy of.
+    Q_INVOKABLE QString newFile(const QString &folder, const QString &name, const QString &from = QString());
     Q_INVOKABLE QString newFolder(const QString &folder, const QString &name);
     Q_INVOKABLE QString trash(const QStringList &paths);
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.3
+
+- **New from template.** Files in your Templates folder (`~/Templates`, or wherever
+  `XDG_TEMPLATES_DIR` points) are in the file manager's right-click menu under "New from
+  template": pick one, give it a name, and the new file starts as a copy of it. Ctrl+Z takes it
+  back. The entry is only there when the folder has files in it.
+- **Drop onto a place.** Files dragged onto a place in the side list (Home, a user folder, a
+  bookmark, a mounted drive, the trash) go into it: moved within a drive, copied to another one,
+  copied when Ctrl is held. The place lights up while files are over it.
+- Fixed: uQportal could close when the folder on show was read again (a file appeared, went away
+  or changed) while files were being dragged out of it. This was in the picker too.
+
 ## 0.4.2
 
 - **Open with.** The file manager's right-click menu lists the apps that open the selected

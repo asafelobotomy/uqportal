@@ -181,9 +181,9 @@ QString Jobs::rename(const QString &path, const QString &name)
     return err;
 }
 
-QString Jobs::newFile(const QString &folder, const QString &name)
+QString Jobs::newFile(const QString &folder, const QString &name, const QString &from)
 {
-    const QString err = FileOps().newFile(folder, name);
+    const QString err = FileOps().newFile(folder, name, from);
     if (err.isEmpty())
         remember(QStringLiteral("New file “%1”").arg(name), {{Step::Created, QString(), QDir(folder).filePath(name), -1, {}}});
     return err;

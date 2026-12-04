@@ -12,7 +12,9 @@
 #   7. Delete moves a file to the trash; in the Trash place Restore puts it back, and Delete asks
 #      first (Enter cancels) before deleting for good;
 #   8. Properties (Alt+Enter, and FileManager1.ShowItemProperties);
-#   9. the right-click menu's Open with, Always open with and an app's own entry (Actions).
+#   9. the right-click menu's Open with, Always open with and an app's own entry (Actions);
+#  10. New from template copies a file from the Templates folder under a typed name;
+#  11. a file dragged onto a place in the side list moves there.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -44,11 +46,14 @@ mkdir -p "$D/Archive" "$D/Reports" "$HOME/Pictures" "$HOME/Music" "$XDG_DATA_HOM
 printf 'Q3 numbers\n' > "$D/budget.ods"
 printf 'notes\n' > "$D/notes.txt"
 printf 'old\n' > "$D/Reports/2025.txt"
+mkdir -p "$HOME/Templates"
+printf 'Dear\n' > "$HOME/Templates/Letter.txt"
 cp "$repo/icons/io.github.asafelobotomy.uqportal.svg" "$HOME/Pictures/logo.svg"
 cat > "$XDG_CONFIG_HOME/user-dirs.dirs" <<EOF
 XDG_DOCUMENTS_DIR="\$HOME/Documents"
 XDG_PICTURES_DIR="\$HOME/Pictures"
 XDG_MUSIC_DIR="\$HOME/Music"
+XDG_TEMPLATES_DIR="\$HOME/Templates"
 EOF
 # The app that opens text files: it writes down what it was started with.
 cat > "$work/bin/stub-editor" <<EOF
@@ -292,6 +297,35 @@ shot 42-actions
 xdotool key Return
 [ "$(waitfile "$work/scanned")" = "$D/notes.txt" ] || fail "the app's right-click entry didn't run on the file: $(cat "$work/scanned" 2>/dev/null)"
 echo "ok: an app's own right-click entry ran on the selected file"
+
+# 10. A new file from a template: the right-click menu's New from template, then a name.
+menu_on_notes
+xdotool mousemove 500 ${TPL_Y:-542} # New from template, with the menu held at the window's foot
+sleep 0.6
+xdotool click 1
+sleep 0.6
+shot 43-new-from-template
+xdotool key Return # Letter.txt, the only template
+sleep 0.6
+xdotool key ctrl+a
+xdotool type --delay 40 'to Ann.txt'
+shot 44-template-name
+xdotool key Return
+for _ in $(seq 25); do [ -f "$D/to Ann.txt" ] && break; sleep 0.2; done
+[ "$(cat "$D/to Ann.txt" 2>/dev/null)" = "Dear" ] || fail "New from template didn't make a copy of the template: $(ls "$D")"
+xdotool key ctrl+z
+for _ in $(seq 25); do [ -e "$D/to Ann.txt" ] || break; sleep 0.2; done
+[ ! -e "$D/to Ann.txt" ] || fail "Ctrl+Z didn't take the new file back"
+echo "ok: New from template made a copy of the template under the typed name, and Ctrl+Z took it back"
+
+# 11. A file dragged onto a place in the side list moves there.
+drag 420 $((r0 + 68)) 70 $((r0 + 109)) 45-drag-onto-place # notes.txt onto Pictures
+[ -f "$HOME/Pictures/notes.txt" ] && [ ! -e "$D/notes.txt" ] || fail "dragging notes.txt onto Pictures in the side list didn't move it: $(ls "$D" "$HOME/Pictures")"
+xdotool windowfocus "$id"
+xdotool key ctrl+z
+sleep 1
+[ -f "$D/notes.txt" ] && [ ! -e "$HOME/Pictures/notes.txt" ] || fail "Ctrl+Z didn't bring notes.txt back from Pictures"
+echo "ok: a file dragged onto a place in the side list moved there, and Ctrl+Z brought it back"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

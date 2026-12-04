@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 
 namespace uqportal {
 
@@ -15,8 +16,13 @@ public:
 
     /// Renames `path` to `name` in its folder. "" on success, else why not.
     Q_INVOKABLE QString rename(const QString &path, const QString &name) const;
-    /// Makes an empty file `name` in `folder`. "" on success, else why not.
-    Q_INVOKABLE QString newFile(const QString &folder, const QString &name) const;
+    /// Makes a file `name` in `folder`: empty, or a copy of the template file `from`. "" on
+    /// success, else why not.
+    Q_INVOKABLE QString newFile(const QString &folder, const QString &name, const QString &from = QString()) const;
+    /// The files in the user's Templates folder, by name: [{name, path}]. A new file can start
+    /// as a copy of one. Nothing when that folder is missing or is the home folder itself.
+    Q_INVOKABLE QVariantList templates() const;
+    static QVariantList templatesIn(const QString &dir);
     /// Adds `folder` to the GTK bookmarks file the side list reads. "" on success.
     Q_INVOKABLE QString bookmark(const QString &folder);
     /// Whether `folder` is in the bookmarks file.
