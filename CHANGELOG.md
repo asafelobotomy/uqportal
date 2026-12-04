@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- **`uqportal --select PATH`.** Shows a file or a folder picked in the folder it is in, in the
+  window that is already open when there is one. Without the flag a folder still opens in a tab.
+  uQ's look=see>do_ uses it for "show in its folder".
+
 ## 0.8.0
 
 - **Quick look.** Space on a file shows it large over the window, without starting an app: a

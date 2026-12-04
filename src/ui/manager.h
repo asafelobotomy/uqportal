@@ -31,7 +31,7 @@ public:
     /// files (hand the paths to it with forward()).
     bool listen(QDBusConnection &bus);
     /// Asks the uqportal that is running to show `paths`. False when it didn't answer.
-    static bool forward(QDBusConnection &bus, const QStringList &paths);
+    static bool forward(QDBusConnection &bus, const QStringList &paths, bool select = false);
 
     /// Shows each path in a tab: a folder itself, a file in its folder with the file picked.
     /// With `items`, folders too are shown picked in the folder they are in ("Show in folder").

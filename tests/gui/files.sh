@@ -135,6 +135,17 @@ for _ in $(seq 25); do [ -f "$work/opened" ] && break; sleep 0.2; done
 [ "$(cat "$work/opened" 2>/dev/null)" = "$D/Reports/2025.txt" ] || fail "Show in folder didn't select the file (Enter opened: $(cat "$work/opened" 2>/dev/null))"
 rm -f "$work/opened"
 echo "ok: FileManager1.ShowItems showed Reports with 2025.txt selected"
+# `--select` on a folder shows it picked in the folder it is in (uQ's look=see>do_ asks this way).
+"$build/uqportal" --select "$D/Reports" 2>>"$out/files.log" || fail "uqportal --select didn't hand over"
+expect_title Documents "--select on a folder didn't show the folder it is in"
+sleep 0.8
+xdotool key Return
+expect_title Reports "--select didn't pick the folder (Enter didn't go into it)"
+xdotool key alt+Left
+expect_title Documents "Alt+Left after --select"
+xdotool key ctrl+Tab ctrl+Tab
+expect_title Reports "back on the Reports tab"
+echo "ok: uqportal --select showed Documents with the Reports folder picked"
 xdotool key ctrl+w
 expect_title Pictures "closing the Reports tab"
 xdotool key ctrl+shift+Tab

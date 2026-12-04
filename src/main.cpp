@@ -33,7 +33,7 @@ void setUpGui(const char *appId)
 }
 
 /// The file manager: this window, or the paths handed to the uqportal that already shows files.
-int showFiles(int argc, char **argv, const QStringList &paths)
+int showFiles(int argc, char **argv, const QStringList &paths, bool select)
 {
     QGuiApplication gui(argc, argv);
     // Its own app id: uQ floats the picker's (…uqportal), and a file manager window is tiled.
@@ -44,8 +44,8 @@ int showFiles(int argc, char **argv, const QStringList &paths)
     uqportal::Manager manager(&dialogs);
     // Without a session bus there is one window per run and no "Show in folder".
     if (bus.isConnected() && !manager.listen(bus))
-        return uqportal::Manager::forward(bus, paths) ? 0 : 1;
-    if (!manager.show(paths))
+        return uqportal::Manager::forward(bus, paths, select) ? 0 : 1;
+    if (!manager.show(paths, select))
         return 1;
     return QGuiApplication::exec();
 }
@@ -105,7 +105,7 @@ int main(int argc, char **argv)
     using uqportal::launch::Kind;
     const auto launch = uqportal::launch::parse(args, QDir::currentPath(), QDir::homePath());
     if (launch.kind == Kind::Files)
-        return showFiles(argc, argv, launch.paths);
+        return showFiles(argc, argv, launch.paths, launch.select);
     if (launch.kind == Kind::Service)
         return serve(argc, argv, args.contains(QStringLiteral("--replace")));
 
