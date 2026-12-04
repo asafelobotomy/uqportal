@@ -23,6 +23,7 @@ struct FileItem {
     bool thumb = false; // a thumbnail can be made of it (thumbs::canThumb)
     qint64 used = 0;    // Recent: when an app last used it (ms since the epoch)
     QString where;      // a search's find below the folder: its folder, relative ("Reports/2025")
+    QString line;       // a search's find inside the file: the line found
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and

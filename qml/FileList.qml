@@ -176,6 +176,7 @@ Rectangle {
             required property bool thumb
             required property double used
             required property string where
+            required property string found
             readonly property bool picked: !!pane.dialog.selected[index]
             /// What oysterAV flagged this file for ("" when it didn't).
             readonly property string threat: App.scan.available && App.scan.revision >= 0 ? App.scan.threat(path) : ""
@@ -242,7 +243,7 @@ Rectangle {
                     dim: row.hidden
                 }
                 Txt {
-                    Layout.fillWidth: !row.where && row.threat === ""
+                    Layout.fillWidth: !row.where && !row.found && row.threat === ""
                     Layout.maximumWidth: parent.width * 0.6
                     text: row.name
                     color: row.threat !== "" && !row.picked ? Theme.error : pick.ink
@@ -258,14 +259,14 @@ Rectangle {
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
-                // A find below the folder: where it is.
+                // A find below the folder: where it is. A find inside the file: the line found.
                 Txt {
                     Layout.fillWidth: true
-                    visible: row.where !== ""
-                    text: pane.trash ? "from " + Logic.tilde(row.where, App.fs.home) : "in " + row.where
+                    visible: row.where !== "" || row.found !== ""
+                    text: pane.trash ? "from " + Logic.tilde(row.where, App.fs.home) : Logic.findText(row.where, row.found)
                     color: pick.inkMuted
                     small: true
-                    elide: Text.ElideLeft
+                    elide: row.found !== "" ? Text.ElideRight : Text.ElideLeft
                 }
                 Txt {
                     Layout.preferredWidth: 150
@@ -354,7 +355,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             muted: true
-            text: pane.folderModel.searching && pane.folderModel.search !== "" ? "Looking in the folders below…"
+            text: pane.folderModel.searching && pane.folderModel.search !== "" ? (pane.folderModel.searchInside ? "Looking in the folders below and inside files…" : "Looking in the folders below…")
                 : pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
                 : pane.folderModel.error !== "" ? pane.folderModel.error
                 : pane.folderModel.search !== "" ? "Nothing here or below matches “" + pane.folderModel.search + "”."

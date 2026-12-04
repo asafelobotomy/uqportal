@@ -152,6 +152,40 @@ private slots:
         QCOMPARE(m.count(), 1);
     }
 
+    // With "Search inside files too", files holding the words follow the finds by name, with
+    // the line found; a file found by name too is listed once.
+    void searchInside()
+    {
+        QTemporaryDir root;
+        QDir(root.path()).mkpath("a/b");
+        const auto write = [](const QString &path, const QByteArray &text) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(text);
+        };
+        write(root.path() + "/budget.txt", "rent\nThe Budget for March\n");
+        write(root.path() + "/notes.md", "first\n  remember the budget meeting  \nlast\n");
+        write(root.path() + "/a/b/plan.txt", "no budget yet\n");
+        write(root.path() + "/other.txt", "nothing\n");
+        FolderModel m;
+        load(m, root.path());
+        m.setSearchInside(true);
+        m.setSearch("budget");
+        QTRY_VERIFY(names(m).size() == 3);
+        QTRY_VERIFY(!m.searching());
+        QCOMPARE(names(m), QStringList({"budget.txt", "notes.md", "plan.txt"}));
+        QCOMPARE(m.data(m.index(0), FolderModel::Line).toString(), QString("The Budget for March"));
+        QCOMPARE(m.data(m.index(1), FolderModel::Line).toString(), QString("…budget meeting"));
+        QCOMPARE(m.data(m.index(2), FolderModel::Where).toString(), QString("a/b"));
+        m.setSearch("bu"); // two letters: names only
+        QTest::qWait(400);
+        QCOMPARE(names(m), QStringList({"budget.txt"}));
+        m.setSearchInside(false);
+        m.setSearch("budget");
+        QTest::qWait(400);
+        QCOMPARE(names(m), QStringList({"budget.txt"}));
+    }
+
     // Switching folder mid-load: only the new folder's entries end up in the list.
     void switchMidLoad()
     {

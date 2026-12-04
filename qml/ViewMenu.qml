@@ -62,6 +62,12 @@ UqMenu {
         onTriggered: App.setConfig("search_below", checked ? "true" : "false")
     }
     UqMenuItem {
+        text: "Search inside files too"
+        checkable: true
+        checked: menu.cfg.search_inside === "true"
+        onTriggered: App.setConfig("search_inside", checked ? "true" : "false")
+    }
+    UqMenuItem {
         text: "Show previews"
         checkable: true
         checked: menu.cfg.preview !== "false"

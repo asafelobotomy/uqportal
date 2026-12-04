@@ -20,6 +20,10 @@ private slots:
         QCOMPARE(s.lastScan, QDateTime(QDate(2026, 12, 3), QTime(9, 30)));
         QCOMPARE(s.flagged.size(), 1);
         QCOMPARE(s.flagged.value("/d/bad.exe"), QString("Eicar-Test"));
+        // oysterAV writes the time with microseconds.
+        const scan::State real = scan::parse(R"({"ok": true, "last_scan": {"finished_at": "2026-12-04T21:48:23.636083", "clean": true}})");
+        QCOMPARE(real.lastScan.date(), QDate(2026, 12, 4));
+        QCOMPARE(real.lastScan.time().hour(), 21);
         QVERIFY(!scan::parse("Traceback…").known);
         QVERIFY(!scan::parse(R"({"ok": false})").known);
     }

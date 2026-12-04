@@ -75,6 +75,8 @@ const QList<Key> &keys()
          QStringLiteral("Show thumbnails of pictures, videos and documents")},
         {QStringLiteral("search_below"), QStringLiteral("true"), kBool,
          QStringLiteral("Searching also looks in the folders below this one")},
+        {QStringLiteral("search_inside"), QStringLiteral("false"), kBool,
+         QStringLiteral("Searching also looks inside text files, for words they hold")},
         {QStringLiteral("single_click"), QStringLiteral("false"), kBool,
          QStringLiteral("In the file manager, one click opens a file or folder (Ctrl+click picks it)")},
         {QStringLiteral("confirm_trash"), QStringLiteral("false"), kBool,

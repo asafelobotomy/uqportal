@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include "insidesearch.h"
 #include "mounts.h"
 #include "recent.h"
 #include "trash.h"
@@ -74,12 +75,29 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
     });
     connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::started, this, &FolderModel::searchingChanged);
     connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::finished, this, &FolderModel::searchingChanged);
+    connect(&m_insideWatch, &QFutureWatcher<FolderBatch>::resultsReadyAt, this, [this](int from, int to) {
+        for (int i = from; i < to; ++i)
+            m_inside << m_insideWatch.resultAt(i).items;
+        refilter();
+    });
+    connect(&m_insideWatch, &QFutureWatcher<FolderBatch>::started, this, &FolderModel::searchingChanged);
+    connect(&m_insideWatch, &QFutureWatcher<FolderBatch>::finished, this, &FolderModel::searchingChanged);
 }
 
 FolderModel::~FolderModel()
 {
     m_load.cancel();
     m_deepWatch.cancel();
+    m_insideWatch.cancel();
+}
+
+void FolderModel::setSearchInside(bool v)
+{
+    if (v == m_searchInside)
+        return;
+    m_searchInside = v;
+    startSearch();
+    emit optionsChanged();
 }
 
 void FolderModel::setSearchBelow(bool v)
@@ -94,10 +112,15 @@ void FolderModel::setSearchBelow(bool v)
 void FolderModel::startSearch()
 {
     m_deepWatch.cancel();
-    const bool had = !m_deep.isEmpty();
+    m_insideWatch.cancel();
+    const bool had = !m_deep.isEmpty() || !m_inside.isEmpty();
     m_deep.clear();
-    if (m_searchBelow && m_search.size() >= 2 && m_folder.startsWith(QLatin1Char('/')) && !mounts::isSlow(m_folder))
+    m_inside.clear();
+    const bool local = m_folder.startsWith(QLatin1Char('/')) && !mounts::isSlow(m_folder);
+    if (m_searchBelow && m_search.size() >= 2 && local)
         m_deepWatch.setFuture(searchBelow(m_folder, m_search, m_showHidden));
+    if (m_searchInside && m_search.size() >= 3 && local)
+        m_insideWatch.setFuture(inside::search(m_folder, m_search, m_showHidden, m_searchBelow ? 8 : 1));
     if (had)
         refilter();
     emit searchingChanged();
@@ -108,7 +131,7 @@ int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isVal
 QHash<int, QByteArray> FolderModel::roleNames() const
 {
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
-            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}};
+            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}, {Line, "found"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -130,6 +153,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case Thumb: return it.thumb;
     case Used: return double(it.used);
     case Where: return it.where;
+    case Line: return it.line;
     }
     return {};
 }
@@ -143,7 +167,9 @@ void FolderModel::setFolder(const QString &folder)
         m_watch.removePaths(m_watch.directories());
     m_folder = clean;
     m_deepWatch.cancel();
+    m_insideWatch.cancel();
     m_deep.clear();
+    m_inside.clear();
     startLoad(false);
     emit folderChanged();
 }
@@ -204,7 +230,9 @@ void FolderModel::setSearch(const QString &v)
         return;
     m_search = v;
     m_deepWatch.cancel();
+    m_insideWatch.cancel();
     m_deep.clear();
+    m_inside.clear();
     refilter();
     m_searchDelay.start();
     emit optionsChanged();
@@ -313,6 +341,18 @@ void FolderModel::refilter()
     for (const Item &it : std::as_const(m_deep))
         if ((!m_dirsOnly || it.dir) && (it.dir || matches(it.name, m_globRes)) && !m_search.isEmpty())
             shown << it;
+    // Then the files that hold the words: a file already listed gets its line, the rest follow.
+    if (!m_search.isEmpty() && !m_inside.isEmpty()) {
+        QHash<QString, qsizetype> rows;
+        for (qsizetype i = 0; i < shown.size(); ++i)
+            rows.insert(shown[i].path, i);
+        for (const Item &it : std::as_const(m_inside)) {
+            if (const auto row = rows.constFind(it.path); row != rows.constEnd())
+                shown[*row].line = it.line;
+            else if (!m_dirsOnly && matches(it.name, m_globRes))
+                shown << it;
+        }
+    }
     beginResetModel();
     m_items = shown;
     endResetModel();
