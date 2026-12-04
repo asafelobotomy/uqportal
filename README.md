@@ -41,7 +41,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - It opens at the size it was last left at.
 - **Open with**: the apps the portal offers, the last one used first and picked, with search.
 - The side list has Home, your user folders, the bookmarks Dolphin, Nautilus and Thunar share
-  (`~/.config/gtk-3.0/bookmarks`) and your drives.
+  (`~/.config/gtk-3.0/bookmarks`) and your drives: a click mounts one that isn't mounted yet
+  (an encrypted drive asks for its passphrase), and each has an eject button.
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
   sort order, folders first and previews are remembered for every app.
 - Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Ctrl+L (location).

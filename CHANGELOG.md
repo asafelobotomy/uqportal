@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1
+
+- **Drives you can mount and eject.** The side list's Drives now come from the disk service
+  (UDisks2), so a USB stick, card or other partition shows up as soon as it is plugged in, even
+  before it is mounted. A click mounts and opens it; an encrypted drive asks for its passphrase
+  first. Each drive has an eject button: it unmounts, locks an encrypted drive again and powers
+  a USB drive off, then says when it can be pulled out. A drive that is in use says so instead
+  of failing silently. The system's own partitions stay out of the list (Computer is `/`).
+  Nothing waits on a slow drive: every call to the disk service is asynchronous. Without
+  UDisks2 the list falls back to what is mounted under `/run/media`, as before.
+
 ## 0.3.0
 
 The first step of growing uQportal from a file picker into uQ's file manager: safe file jobs.

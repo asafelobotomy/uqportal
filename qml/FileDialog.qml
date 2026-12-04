@@ -318,6 +318,7 @@ Window {
                 // Recent holds files: no place to save into or to pick a folder from.
                 showRecent: req.kind === "open" && !req.directory
                 onPicked: path => win.go(path)
+                onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }
             Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }
             FileList {
@@ -334,7 +335,7 @@ Window {
                 folderModel: model
             }
         }
-        JobBar { Layout.fillWidth: true }
+        JobBar { id: jobBar; Layout.fillWidth: true }
         Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
         Footer {
             id: bottom

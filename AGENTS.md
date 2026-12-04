@@ -5,7 +5,7 @@ package, repo, paths and ids stay lowercase `uqportal`.
 
 | Path | What |
 |---|---|
-| `src/core/` | `uqportal_core`: no window. `request` (options vardict → Request, results vardict, the D-Bus struct types), `portalconf` (portals.conf text), `config` (settings, last folder per app), `apps` (desktop entries), `places` (side list, typed paths, New folder), `foldermodel` (the list), `folderloader` (reads a folder on a thread pool, in batches), `mounts` (network/autofs paths from mountinfo, `probe` with a time limit), `transfer` (copy/move into a folder: part names, clash hook, Steps), `journal` (undo of Steps, trash and restore), `jobs` (the queue QML uses as `App.jobs`: progress, conflict, Cancel, Undo), `cli`. Tests in `tests/core` use only this |
+| `src/core/` | `uqportal_core`: no window. `request` (options vardict → Request, results vardict, the D-Bus struct types), `portalconf` (portals.conf text), `config` (settings, last folder per app), `apps` (desktop entries), `places` (side list, typed paths, New folder), `foldermodel` (the list), `folderloader` (reads a folder on a thread pool, in batches), `mounts` (network/autofs paths from mountinfo, `probe` with a time limit), `transfer` (copy/move into a folder: part names, clash hook, Steps), `journal` (undo of Steps, trash and restore), `jobs` (the queue QML uses as `App.jobs`: progress, conflict, Cancel, Undo), `drivelist` (which UDisks2 block devices are drives, their names and error sentences; plain data) and `drives` (`App.drives`: the UDisks2 calls, all asynchronous), `cli`. Tests in `tests/core` use only this |
 | `src/ui/service` | the backend on the bus: a QDBusVirtualObject at /org/freedesktop/portal/desktop (FileChooser, AppChooser, Request.Close, Properties) |
 | `src/ui/dialogs` | one QML engine; a window per request with a `Ctl` it answers through; the `App` singleton |
 | `qml/` | the windows; pure helpers in `qml/logic.js` (Node-tested in `tests/logic`) |
@@ -33,3 +33,7 @@ undone. A job never overwrites: a clash asks (`Jobs::conflict` → `ConflictPopu
 trashes the old item first, copies are written as `.name.uqpart` and renamed when whole. Undo
 never deletes what a job did not make and never moves over something (journal.cpp).
 `UQPORTAL_SLOW_COPY_MS` (a pause per 1 MiB block) is for the smoke run only.
+
+Drives: `sh tests/gui/drives.sh build shots` runs the side list against a real udisksd with
+loop devices. It needs root in a privileged container (udevd must run before udisksd starts, or
+udisksd sees no devices) and is not in CI; the encrypted-drive half needs dm_crypt in the kernel.

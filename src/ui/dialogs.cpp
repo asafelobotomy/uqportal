@@ -3,6 +3,7 @@
 #include "clipboard.h"
 #include "config.h"
 #include "fileops.h"
+#include "drives.h"
 #include "jobs.h"
 #include "foldermodel.h"
 #include "iconprovider.h"
@@ -53,6 +54,13 @@ QObject *AppState::fs()
     if (!m_fs)
         m_fs = new Fs(this);
     return m_fs;
+}
+
+QObject *AppState::drives()
+{
+    if (!m_drives)
+        m_drives = new Drives(this);
+    return m_drives;
 }
 
 QObject *AppState::jobs()
