@@ -45,11 +45,11 @@ bool Manager::listen(QDBusConnection &bus)
     return true;
 }
 
-bool Manager::forward(QDBusConnection &bus, const QStringList &paths)
+bool Manager::forward(QDBusConnection &bus, const QStringList &paths, bool select)
 {
     QStringList folders, items;
     for (const QString &p : paths)
-        (QFileInfo(p).isDir() ? folders : items) << QUrl::fromLocalFile(p).toString();
+        (QFileInfo(p).isDir() && !select ? folders : items) << QUrl::fromLocalFile(p).toString();
     if (paths.isEmpty())
         folders << QUrl::fromLocalFile(QDir::homePath()).toString();
     bool ok = true;

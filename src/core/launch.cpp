@@ -50,6 +50,8 @@ Launch parse(const QStringList &args, const QString &cwd, const QString &home)
     if (open)
         rest.removeFirst();
     for (const QString &a : rest) {
+        if (a == QLatin1String("--select"))
+            l.select = true;
         if (a.startsWith(QLatin1String("--")))
             continue; // a launcher's own flags
         const QString p = toPath(a, cwd, home);

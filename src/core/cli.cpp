@@ -20,6 +20,7 @@ const char *kUsage =
     "\n"
     "  uqportal [FOLDER or FILE…]   the file manager: each folder in a tab, a file shown in its\n"
     "                               folder (`uqportal open NAME` when NAME reads like a command)\n"
+    "  uqportal --select PATH…      show each file or folder picked in the folder it is in\n"
     "  uqportal status              is it in use? (JSON)\n"
     "  uqportal enable              use uQ's dialogs for every app that asks the portal\n"
     "  uqportal disable             go back to the dialogs used before\n"

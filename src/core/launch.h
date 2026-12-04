@@ -17,6 +17,7 @@ enum class Kind {
 struct Launch {
     Kind kind = Kind::Files;
     QStringList paths; // Files: absolute paths, in the order given
+    bool select = false; // Files: `--select`, show each path picked in the folder it is in
 };
 
 /// "file:///a%20b" → "/a b", "~/x" → home + "/x", "x" → cwd + "/x"; cleaned ("/a/../b" → "/b").

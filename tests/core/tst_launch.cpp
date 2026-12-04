@@ -37,6 +37,14 @@ private slots:
         QCOMPARE(l.paths, QStringList({"/home/u/Music", "/tmp", "/cwd/x"}));
         QCOMPARE(parse({"open", "notes"}, "/cwd", "/home/u").paths, QStringList({"/cwd/notes"}));
     }
+    void selectShowsAPathInItsFolder()
+    {
+        const Launch l = parse({"--select", "/tmp/a", "--other"}, "/cwd", "/home/u");
+        QCOMPARE(l.kind, Kind::Files);
+        QVERIFY(l.select);
+        QCOMPARE(l.paths, QStringList({"/tmp/a"}));
+        QVERIFY(!parse({"/tmp/a"}, "/cwd", "/home/u").select);
+    }
     void aBareWordIsAPathOnlyWhenItExists()
     {
         QTemporaryDir dir;
