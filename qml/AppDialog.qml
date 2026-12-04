@@ -122,9 +122,10 @@ Window {
                     height: 52
                     hoverEnabled: true
                     Accessible.name: modelData.name
-                    background: Rectangle {
-                        radius: Theme.radiusControl
-                        color: row.picked ? Theme.selection : row.hovered ? Theme.hover : "transparent"
+                    background: UqPick {
+                        id: pick
+                        selected: row.picked
+                        hovered: row.hovered
                     }
                     contentItem: RowLayout {
                         spacing: Theme.gap + 2
@@ -141,6 +142,7 @@ Window {
                             Txt {
                                 Layout.fillWidth: true
                                 text: row.modelData.name
+                                color: pick.ink
                                 font.weight: row.picked ? Font.DemiBold : Font.Normal
                             }
                             Txt {
@@ -148,7 +150,7 @@ Window {
                                 visible: text !== ""
                                 text: row.modelData.id === win.req.lastChoice ? "Last used" + (row.modelData.comment ? " · " + row.modelData.comment : "")
                                     : row.modelData.comment
-                                muted: true
+                                color: pick.inkMuted
                                 small: true
                             }
                         }

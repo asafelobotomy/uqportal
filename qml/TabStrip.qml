@@ -36,9 +36,10 @@ Rectangle {
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData
                 onClicked: strip.picked(index)
-                background: Rectangle {
-                    radius: Theme.radiusControl
-                    color: tab.shown ? Theme.selection : tab.hovered ? Theme.hover : "transparent"
+                background: UqPick {
+                    id: pick
+                    selected: tab.shown
+                    hovered: tab.hovered
                 }
                 contentItem: RowLayout {
                     spacing: 6
@@ -50,6 +51,7 @@ Rectangle {
                     Txt {
                         Layout.fillWidth: true
                         text: tab.modelData
+                        color: pick.ink
                         elide: Text.ElideMiddle
                         font.weight: tab.shown ? Font.DemiBold : Font.Normal
                     }

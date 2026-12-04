@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+- One look for a choice, the same as in the rest of uQ (0.3.68): what is picked or current (the
+  files you picked, the place and tab you are in, List or Grid, the sort order, the app in Open
+  with) is a solid colour with a frame; what is under the pointer or the keyboard is a
+  see-through version of it. This goes for the right-click menus, the side list, tabs, file rows
+  and the Open with window.
+
 ## 0.7.0
 
 - **Administrator's folders.** In a folder only the administrator may change (/etc, /usr/share,

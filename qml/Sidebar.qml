@@ -133,10 +133,11 @@ Rectangle {
             readonly property bool busy: !!modelData.id && (side.drives.working === modelData.id || side.net.working === modelData.id)
             Accessible.name: modelData.name
             Accessible.description: modelData.detail || ""
-            background: Rectangle {
-                radius: Theme.radiusControl
-                color: side.isCurrent(row.modelData.path) ? Theme.selection : row.hovered || dropHere.containsDrag ? Theme.hover : "transparent"
-                border.color: row.visualFocus || dropHere.containsDrag ? Theme.accent : "transparent"
+            background: UqPick {
+                id: pick
+                selected: side.isCurrent(row.modelData.path)
+                hovered: row.hovered || dropHere.containsDrag
+                focused: row.visualFocus
             }
             contentItem: Row {
                 spacing: 10
@@ -154,6 +155,7 @@ Rectangle {
                     elide: Text.ElideRight
                     opacity: row.modelData.id && !row.modelData.mounted ? 0.7 : 1
                     text: row.busy ? row.modelData.name + "…" : row.modelData.name
+                    color: pick.ink
                     font.weight: side.isCurrent(row.modelData.path) ? Font.DemiBold : Font.Normal
                 }
             }

@@ -23,6 +23,7 @@ UqMenu {
             text: sub.label(modelData, index)
             checkable: sub.ticked >= 0
             checked: index === sub.ticked
+            current: checked
             onTriggered: sub.picked(modelData)
         }
         onObjectAdded: (index, item) => sub.insertItem(index, item)
