@@ -4,15 +4,40 @@ import UqPortal
 
 // Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Dolphin, Nautilus
 // and Thunar share too) and the drives. The place that holds the current folder is marked.
+// Drives come from the disk service (App.drives): one that isn't mounted yet is mounted (or
+// unlocked) by a click, and each has an eject button.
 Rectangle {
     id: side
     property string current
     property bool showRecent: true
     signal picked(string path)
+    /// Something to tell the person: an error, or a note such as “can be pulled out now”.
+    signal said(string text, bool error)
 
     color: Theme.surface
     property var places: side.read()
-    function read() { return App.fs.places().filter(p => side.showRecent || p.path !== "recent:"); }
+    readonly property var drives: App.drives
+    function read() {
+        const fixed = App.fs.places().filter(p => side.showRecent || p.path !== "recent:");
+        if (!drives.available)
+            return fixed;
+        // The disk service knows more than /run/media: also what isn't mounted yet.
+        return fixed.filter(p => p.section !== "drives" || p.path === "/").concat(drives.list);
+    }
+    function open(place) {
+        if (!place.id || place.mounted)
+            side.picked(place.path);
+        else if (place.locked)
+            pass.ask(place.name, p => drives.unlock(place.id, p));
+        else
+            drives.mount(place.id);
+    }
+    function eject(place) {
+        // Leave the drive first, so this window isn't what keeps it busy.
+        if (place.path !== "" && (current === place.path || current.startsWith(place.path + "/")))
+            side.picked(App.fs.home);
+        drives.eject(place.id);
+    }
     onShowRecentChanged: places = read()
 
     Connections {
@@ -20,8 +45,19 @@ Rectangle {
         function onBookmarksChanged() { side.places = side.read(); }
     }
 
+    Connections {
+        target: side.drives
+        function onChanged() { side.places = side.read(); }
+        function onMounted(id, path) { side.picked(path); }
+        function onFailed(id, error) { if (error !== "") side.said(error, true); }
+        function onEjected(name, safe) {
+            side.said(safe ? "“" + name + "” can be pulled out now." : "“" + name + "” is unmounted.", false);
+        }
+    }
+    PassPopup { id: pass }
+
     function isCurrent(path) {
-        return current === path;
+        return path !== "" && current === path;
     }
 
     ListView {
@@ -50,7 +86,9 @@ Rectangle {
             width: ListView.view.width
             height: 34
             hoverEnabled: true
+            readonly property bool busy: !!modelData.id && side.drives.working === modelData.id
             Accessible.name: modelData.name
+            Accessible.description: modelData.detail || ""
             background: Rectangle {
                 radius: Theme.radiusControl
                 color: side.isCurrent(row.modelData.path) ? Theme.selection : row.hovered ? Theme.hover : "transparent"
@@ -68,12 +106,27 @@ Rectangle {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: row.width - 44
-                    text: row.modelData.name
+                    width: row.width - 44 - (ejectBtn.visible ? 30 : 0)
+                    elide: Text.ElideRight
+                    opacity: row.modelData.id && !row.modelData.mounted ? 0.7 : 1
+                    text: row.busy ? row.modelData.name + "…" : row.modelData.name
                     font.weight: side.isCurrent(row.modelData.path) ? Font.DemiBold : Font.Normal
                 }
             }
-            onClicked: side.picked(modelData.path)
+            onClicked: side.open(modelData)
+            Btn {
+                id: ejectBtn
+                visible: !!row.modelData.id && row.modelData.canEject && (row.modelData.mounted || row.modelData.removable)
+                enabled: !row.busy
+                anchors.right: parent.right
+                anchors.rightMargin: 2
+                anchors.verticalCenter: parent.verticalCenter
+                implicitHeight: 28
+                iconName: "media-eject"
+                ToolTip.text: row.modelData.removable ? "Eject" : "Unmount"
+                Accessible.name: (row.modelData.removable ? "Eject " : "Unmount ") + row.modelData.name
+                onClicked: side.eject(row.modelData)
+            }
         }
     }
 }

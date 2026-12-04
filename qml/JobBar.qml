@@ -25,6 +25,12 @@ Rectangle {
                 forget.restart();
         }
     }
+    /// Shows `text` for a moment (a drive that can be pulled out now).
+    function say(text) {
+        note = text;
+        if (text !== "")
+            forget.restart();
+    }
     Timer { id: forget; interval: 8000; onTriggered: bar.note = "" }
 
     RowLayout {
