@@ -30,6 +30,8 @@ add_library(uqportal_core STATIC
     src/core/fileops.cpp src/core/fileops.h
     src/core/transfer.cpp src/core/transfer.h
     src/core/journal.cpp src/core/journal.h
+    src/core/trash.cpp src/core/trash.h
+    src/core/props.cpp src/core/props.h
     src/core/jobs.cpp src/core/jobs.h
     src/core/drivelist.cpp src/core/drivelist.h
     src/core/drives.cpp src/core/drives.h
@@ -65,7 +67,7 @@ qt_add_qml_module(uqportal
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
         qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
-        qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml
+        qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
 )
 
 target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2)
@@ -73,7 +75,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch fileops transfer jobs drives)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props fileops transfer jobs drives)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

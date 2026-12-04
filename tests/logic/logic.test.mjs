@@ -115,3 +115,23 @@ test("statusText", () => {
     assert.equal(L.statusText(14, [{ name: "Docs", isDir: true, size: 0 }, { name: "b", isDir: false, size: 1024 }], false),
         "2 of 14 selected");
 });
+
+test("trash and properties texts", () => {
+    assert.equal(L.tabTitle("trash:", "/home/u"), "Trash");
+    assert.deepEqual(L.crumbs("trash:", "/home/u"), [{ label: "Trash", path: "trash:" }]);
+    assert.equal(L.eraseText(["a.txt"]), "“a.txt” will be deleted for good. This can't be undone.");
+    assert.equal(L.eraseText(["a", "b", "c"]), "3 items will be deleted for good. This can't be undone.");
+    assert.equal(L.totalText({ done: false }, false), "Counting…");
+    assert.equal(L.totalText({ done: true, bytes: 512, files: 1, folders: 0, whole: true }, true), "512 B");
+    assert.equal(L.totalText({ done: true, bytes: 2048, files: 1, folders: 0, whole: true }, true), "2.0 KB (2048 bytes)");
+    assert.equal(L.totalText({ done: true, bytes: 2048, files: 3, folders: 1, whole: true }, false), "2.0 KB in 3 files and 1 folder");
+    assert.equal(L.totalText({ done: true, bytes: 2048, files: 1, folders: 0, whole: false }, false), "2.0 KB or more in 1 file");
+    assert.equal(L.formatFullDate(new Date(2026, 11, 4, 14, 5).getTime()), "4 Dec 2026, 14:05");
+});
+
+test("tilde", () => {
+    assert.equal(L.tilde("/home/u", "/home/u"), "~");
+    assert.equal(L.tilde("/home/u/Documents", "/home/u"), "~/Documents");
+    assert.equal(L.tilde("/home/user2/x", "/home/u"), "/home/user2/x");
+    assert.equal(L.tilde("/srv/x", "/home/u"), "/srv/x");
+});

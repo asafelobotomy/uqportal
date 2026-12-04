@@ -1,0 +1,111 @@
+#include "trash.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
+#include <QUrl>
+
+namespace uqportal::trash {
+
+namespace {
+
+QString readSmall(const QString &file)
+{
+    QFile f(file);
+    if (f.size() > 64 * 1024 || !f.open(QIODevice::ReadOnly))
+        return QString();
+    return QString::fromUtf8(f.readAll());
+}
+
+QString infoFor(const QString &inTrash)
+{
+    const QFileInfo fi(inTrash);
+    return fi.absolutePath() + QStringLiteral("/../info/") + fi.fileName() + QStringLiteral(".trashinfo");
+}
+
+bool inFiles(const QString &inTrash)
+{
+    const QFileInfo fi(inTrash);
+    return QDir(fi.absolutePath()).dirName() == QLatin1String("files") && !fi.fileName().isEmpty()
+        && fi.fileName() != QLatin1String(".") && fi.fileName() != QLatin1String("..");
+}
+
+} // namespace
+
+QString homeDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash");
+}
+
+Entry parseInfo(const QString &text, const QString &topDir)
+{
+    Entry e;
+    bool inGroup = false;
+    for (const QString &raw : text.split(QLatin1Char('\n'))) {
+        const QString line = raw.trimmed();
+        if (line.startsWith(QLatin1Char('['))) {
+            inGroup = line == QLatin1String("[Trash Info]");
+            continue;
+        }
+        if (!inGroup)
+            continue;
+        if (line.startsWith(QLatin1String("Path=")) && e.original.isEmpty()) {
+            QString p = QUrl::fromPercentEncoding(line.mid(5).toUtf8());
+            if (!p.isEmpty() && !p.startsWith(QLatin1Char('/')) && !topDir.isEmpty())
+                p = topDir + QLatin1Char('/') + p;
+            e.original = p.startsWith(QLatin1Char('/')) ? QDir::cleanPath(p) : QString();
+        } else if (line.startsWith(QLatin1String("DeletionDate=")) && !e.deleted.isValid()) {
+            e.deleted = QDateTime::fromString(line.mid(13), Qt::ISODate);
+        }
+    }
+    return e;
+}
+
+QList<Entry> list(const QString &dir)
+{
+    QList<Entry> out;
+    const QDir files(dir + QStringLiteral("/files"));
+    const auto names = files.entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+    for (const QString &name : names) {
+        Entry e = parseInfo(readSmall(dir + QStringLiteral("/info/") + name + QStringLiteral(".trashinfo")));
+        e.inTrash = files.filePath(name);
+        out << e;
+    }
+    return out;
+}
+
+QString originalOf(const QString &inTrash)
+{
+    return inFiles(inTrash) ? parseInfo(readSmall(infoFor(inTrash))).original : QString();
+}
+
+bool erase(const QString &inTrash)
+{
+    if (!inFiles(inTrash))
+        return false;
+    const QFileInfo fi(inTrash);
+    if (!fi.exists() && !fi.isSymLink())
+        return false;
+    const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(inTrash).removeRecursively() : QFile::remove(inTrash);
+    if (ok)
+        QFile::remove(infoFor(inTrash));
+    return ok;
+}
+
+int empty(const QString &dir)
+{
+    int left = 0;
+    for (const Entry &e : list(dir))
+        if (!erase(e.inTrash))
+            ++left;
+    // Records whose file is gone (another file manager crashed half way) go too.
+    const QDir info(dir + QStringLiteral("/info"));
+    for (const QString &name : info.entryList({QStringLiteral("*.trashinfo")}, QDir::Files | QDir::Hidden)) {
+        if (!QFileInfo::exists(dir + QStringLiteral("/files/") + name.chopped(10)))
+            QFile::remove(info.filePath(name));
+    }
+    return left;
+}
+
+} // namespace uqportal::trash

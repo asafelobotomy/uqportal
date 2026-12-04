@@ -36,7 +36,8 @@ public:
     /// Shows each path in a tab: a folder itself, a file in its folder with the file picked.
     /// With `items`, folders too are shown picked in the folder they are in ("Show in folder").
     /// No paths: the home folder.
-    bool show(const QStringList &paths, bool items = false);
+    /// With `properties`, the Properties of the last one open over it.
+    bool show(const QStringList &paths, bool items = false, bool properties = false);
 
 private:
     bool ensureWindow();

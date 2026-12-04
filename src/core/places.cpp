@@ -1,6 +1,7 @@
 #include "places.h"
 #include "mounts.h"
 #include "recent.h"
+#include "trash.h"
 
 #include <QDir>
 #include <QFile>
@@ -54,6 +55,7 @@ QVariantList Fs::places() const
         if (!p.isEmpty() && p != h && QFileInfo(p).isDir())
             out << place(QFileInfo(p).fileName(), p, QString::fromLatin1(s.icon), QStringLiteral("places"));
     }
+    out << place(QStringLiteral("Trash"), trash::kPlace, QStringLiteral("user-trash"), QStringLiteral("places"));
     QString cfg = qEnvironmentVariable("XDG_CONFIG_HOME");
     if (!QDir::isAbsolutePath(cfg))
         cfg = h + QStringLiteral("/.config");
@@ -104,10 +106,10 @@ QString Fs::resolve(const QString &typed, const QString &base) const
 {
     if (typed.isEmpty())
         return QString();
-    if (typed == recent::kPlace)
+    if (typed == recent::kPlace || typed == trash::kPlace)
         return typed;
     QString p = typed;
-    const QString from = base == recent::kPlace ? home() : base;
+    const QString from = base == recent::kPlace || base == trash::kPlace ? home() : base;
     if (p == QLatin1String("~"))
         p = home();
     else if (p.startsWith(QLatin1String("~/")))

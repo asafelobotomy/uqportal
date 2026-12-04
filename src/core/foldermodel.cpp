@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include "mounts.h"
 #include "recent.h"
+#include "trash.h"
 #include <algorithm>
 
 namespace uqportal {
@@ -253,9 +254,10 @@ void FolderModel::takeBatches(int from, int to)
         m_loading = m_slow = false;
         m_slowTimer.stop();
         // A watch on a network mount would only ask the server again; local folders get one.
-        if (m_error.isEmpty() && m_folder.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(m_folder)
-            && !mounts::isSlow(m_folder))
-            m_watch.addPath(m_folder);
+        const QString watch = m_folder == trash::kPlace ? trash::homeDir() + QStringLiteral("/files") : m_folder;
+        if (m_error.isEmpty() && watch.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(watch)
+            && !mounts::isSlow(watch))
+            m_watch.addPath(watch);
     }
     refilter();
     if (done) {
@@ -298,7 +300,7 @@ void FolderModel::refilter()
             continue;
         shown << it;
     }
-    if (m_folder == recent::kPlace) // newest use first, whatever the sort
+    if (m_folder == recent::kPlace || m_folder == trash::kPlace) // newest first, whatever the sort
         std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
     else
         sortItems(shown, m_sortKey, m_foldersFirst);

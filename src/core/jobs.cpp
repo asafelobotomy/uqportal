@@ -3,6 +3,7 @@
 #include "fileops.h"
 #include "journal.h"
 #include "places.h"
+#include "trash.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -211,6 +212,41 @@ QString Jobs::trash(const QStringList &paths)
     if (failed.isEmpty())
         return QString();
     return QStringLiteral("Couldn't move %1 to the trash.").arg(countOf(failed.size(), failed.first()));
+}
+
+QString Jobs::restore(const QStringList &inTrash)
+{
+    QStringList taken, lost;
+    for (const QString &p : inTrash) {
+        const QString original = trash::originalOf(p);
+        if (original.isEmpty())
+            lost << QFileInfo(p).fileName();
+        else if (!journal::restore(p, original))
+            taken << QFileInfo(original).fileName();
+    }
+    if (!taken.isEmpty())
+        return QStringLiteral("%1 wasn't put back: something else has its name now. Move that away and try again.")
+            .arg(countOf(taken.size(), taken.first()));
+    if (!lost.isEmpty())
+        return QStringLiteral("The trash no longer knows where %1 came from. Cut it and paste it where you want it.")
+            .arg(countOf(lost.size(), lost.first()));
+    return QString();
+}
+
+QString Jobs::erase(const QStringList &inTrash)
+{
+    QStringList failed;
+    for (const QString &p : inTrash)
+        if (!trash::erase(p))
+            failed << QFileInfo(p).fileName();
+    return failed.isEmpty() ? QString()
+                            : QStringLiteral("Couldn't delete %1.").arg(countOf(failed.size(), failed.first()));
+}
+
+QString Jobs::emptyTrash()
+{
+    const int left = trash::empty();
+    return left == 0 ? QString() : QStringLiteral("Couldn't delete %1 from the trash.").arg(countOf(left, QStringLiteral("one item")));
 }
 
 QString Jobs::undo()

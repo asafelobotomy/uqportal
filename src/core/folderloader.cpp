@@ -1,6 +1,7 @@
 #include "folderloader.h"
 #include "mounts.h"
 #include "recent.h"
+#include "trash.h"
 #include "thumbnails.h"
 
 #include <QDirIterator>
@@ -57,11 +58,35 @@ void readRecent(QPromise<FolderBatch> &promise)
     promise.addResult(batch);
 }
 
+// The Trash place: each thing under its own name, with where it was (`where`) and when it was
+// deleted (`used`); `path` is where it lies in the trash, so previews and thumbnails work.
+void readTrash(QPromise<FolderBatch> &promise)
+{
+    FolderBatch batch;
+    for (const trash::Entry &e : trash::list()) {
+        if (promise.isCanceled())
+            return;
+        FileItem it = readItem(QFileInfo(e.inTrash), false);
+        if (!e.original.isEmpty()) {
+            const QFileInfo orig(e.original);
+            it.name = orig.fileName();
+            it.where = orig.absolutePath();
+        }
+        it.hidden = false;
+        it.used = e.deleted.isValid() ? e.deleted.toMSecsSinceEpoch() : it.modified.toMSecsSinceEpoch();
+        batch.items << it;
+    }
+    batch.done = true;
+    promise.addResult(batch);
+}
+
 void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, int firstCount)
 {
     promise.start();
     if (folder == recent::kPlace)
         return readRecent(promise);
+    if (folder == trash::kPlace)
+        return readTrash(promise);
     const QFileInfo info(folder);
     FolderBatch batch;
     if (!info.isDir())

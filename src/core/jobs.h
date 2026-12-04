@@ -55,6 +55,13 @@ public:
     Q_INVOKABLE QString newFolder(const QString &folder, const QString &name);
     Q_INVOKABLE QString trash(const QStringList &paths);
 
+    /// From the trash (paths under its files/): back to where each was. "" on success. A thing
+    /// whose old place is taken, or whose record is lost, stays in the trash and is named.
+    Q_INVOKABLE QString restore(const QStringList &inTrash);
+    /// Deletes things in the trash for good; this is the one job that can't be undone.
+    Q_INVOKABLE QString erase(const QStringList &inTrash);
+    Q_INVOKABLE QString emptyTrash();
+
     /// Takes back the last thing done here. "" on success, else what couldn't be taken back.
     Q_INVOKABLE QString undo();
 

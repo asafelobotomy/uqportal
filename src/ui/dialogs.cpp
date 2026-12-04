@@ -9,6 +9,7 @@
 #include "iconprovider.h"
 #include "thumbprovider.h"
 #include "places.h"
+#include "props.h"
 
 #include <QIcon>
 #include <QQmlComponent>
@@ -61,6 +62,13 @@ QObject *AppState::drives()
     if (!m_drives)
         m_drives = new Drives(this);
     return m_drives;
+}
+
+QObject *AppState::props()
+{
+    if (!m_props)
+        m_props = new Props(this);
+    return m_props;
 }
 
 QObject *AppState::jobs()

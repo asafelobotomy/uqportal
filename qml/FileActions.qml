@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import UqPortal
+import "logic.js" as Logic
 
 // What the picker and the file manager let you do, on the right-click menu and the usual keys: open in
 // the default app, copy, cut, paste, rename, move to the trash, copy path, new folder, new file,
@@ -20,11 +21,12 @@ Item {
     readonly property var paths: rows.map(i => i.path)
     // From the folder's load (off the window's thread), so a network folder never holds it up.
     readonly property bool canChange: !!folderModel && folderModel.writable
+    readonly property bool inTrash: !!pane && pane.trash
 
     function report(err) { host.problem = err; }
     /// Picks `name` once the folder shows it.
     function selectName(name) { pane.keep = [pane.folder + "/" + name]; }
-    function openMenu() { menu.popup(); }
+    function openMenu() { (inTrash ? trashMenu : menu).popup(); }
 
     function openExternally() {
         if (paths.length === 1 && !clip.openExternally(paths[0]))
@@ -53,9 +55,32 @@ Item {
             return err;
         });
     }
+    /// Delete: to the trash, or in the trash itself for good (after asking).
     function trash() {
-        if (paths.length > 0)
+        if (paths.length === 0)
+            return;
+        if (!inTrash) {
             report(jobs.trash(paths));
+            return;
+        }
+        const gone = paths;
+        confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)), "Delete", () => report(jobs.erase(gone)));
+    }
+    /// Properties of what is selected, or of this folder when nothing is.
+    function properties() {
+        if (rows.length > 0)
+            props.show(rows);
+        else if (pane && !pane.listed)
+            props.show([App.props.info(pane.folder)]);
+    }
+    function propertiesOf(path) { props.show([App.props.info(path)]); }
+    function restore() {
+        if (paths.length > 0)
+            report(jobs.restore(paths));
+    }
+    function emptyTrash() {
+        confirm.ask("Empty the trash?", "Everything in the trash will be deleted for good. This can't be undone.",
+                    "Empty trash", () => report(jobs.emptyTrash()));
     }
     function newFolder(thenOpen) {
         names.ask("New folder", "Make folder", "", name => {
@@ -89,6 +114,19 @@ Item {
     }
 
     NamePopup { id: names }
+    ConfirmPopup { id: confirm }
+    PropsPopup { id: props }
+    UqMenu {
+        id: trashMenu
+        UqMenuItem { text: "Restore"; enabled: acts.rows.length > 0; onTriggered: acts.restore() }
+        UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: acts.rows.length > 0; onTriggered: acts.copy(false) }
+        MenuSeparator {}
+        UqMenuItem { text: "Delete for good…"; keys: "Delete"; enabled: acts.rows.length > 0; onTriggered: acts.trash() }
+        UqMenuItem { text: "Empty trash…"; enabled: !!acts.folderModel && acts.folderModel.count > 0; onTriggered: acts.emptyTrash() }
+        MenuSeparator {}
+        UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
+        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; enabled: acts.rows.length > 0; onTriggered: acts.properties() }
+    }
     ConflictPopup {}
 
     UqMenu {
@@ -127,6 +165,7 @@ Item {
             checked: App.config.show_hidden === "true"
             onTriggered: App.setConfig("show_hidden", checked ? "true" : "false")
         }
+        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: !!acts.host.manager; height: visible ? implicitHeight : 0; onTriggered: acts.properties() }
     }
 
     // Window-wide keys. A focused text field takes Ctrl+C/X/V/A and Delete first.
@@ -136,8 +175,9 @@ Item {
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
     Shortcut { sequence: "F2"; enabled: acts.canChange; onActivated: acts.rename() }
-    Shortcut { sequences: [StandardKey.Delete]; enabled: acts.canChange; onActivated: acts.trash() }
+    Shortcut { sequences: [StandardKey.Delete]; enabled: acts.canChange || acts.inTrash; onActivated: acts.trash() }
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
+    Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
     Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: acts.openMenu() }
 }
