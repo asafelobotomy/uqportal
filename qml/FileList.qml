@@ -180,10 +180,13 @@ Rectangle {
             hoverEnabled: true
             Accessible.name: name
             Accessible.selected: picked
-            background: Rectangle {
-                radius: Theme.radiusControl
-                color: row.picked || pane.dropRow === row.index ? Theme.selection : row.hovered ? Theme.hover : "transparent"
-                border.color: pane.dropRow === row.index || (row.GridView.isCurrentItem && view.activeFocus) ? Qt.alpha(Theme.accent, 0.8) : "transparent"
+            // uQ's one look for a choice: picked is solid, under the pointer (or a drop) seen through.
+            background: UqPick {
+                id: pick
+                selected: row.picked
+                hovered: row.hovered || pane.dropRow === row.index
+                focused: row.GridView.isCurrentItem && view.activeFocus
+                fade: false
             }
             contentItem: pane.grid ? tile : line
             // The grid's cell: a big thumbnail (or icon) over the name, two lines at most.
@@ -204,6 +207,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: row.name
+                    color: pick.ink
                     small: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -229,6 +233,7 @@ Rectangle {
                     Layout.fillWidth: !row.where
                     Layout.maximumWidth: parent.width * 0.6
                     text: row.name
+                    color: pick.ink
                     elide: Text.ElideMiddle
                     opacity: row.hidden ? 0.7 : 1
                 }
@@ -237,7 +242,7 @@ Rectangle {
                     Layout.fillWidth: true
                     visible: row.where !== ""
                     text: pane.trash ? "from " + Logic.tilde(row.where, App.fs.home) : "in " + row.where
-                    muted: true
+                    color: pick.inkMuted
                     small: true
                     elide: Text.ElideLeft
                 }
@@ -245,20 +250,20 @@ Rectangle {
                     Layout.preferredWidth: 150
                     visible: pane.showType
                     text: pane.showType ? App.fs.typeName(row.mime) : ""
-                    muted: true
+                    color: pick.inkMuted
                     elide: Text.ElideRight
                 }
                 Txt {
                     Layout.preferredWidth: 80
                     text: Logic.formatSize(row.size, row.isDir)
-                    muted: true
+                    color: pick.inkMuted
                     horizontalAlignment: Text.AlignRight
                 }
                 Txt {
                     Layout.preferredWidth: 96
                     Layout.rightMargin: 4
                     text: Logic.formatDate(pane.recent || pane.trash ? row.used : row.modified, pane.now)
-                    muted: true
+                    color: pick.inkMuted
                     horizontalAlignment: Text.AlignRight
                 }
             }

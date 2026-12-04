@@ -3,10 +3,13 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import UqPortal
 
-// A menu entry in the theme: a tick when checked, the text, and its key on the right.
+// A menu entry in the theme: a tick when checked, the text, and its key on the right. It marks
+// a choice as uQ does (UqPick): the entry under the pointer or the keyboard is seen through, the
+// one of several that is in effect (`current`: List or Grid, the sort order) is solid.
 MenuItem {
     id: item
     property string keys
+    property bool current: false
 
     implicitWidth: 260
     implicitHeight: 32
@@ -14,9 +17,11 @@ MenuItem {
     rightPadding: 12
     indicator: null
     arrow: null
-    background: Rectangle {
-        radius: Theme.radiusControl
-        color: item.highlighted ? Theme.selection : "transparent"
+    background: UqPick {
+        id: pick
+        selected: item.current
+        hovered: item.highlighted
+        usable: item.enabled
     }
     contentItem: RowLayout {
         spacing: 8
@@ -24,9 +29,9 @@ MenuItem {
         Txt {
             Layout.preferredWidth: 14
             text: item.checkable && item.checked ? "✓" : ""
-            color: Theme.accent
+            color: item.current ? pick.ink : Theme.accent
         }
-        Txt { Layout.fillWidth: true; text: item.text }
-        Txt { text: item.keys; muted: true; small: true }
+        Txt { Layout.fillWidth: true; text: item.text; color: pick.ink }
+        Txt { text: item.keys; small: true; color: pick.inkMuted }
     }
 }

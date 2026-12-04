@@ -15,6 +15,7 @@ UqMenu {
         keys: "Ctrl+1"
         checkable: true
         checked: menu.cfg.view !== "grid"
+        current: checked
         onTriggered: App.setConfig("view", "list")
     }
     UqMenuItem {
@@ -22,6 +23,7 @@ UqMenu {
         keys: "Ctrl+2"
         checkable: true
         checked: menu.cfg.view === "grid"
+        current: checked
         onTriggered: App.setConfig("view", "grid")
     }
     UqMenuItem {
@@ -73,6 +75,7 @@ UqMenu {
             text: modelData[1]
             checkable: true
             checked: menu.cfg.sort === modelData[0]
+            current: checked
             onTriggered: App.setConfig("sort", modelData[0])
         }
     }
