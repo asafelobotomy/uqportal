@@ -17,6 +17,7 @@ Rectangle {
     readonly property double now: Date.now()
     readonly property bool grid: App.config.view === "grid"
     readonly property bool recent: dialog.folder === "recent:"
+    readonly property bool trash: dialog.folder === "trash:"
     readonly property bool thumbs: App.config.thumbnails !== "false"
     readonly property bool manager: !!dialog.host.manager
     /// The file manager, when wide enough, says what each file is.
@@ -43,10 +44,10 @@ Rectangle {
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
-        onPositionChanged: drag => pane.dropRow = pane.manager ? pane.folderRowAt(drag.x, drag.y) : -1
+        onPositionChanged: drag => pane.dropRow = pane.manager && !pane.trash ? pane.folderRowAt(drag.x, drag.y) : -1
         onExited: pane.dropRow = -1
         onDropped: drop => {
-            const row = pane.manager ? pane.folderRowAt(drop.x, drop.y) : -1;
+            const row = pane.manager && !pane.trash ? pane.folderRowAt(drop.x, drop.y) : -1;
             pane.dropRow = -1;
             const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
             const onto = row >= 0 ? pane.folderModel.get(row).path : "";
@@ -80,7 +81,7 @@ Rectangle {
         Head { Layout.fillWidth: true; text: "Name"; key: "name" }
         Head { Layout.preferredWidth: 150; visible: pane.showType; text: "Type" }
         Head { Layout.preferredWidth: 80; text: "Size"; key: "size"; horizontalAlignment: Text.AlignRight }
-        Head { Layout.preferredWidth: 96; text: pane.recent ? "Used" : "Modified"; key: pane.recent ? "" : "modified"; horizontalAlignment: Text.AlignRight }
+        Head { Layout.preferredWidth: 96; text: pane.recent ? "Used" : pane.trash ? "Deleted" : "Modified"; key: pane.recent || pane.trash ? "" : "modified"; horizontalAlignment: Text.AlignRight }
     }
 
     GridView {
@@ -219,7 +220,7 @@ Rectangle {
                 Txt {
                     Layout.fillWidth: true
                     visible: row.where !== ""
-                    text: "in " + row.where
+                    text: pane.trash ? "from " + Logic.tilde(row.where, App.fs.home) : "in " + row.where
                     muted: true
                     small: true
                     elide: Text.ElideLeft
@@ -240,7 +241,7 @@ Rectangle {
                 Txt {
                     Layout.preferredWidth: 96
                     Layout.rightMargin: 4
-                    text: Logic.formatDate(pane.recent ? row.used : row.modified, pane.now)
+                    text: Logic.formatDate(pane.recent || pane.trash ? row.used : row.modified, pane.now)
                     muted: true
                     horizontalAlignment: Text.AlignRight
                 }
@@ -308,6 +309,7 @@ Rectangle {
                 : pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
                 : pane.folderModel.error !== "" ? pane.folderModel.error
                 : pane.folderModel.search !== "" ? "Nothing here or below matches “" + pane.folderModel.search + "”."
+                : pane.trash ? "The trash is empty."
                 : pane.dialog.filter ? "No " + pane.dialog.filter.name + " in this folder."
                 : pane.dialog.pickFolder ? "No folders in here." : "This folder is empty."
         }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.1
+
+- **The trash is a place.** Trash in the file manager's side list shows what was deleted, under
+  its own name, with where it came from and when. Right-click for Restore (back to where it
+  was; if something else has its name now it stays in the trash and says so), Copy, Delete for
+  good and Empty trash. The last two ask first, and Enter on the question cancels, because they
+  are the only things in uQportal that can't be undone. Dragging files onto the list while the
+  trash is open moves them to it. It is the same trash Dolphin, Nautilus and Thunar use. Trashes
+  on other drives are not listed yet.
+- **Properties** (Alt+Enter, or the right-click menu): type, size, where it is, when it was
+  changed and made, its owner, and in words whether you can open and change it. A folder's size
+  is counted in the background ("4.2 GB in 310 files and 12 folders") and never holds the window
+  up; several selected things are added up. Other apps' "Properties" requests open it too.
+- In the trash and in search results, home is written `~` so the folder a file came from fits.
+
 ## 0.4.0
 
 uQportal's first file manager window. Dolphin stays uQ's default file manager for now; this is
@@ -31,8 +46,8 @@ there to try beside it.
 - Commands are unchanged (`status`, `enable`, `disable`, `config`, `service`). A mistyped
   command is refused with the help text instead of being taken for a folder.
 
-Still to come before it can replace Dolphin: the trash as a place with Restore, Properties, the
-apps' own right-click entries, Open with, new files from templates, network places and phones.
+Still to come before it can replace Dolphin: the apps' own right-click entries, Open with, new
+files from templates, network places and phones.
 
 ## 0.3.1
 

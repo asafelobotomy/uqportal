@@ -8,7 +8,10 @@
 #      file selected;
 #   4. a file dragged onto a folder row moves into it, and Ctrl+Z brings it back;
 #   5. Enter on a file opens it in the app set for its type (a stub that notes what it was given);
-#   6. the commands without a window still answer (`uqportal status`), and a typo is refused.
+#   6. the commands without a window still answer (`uqportal status`), and a typo is refused;
+#   7. Delete moves a file to the trash; in the Trash place Restore puts it back, and Delete asks
+#      first (Enter cancels) before deleting for good;
+#   8. Properties (Alt+Enter, and FileManager1.ShowItemProperties).
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -168,6 +171,66 @@ for _ in $(seq 25); do [ -f "$work/opened" ] && break; sleep 0.2; done
 [ "$(cat "$work/opened" 2>/dev/null)" = "$D/notes.txt" ] || fail "Enter on notes.txt didn't open it in the text app: $(cat "$work/opened" 2>/dev/null)"
 shot 34-status
 echo "ok: Enter on a text file started the app set for text files with that file"
+
+# 7. The trash: Delete sends a file there, Restore brings it back, Delete in the trash asks first.
+in_trash() { find "$XDG_DATA_HOME/Trash/files" "$XDG_DATA_HOME/Trash/info" -mindepth 1 2>/dev/null | wc -l; }
+side_trash() { xdotool mousemove 70 $((r0 + 145)) click 1; expect_title Trash "the Trash place didn't open"; sleep 0.6; }
+xdotool mousemove 420 $((r0 + 68)) click 1 # budget.ods
+sleep 0.3
+xdotool key Delete
+for _ in $(seq 25); do [ -e "$D/budget.ods" ] || break; sleep 0.2; done
+[ ! -e "$D/budget.ods" ] || fail "Delete didn't move budget.ods to the trash"
+side_trash
+shot 35-trash
+xdotool mousemove 420 "$r0" click 3
+sleep 0.5
+shot 36-trash-menu
+xdotool mousemove_relative 30 16 click 1 # Restore, the first entry
+for _ in $(seq 25); do [ -f "$D/budget.ods" ] && break; sleep 0.2; done
+[ "$(cat "$D/budget.ods" 2>/dev/null)" = "Q3 numbers" ] || fail "Restore didn't put budget.ods back"
+[ "$(in_trash)" = 0 ] || fail "Restore left something in the trash"
+echo "ok: Delete moved a file to the trash, and Restore in the Trash place put it back"
+xdotool key alt+Left
+expect_title Documents "back from the trash"
+xdotool mousemove 420 $((r0 + 68)) click 1
+sleep 0.3
+xdotool key Delete
+for _ in $(seq 25); do [ -e "$D/budget.ods" ] || break; sleep 0.2; done
+side_trash
+xdotool mousemove 420 "$r0" click 1
+sleep 0.3
+xdotool key Delete
+sleep 0.6
+shot 37-delete-for-good
+xdotool key Return # Cancel has the keyboard: Enter must not delete
+sleep 0.4
+[ "$(in_trash)" = 2 ] || fail "Enter on the question deleted the file"
+xdotool key Delete
+sleep 0.5
+xdotool key Tab space # the Delete button
+for _ in $(seq 25); do [ "$(in_trash)" = 0 ] && break; sleep 0.2; done
+[ "$(in_trash)" = 0 ] || fail "Delete for good left the file in the trash"
+[ ! -e "$D/budget.ods" ] || fail "the deleted file is back in Documents"
+echo "ok: Delete in the trash asked first (Enter cancelled), then deleted for good"
+xdotool key alt+Left
+expect_title Documents "back from the trash"
+
+# 8. Properties: Alt+Enter on a folder counts what is in it; another app can ask for them too.
+xdotool mousemove 420 $((r0 + 34)) click 1 # Reports
+sleep 0.3
+xdotool key alt+Return
+sleep 1.2
+shot 38-properties
+xdotool key Return # Close
+sleep 0.3
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
+    --method org.freedesktop.FileManager1.ShowItemProperties "['file://$D/notes.txt']" '' >/dev/null \
+    || fail "FileManager1.ShowItemProperties wasn't answered"
+sleep 1
+shot 39-properties-asked
+xdotool key Return
+sleep 0.3
+echo "ok: Properties opened from Alt+Enter and from another app's request"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

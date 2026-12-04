@@ -90,7 +90,7 @@ bool Manager::ensureWindow()
     return true;
 }
 
-bool Manager::show(const QStringList &paths, bool items)
+bool Manager::show(const QStringList &paths, bool items, bool properties)
 {
     if (!ensureWindow())
         return false;
@@ -103,6 +103,8 @@ bool Manager::show(const QStringList &paths, bool items)
         QMetaObject::invokeMethod(m_window, "openTab", Q_ARG(QVariant, folder ? p : fi.absolutePath()),
                                   Q_ARG(QVariant, folder ? QString() : p));
     }
+    if (properties && !paths.isEmpty())
+        QMetaObject::invokeMethod(m_window, "showProperties", Q_ARG(QVariant, paths.last()));
     m_window->show();
     m_window->raise();
     m_window->requestActivate();
@@ -111,7 +113,9 @@ bool Manager::show(const QStringList &paths, bool items)
 
 void FileManager1::ShowFolders(const QStringList &uris, const QString &) { m_manager->show(toPaths(uris)); }
 void FileManager1::ShowItems(const QStringList &uris, const QString &) { m_manager->show(toPaths(uris), true); }
-// Properties come with the next release; until then the item is shown in its folder.
-void FileManager1::ShowItemProperties(const QStringList &uris, const QString &) { m_manager->show(toPaths(uris), true); }
+void FileManager1::ShowItemProperties(const QStringList &uris, const QString &)
+{
+    m_manager->show(toPaths(uris), true, true);
+}
 
 } // namespace uqportal

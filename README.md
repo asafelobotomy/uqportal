@@ -7,7 +7,7 @@ uQ's file manager, file picker and Open with dialog.
 `uqportal` (uQportal in the launcher) opens the file manager: tabs, a list with a Type column or
 a grid of thumbnails, search as you type, drives you can mount and eject, drag onto a folder to
 move, safe copies with progress and Undo, and "Show in folder" for other apps. It is new and
-still gaining what Dolphin has (the trash as a place, Properties, apps' right-click entries), so
+still gaining what Dolphin has (Open with, apps' right-click entries, network places), so
 Dolphin stays uQ's default for now.
 
 The picker is the same folder view, shown to apps that ask for a file. Firefox, Brave, Chromium, Electron apps and every Flatpak
@@ -22,6 +22,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 | ![Right-click menu](docs/screenshots/8-menu.png) | ![Rename](docs/screenshots/7-rename.png) |
 | ![Grid of thumbnails](docs/screenshots/11-grid.png) | ![Search below the folder](docs/screenshots/16-search-below.png) |
 | ![A name that is already there](docs/screenshots/17-conflict.png) | ![A copy in progress](docs/screenshots/18-progress.png) |
+| ![The trash](docs/screenshots/36-trash-menu.png) | ![Properties](docs/screenshots/38-properties.png) |
 | ![Recent](docs/screenshots/15-recent.png) | ![A network drive that went away](docs/screenshots/10-dead-mount.png) |
 
 ## What it does
@@ -58,7 +59,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Ctrl+L (location).
 - **In the file manager too**: tabs (Ctrl+T, Ctrl+W, Ctrl+Tab, middle click a folder), forward
   (Alt+Right), reload (F5), drag onto a folder to move or copy, a Type column, and a status line
-  with the selection's size and the drive's free space.
+  with the selection's size and the drive's free space. Trash is a place with Restore, Delete
+  for good and Empty trash, and Alt+Enter shows Properties (a folder's size is counted in the
+  background).
 
 ## Use it
 

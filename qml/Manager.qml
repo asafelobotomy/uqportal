@@ -62,7 +62,9 @@ Window {
     /// Double click or Enter: into a folder, or the file in the app that opens it.
     function rowActivated(row) {
         const item = pane.model.get(row);
-        if (item.isDir)
+        if (pane.trash)
+            problem = "“" + item.name + "” is in the trash. Restore it first to open it.";
+        else if (item.isDir)
             pane.go(item.path);
         else if (!App.clipboard.openExternally(item.path))
             problem = "Couldn't open “" + item.name + "”. No app is set to open it.";
@@ -73,6 +75,10 @@ Window {
         const target = onto !== "" && paths.indexOf(onto) < 0 ? onto : folder;
         if (target === "recent:" || paths.length === 0)
             return false;
+        if (target === "trash:") {
+            problem = App.jobs.trash(paths);
+            return true;
+        }
         App.jobs.transfer(paths, target, !copy && fs.sameDrive(paths[0], target));
         return true;
     }
@@ -121,6 +127,8 @@ Window {
         tabs.append({ start: folder, select: select || "" });
         current = tabs.count - 1;
     }
+    /// "Properties" asked for by another app (FileManager1.ShowItemProperties).
+    function showProperties(path) { acts.propertiesOf(path); }
     function closeTab(i) {
         if (tabs.count <= 1) {
             win.close();
@@ -199,6 +207,7 @@ Window {
                 Layout.preferredWidth: 196
                 Layout.fillHeight: true
                 current: win.folder
+                showTrash: true
                 onPicked: path => win.go(path)
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }

@@ -10,6 +10,8 @@ Rectangle {
     id: side
     property string current
     property bool showRecent: true
+    /// The file manager lists the trash; a picker has no use for it.
+    property bool showTrash: false
     signal picked(string path)
     /// Something to tell the person: an error, or a note such as “can be pulled out now”.
     signal said(string text, bool error)
@@ -18,7 +20,7 @@ Rectangle {
     property var places: side.read()
     readonly property var drives: App.drives
     function read() {
-        const fixed = App.fs.places().filter(p => side.showRecent || p.path !== "recent:");
+        const fixed = App.fs.places().filter(p => (side.showRecent || p.path !== "recent:") && (side.showTrash || p.path !== "trash:"));
         if (!drives.available)
             return fixed;
         // The disk service knows more than /run/media: also what isn't mounted yet.

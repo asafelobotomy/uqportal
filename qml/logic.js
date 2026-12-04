@@ -39,8 +39,8 @@ function formatDate(ms, nowMs) {
 
 /// The path bar's buttons for `path`: [{label, path}], starting at Home when the path is in it.
 function crumbs(path, home) {
-    if (path === "recent:")
-        return [{ label: "Recent", path: path }];
+    if (path === "recent:" || path === "trash:")
+        return [{ label: path === "trash:" ? "Trash" : "Recent", path: path }];
     var out = [];
     var rest = path;
     var base = "";
@@ -240,11 +240,39 @@ function waitingText(n) {
 function tabTitle(folder, home) {
     if (folder === "recent:")
         return "Recent";
+    if (folder === "trash:")
+        return "Trash";
     if (folder === home)
         return "Home";
     if (folder === "/" || folder === "")
         return "Computer";
     return folder.slice(folder.lastIndexOf("/") + 1);
+}
+
+/// Properties' Size line from a count {bytes, files, folders, whole, done}: "Counting…" until it
+/// is done, a plain size for one file, else the size and what it is made of.
+function totalText(total, oneFile) {
+    if (!total || !total.done)
+        return "Counting…";
+    var size = formatSize(total.bytes, false) + (total.whole ? "" : " or more");
+    if (oneFile)
+        return total.bytes >= 1000 ? size + " (" + total.bytes + " bytes)" : size;
+    var parts = [total.files === 1 ? "1 file" : total.files + " files"];
+    if (total.folders > 0)
+        parts.push(total.folders === 1 ? "1 folder" : total.folders + " folders");
+    return size + " in " + parts.join(" and ");
+}
+
+/// A date in full: "4 Dec 2026, 14:05".
+function formatFullDate(ms) {
+    var d = new Date(ms);
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear() + ", " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+
+/// What the trash's delete question says for `names` (the things picked).
+function eraseText(names) {
+    var what = names.length === 1 ? "“" + names[0] + "”" : names.length + " items";
+    return what + " will be deleted for good. This can't be undone.";
 }
 
 /// The status line: how many items the folder shows, or what is selected (with its size when
@@ -262,4 +290,11 @@ function statusText(count, picked, loading) {
     }
     var what = picked.length === 1 ? "“" + picked[0].name + "” selected" : picked.length + " of " + count + " selected";
     return dirs ? what : what + ", " + formatSize(bytes, false);
+}
+
+/// A path with the home folder written "~", for places where room is short.
+function tilde(path, home) {
+    if (home && path === home)
+        return "~";
+    return home && path.indexOf(home + "/") === 0 ? "~" + path.slice(home.length) : path;
 }

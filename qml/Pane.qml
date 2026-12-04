@@ -22,6 +22,9 @@ Item {
     readonly property var actions: host.actions
     readonly property var filter: host.filter
     readonly property bool pickFolder: host.pickFolder
+    /// Recent and the trash are lists, not folders: nothing is made or pasted in them.
+    readonly property bool trash: folder === "trash:"
+    readonly property bool listed: folder === "recent:" || trash
     /// The folder changed by go(), back() or forward().
     signal navigated()
     signal said(string problem)
@@ -44,7 +47,7 @@ Item {
     function go(path) {
         const p = fs.resolve(path, folder);
         // A network folder is opened without a look first: the list says if it doesn't answer.
-        if (p !== "recent:" && !fs.isSlow(p) && !fs.isDir(p)) {
+        if (p !== "recent:" && p !== "trash:" && !fs.isSlow(p) && !fs.isDir(p)) {
             said("“" + path + "” isn't a folder.");
             return;
         }
@@ -76,7 +79,7 @@ Item {
         navigated();
     }
     function up() {
-        if (folder === "recent:")
+        if (listed)
             go(fs.home);
         else if (folder !== "/")
             go(fs.parentOf(folder));
