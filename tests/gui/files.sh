@@ -17,7 +17,9 @@
 #  11. a file dragged onto a place in the side list moves there;
 #  12. F3 shows two folders side by side: drag across, F6 to switch sides;
 #  13. F2 with several files picked renames them together, as one thing to undo;
-#  14. Compress packs what is picked into an archive, Extract here unpacks one.
+#  14. Compress packs what is picked into an archive, Extract here unpacks one;
+#  15. settings changed from outside reach the open window: Delete asks first (confirm_trash),
+#      and one click opens a folder (single_click).
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -413,6 +415,29 @@ xdotool key ctrl+z
 for _ in $(seq 25); do [ -e "$D/notes (copy).txt" ] || break; sleep 0.2; done
 [ ! -e "$D/notes (copy).txt" ] && [ -f "$D/notes.zip" ] || fail "Ctrl+Z didn't take the unpacked file back: $(ls -A "$D")"
 echo "ok: Compress packed a file into a zip, Extract here unpacked it under a free name, Ctrl+Z took that back"
+
+# 15. Settings changed from outside (uQ Settings does it this way) reach the open window.
+"$build/uqportal" config set confirm_trash true >/dev/null
+sleep 0.8
+xdotool key Delete # notes.zip is still picked
+sleep 0.6
+shot 53-ask-before-trash
+xdotool key Return
+sleep 0.5
+[ -f "$D/notes.zip" ] || fail "with confirm_trash, Enter on the question still moved the file to the trash"
+xdotool key Delete
+sleep 0.5
+xdotool key Tab space
+for _ in $(seq 25); do [ -e "$D/notes.zip" ] || break; sleep 0.2; done
+[ ! -e "$D/notes.zip" ] || fail "the question's button didn't move the file to the trash"
+"$build/uqportal" config set confirm_trash false >/dev/null
+"$build/uqportal" config set single_click true >/dev/null
+sleep 0.8
+xdotool mousemove 500 ${ROW_Y:-155} click 1 # a folder row: Archive or Reports
+for _ in $(seq 25); do case "$(titled)" in Archive*|Reports*) break ;; esac; sleep 0.2; done
+case "$(titled)" in Archive*|Reports*) ;; *) fail "with single_click, one click didn't open the folder (the window is “$(titled)”)" ;; esac
+"$build/uqportal" config set single_click false >/dev/null
+echo "ok: settings changed from outside applied at once: Delete asked first, one click opened a folder"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

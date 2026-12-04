@@ -87,6 +87,17 @@ Item {
             tryVerify(() => fake.calls.some(c => c[0] === "run" && c[1] === "config-set" && c[2][0] === "show_hidden" && c[2][1] === "true"));
         }
 
+        function test_file_manager_switches() {
+            tryVerify(() => loader.item.config !== null);
+            compare(row("single_click").value, false);
+            compare(row("confirm_trash").value, false);
+            row("single_click").chosen(true);
+            tryVerify(() => fake.calls.some(c => c[0] === "run" && c[1] === "config-set" && c[2][0] === "single_click" && c[2][1] === "true"));
+            tryVerify(() => !loader.item.working);
+            row("confirm_trash").chosen(true);
+            tryVerify(() => fake.calls.some(c => c[0] === "run" && c[1] === "config-set" && c[2][0] === "confirm_trash" && c[2][1] === "true"));
+        }
+
         function test_bad_answer_shows_error() {
             fake.commands = Object.assign({}, fake.commands, { config: { error: "uqportal: not found" } });
             loader.source = "";

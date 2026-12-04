@@ -14,6 +14,9 @@
 #include "props.h"
 #include "opener.h"
 
+#include <QDir>
+#include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QIcon>
 #include <QQmlComponent>
 #include <QWindow>
@@ -49,6 +52,12 @@ void Ctl::finish(uint response, const QVariantMap &results)
 AppState::AppState(QObject *parent) : QObject(parent), m_theme(uqtheme::tokensPath("UQPORTAL_UQ_TOKENS"))
 {
     m_config = config::load();
+    // A change made elsewhere (uQ Settings, `uqportal config set`) reaches open windows: the
+    // settings file is swapped for a new one, so it is its folder that is watched.
+    const QString dir = QFileInfo(config::path()).absolutePath();
+    QDir().mkpath(dir);
+    auto *watch = new QFileSystemWatcher({dir}, this);
+    connect(watch, &QFileSystemWatcher::directoryChanged, this, &AppState::reloadConfig);
     connect(&m_theme, &uqtheme::Watcher::tokensChanged, this, &AppState::applyIconTheme);
     applyIconTheme();
 }
@@ -118,7 +127,10 @@ QObject *AppState::clipboard()
 
 void AppState::reloadConfig()
 {
-    m_config = config::load();
+    const QVariantMap now = config::load();
+    if (now == m_config)
+        return;
+    m_config = now;
     emit configChanged();
 }
 

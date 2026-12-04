@@ -87,7 +87,7 @@ uqportal config set show_hidden true
 
 `enable` adds two lines to `~/.config/xdg-desktop-portal/<desktop>-portals.conf` (for uQ,
 `hyprland-portals.conf`), keeping everything else in the file, and restarts xdg-desktop-portal.
-`disable` takes them away again. On uQ, Settings › Apps › File picker has the same switches.
+`disable` takes them away again. On uQ, Settings › Apps › Files has the same switches, and the file manager's own (open with one click, ask before moving to the trash).
 
 Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or its
 `widget.use-xdg-desktop-portal.file-picker` is 1); uQ sets that for its session.

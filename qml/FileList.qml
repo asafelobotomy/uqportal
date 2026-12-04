@@ -281,8 +281,11 @@ Rectangle {
                     view.currentIndex = row.index;
                     view.byClick = false;
                     pane.dialog.clickRow(row.index, mods);
+                    // The file manager can open with one click; Ctrl and Shift still only pick.
+                    if (pane.manager && mods === 0 && App.config.single_click === "true")
+                        pane.dialog.activateRow(row.index);
                 }
-                onDoubleTapped: pane.dialog.activateRow(row.index)
+                onDoubleTapped: if (!(pane.manager && App.config.single_click === "true")) pane.dialog.activateRow(row.index)
             }
             TapHandler {
                 acceptedButtons: Qt.MiddleButton

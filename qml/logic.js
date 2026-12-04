@@ -304,6 +304,12 @@ function eraseText(names) {
     return what + " will be deleted for good. This can't be undone.";
 }
 
+/// What the question before moving `names` to the trash says (the confirm_trash setting).
+function trashText(names) {
+    var what = names.length === 1 ? "“" + names[0] + "”" : names.length + " items";
+    return what + " will go to the trash. You can restore " + (names.length === 1 ? "it" : "them") + " from there.";
+}
+
 /// The status line: how many items the folder shows, or what is selected (with its size when
 /// only files are; a folder's size isn't known without counting it).
 function statusText(count, picked, loading) {

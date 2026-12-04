@@ -75,6 +75,10 @@ const QList<Key> &keys()
          QStringLiteral("Show thumbnails of pictures, videos and documents")},
         {QStringLiteral("search_below"), QStringLiteral("true"), kBool,
          QStringLiteral("Searching also looks in the folders below this one")},
+        {QStringLiteral("single_click"), QStringLiteral("false"), kBool,
+         QStringLiteral("In the file manager, one click opens a file or folder (Ctrl+click picks it)")},
+        {QStringLiteral("confirm_trash"), QStringLiteral("false"), kBool,
+         QStringLiteral("In the file manager, ask before moving things to the trash")},
         {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
          QStringLiteral("Open where the app last picked a file, or always in your home folder")},
     };
