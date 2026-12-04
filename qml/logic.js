@@ -403,3 +403,14 @@ function renameProblem(plan) {
         return "“" + first.to + "” is already here.";
     return "“" + first.from + "” would be left without a name.";
 }
+
+/// What a search's find says beside its name: where it is ("in Reports/2025"), the line found
+/// inside it in quotes, or both.
+function findText(where, line) {
+    const parts = [];
+    if (where)
+        parts.push("in " + where);
+    if (line)
+        parts.push("“" + line + "”");
+    return parts.join(" · ");
+}

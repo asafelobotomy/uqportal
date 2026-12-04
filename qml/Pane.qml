@@ -42,6 +42,7 @@ Item {
         globs: pane.filter ? pane.filter.globs : []
         search: pane.search
         searchBelow: App.config.search_below !== "false"
+        searchInside: App.config.search_inside === "true"
         onFolderChanged: { pane.clearSelection(); pane.askScanner(); }
         onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
         onModelReset: { pane.restoreSelection(); pane.askScanner(); }

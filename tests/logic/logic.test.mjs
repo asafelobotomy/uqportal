@@ -103,6 +103,13 @@ test("tabTitle", () => {
     assert.equal(L.tabTitle("recent:", "/home/u"), "Recent");
 });
 
+test("what a search's find says", () => {
+    assert.equal(L.findText("Reports/2025", ""), "in Reports/2025");
+    assert.equal(L.findText("", "the quarterly numbers"), "“the quarterly numbers”");
+    assert.equal(L.findText("a", "b"), "in a · “b”");
+    assert.equal(L.findText("", ""), "");
+});
+
 test("flagged by oysterAV", () => {
     assert.equal(L.flaggedText("Eicar-Test"), "Flagged by oysterAV: Eicar-Test");
     assert.equal(L.flaggedText("a threat"), "Flagged by oysterAV");

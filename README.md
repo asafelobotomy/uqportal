@@ -49,6 +49,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   that has gone away (NFS, SMB, sshfs, rclone…) says it is waiting while the rest of the dialog
   keeps working, the way KDE's and GTK's pickers don't.
 - **Search below**: two or more letters in the search box also find files in the folders below.
+- **Search inside files**: with "Search inside files too" on, three or more letters also find the
+  text files holding them, each with the line found. No index: it reads when asked.
 - **Drag and drop**: drag files out to any app, or drop one on the dialog to pick it.
 - **Recent**: the files apps used lately, newest first (Open dialogs).
 - It opens at the size it was last left at.

@@ -57,3 +57,9 @@ case "\$3" in
 esac
 EOF
 chmod +x "$work/bin/oyst-cli"
+# Letters, for the search inside files: one file named for the word, one holding it, one below.
+mkdir -p "$HOME/Letters/Drafts"
+echo "plots 1 to 40" > "$HOME/Letters/allotment map.txt"
+printf 'Dear council,\n\nI am writing about the allotment gate on Mill Lane.\n' > "$HOME/Letters/to the council.txt"
+printf '# Reply\n\nThe allotment committee meets on Tuesday.\n' > "$HOME/Letters/Drafts/reply.md"
+echo "milk, eggs" > "$HOME/Letters/shopping.txt"

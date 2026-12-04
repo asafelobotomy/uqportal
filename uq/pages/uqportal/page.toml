@@ -55,6 +55,11 @@ label = "Search subfolders too"
 keywords = ["search", "find", "subfolders", "recursive"]
 
 [[setting]]
+id = "search_inside"
+label = "Search inside files too"
+keywords = ["search", "find", "contents", "words", "text", "inside"]
+
+[[setting]]
 id = "single_click"
 label = "Open with one click"
 keywords = ["single click", "double click", "open", "mouse"]
@@ -105,4 +110,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|single_click|confirm_trash)$" }, { name = "value", pattern = "^(true|false|name|modified|size|last|home|list|grid)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash)$" }, { name = "value", pattern = "^(true|false|name|modified|size|last|home|list|grid)$" }]

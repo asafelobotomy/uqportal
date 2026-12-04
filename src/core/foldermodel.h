@@ -33,10 +33,12 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool writable READ writable NOTIFY loadingChanged)
     // Searching below the folder too (the search box with two or more letters).
     Q_PROPERTY(bool searchBelow MEMBER m_searchBelow WRITE setSearchBelow NOTIFY optionsChanged)
+    // Searching inside text files too (three or more letters).
+    Q_PROPERTY(bool searchInside MEMBER m_searchInside WRITE setSearchInside NOTIFY optionsChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
 
 public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line };
     Q_ENUM(Role)
 
     using Item = FileItem;
@@ -60,7 +62,8 @@ public:
     QString error() const { return m_error; }
     bool loading() const { return m_loading; }
     bool slow() const { return m_slow; }
-    bool searching() const { return m_deepWatch.isRunning(); }
+    bool searching() const { return m_deepWatch.isRunning() || m_insideWatch.isRunning(); }
+    void setSearchInside(bool v);
     void setSearchBelow(bool v);
     /// Whether files can be made in the folder, once it has loaded.
     bool writable() const { return m_writable; }
@@ -111,6 +114,9 @@ private:
     bool m_searchBelow = true;
     QList<Item> m_deep; // finds below the folder, shown after the folder's own
     QFutureWatcher<FolderBatch> m_deepWatch;
+    bool m_searchInside = false;
+    QList<Item> m_inside; // finds inside files, here and below
+    QFutureWatcher<FolderBatch> m_insideWatch;
     QTimer m_searchDelay;
     QFileSystemWatcher m_watch;
     QTimer m_debounce;

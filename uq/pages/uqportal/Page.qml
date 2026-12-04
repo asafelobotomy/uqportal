@@ -146,6 +146,15 @@ SettingsPage {
                 enabled: page.config !== null && !page.working
                 onChosen: v => page.run("config-set", ["search_below", v ? "true" : "false"])
             }
+            SwitchRow {
+                settingId: "search_inside"
+                label: "Search inside files too"
+                highlight: page.highlight
+                value: page.value("search_inside") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["search_inside", v ? "true" : "false"])
+                HelpTip { tip: "Typing three or more letters also finds text files that hold them, and shows the line. Files over 4 MB are not read." }
+            }
             SettingRow {
                 settingId: "view"
                 label: "Show files as"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0
+
+- **Search inside files.** With "Search inside files too" switched on (the view menu, or uQ
+  Settings), three or more letters in the search box also find the text files that hold them,
+  in the folder and the folders below, after the files named for them. Each find shows the line
+  it was found on. It reads plain text of any kind (notes, Markdown, code, CSV, config), not
+  PDFs or office documents. There is no index and nothing runs in the background: it reads when
+  asked, skips files over 4 MB, other programs' stores (`.git`, `node_modules`, `.cache` and
+  the like) and network folders, and stops at 200 finds. Off by default.
+
 ## 0.9.0
 
 - **oysterAV's word on a folder.** With oysterAV 0.13.0 or newer installed, a file it has

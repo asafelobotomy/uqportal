@@ -30,6 +30,7 @@ add_library(uqportal_core STATIC
     src/core/places.cpp src/core/places.h
     src/core/foldermodel.cpp src/core/foldermodel.h
     src/core/folderloader.cpp src/core/folderloader.h
+    src/core/insidesearch.cpp src/core/insidesearch.h
     src/core/mounts.cpp src/core/mounts.h
     src/core/thumbnails.cpp src/core/thumbnails.h
     src/core/recent.cpp src/core/recent.h
@@ -92,7 +93,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer archive jobs drives network admin scan)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer archive jobs drives network admin scan insidesearch)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})
