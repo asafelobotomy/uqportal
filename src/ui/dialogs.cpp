@@ -4,6 +4,7 @@
 #include "config.h"
 #include "fileops.h"
 #include "drives.h"
+#include "admin.h"
 #include "network.h"
 #include "jobs.h"
 #include "foldermodel.h"
@@ -64,6 +65,13 @@ QObject *AppState::drives()
     if (!m_drives)
         m_drives = new Drives(this);
     return m_drives;
+}
+
+QObject *AppState::admin()
+{
+    if (!m_admin)
+        m_admin = new Admin(this);
+    return m_admin;
 }
 
 QObject *AppState::network()

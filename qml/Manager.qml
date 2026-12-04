@@ -318,6 +318,7 @@ Window {
             Layout.fillWidth: true
             pane: win.pane
             problem: win.problem
+            asAdmin: acts.asAdmin
             onDismissed: win.problem = ""
         }
     }

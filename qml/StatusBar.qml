@@ -10,6 +10,8 @@ Rectangle {
     id: bar
     property var pane: null
     property string problem: ""
+    /// The folder is the administrator's: changes there ask for the password.
+    property bool asAdmin: false
     signal dismissed()
     readonly property double free: pane ? App.fs.freeBytes(pane.folder) : -1
 
@@ -29,6 +31,12 @@ Rectangle {
             Accessible.name: text
             text: bar.problem !== "" ? bar.problem
                 : bar.pane ? Logic.statusText(bar.pane.model.count, bar.pane.selectedItems(), bar.pane.model.loading) : ""
+        }
+        Txt {
+            visible: bar.problem === "" && bar.asAdmin
+            small: true
+            color: Theme.accent
+            text: App.admin.working ? "Working as administrator…" : "Administrator's folder: changes ask for the password"
         }
         Txt {
             visible: bar.problem === "" && bar.free >= 0

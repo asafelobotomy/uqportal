@@ -45,6 +45,7 @@ add_library(uqportal_core STATIC
     src/core/drivelist.cpp src/core/drivelist.h
     src/core/drives.cpp src/core/drives.h
     src/core/network.cpp src/core/network.h
+    src/core/admin.cpp src/core/admin.h
     src/core/uqtheme.cpp src/core/uqtheme.h
     src/core/uqdiag.cpp src/core/uqdiag.h
 )
@@ -62,6 +63,10 @@ qt_add_executable(uqportal
     src/ui/clipboard.cpp src/ui/clipboard.h
 )
 target_include_directories(uqportal PRIVATE src/ui)
+
+# What pkexec starts for a change in an administrator's folder (src/core/admin.h).
+add_executable(uqportal-admin src/admin_main.cpp)
+target_link_libraries(uqportal-admin PRIVATE uqportal_core)
 
 # Must be set before the module is defined, or qmldir lists Theme as a plain type.
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -86,7 +91,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer archive jobs drives network)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer archive jobs drives network admin)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})
@@ -96,6 +101,10 @@ endif()
 
 include(GNUInstallDirs)
 install(TARGETS uqportal RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS uqportal-admin RUNTIME DESTINATION lib/uqportal)
+set(UQPORTAL_ADMIN_PATH "${CMAKE_INSTALL_PREFIX}/lib/uqportal/uqportal-admin")
+configure_file(data/io.github.asafelobotomy.uqportal.admin.policy.in io.github.asafelobotomy.uqportal.admin.policy @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.asafelobotomy.uqportal.admin.policy DESTINATION ${CMAKE_INSTALL_DATADIR}/polkit-1/actions)
 install(FILES data/uq.portal DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal/portals)
 install(FILES data/org.freedesktop.impl.portal.desktop.uq.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
 install(FILES data/uqportal.service DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/systemd/user)
