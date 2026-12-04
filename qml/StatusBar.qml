@@ -1,0 +1,50 @@
+import QtQuick
+import QtQuick.Layouts
+import UqPortal
+import "logic.js" as Logic
+
+// The file manager's bottom line: how many items the folder holds and how much is picked, with
+// the free space on its drive at the right. When something went wrong it says that instead,
+// until it is clicked away.
+Rectangle {
+    id: bar
+    property var pane: null
+    property string problem: ""
+    signal dismissed()
+    readonly property double free: pane ? App.fs.freeBytes(pane.folder) : -1
+
+    implicitHeight: 30
+    color: problem !== "" ? Qt.alpha(Theme.error, 0.16) : Theme.surface
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Theme.gapOut
+        anchors.rightMargin: Theme.gapOut
+        spacing: Theme.gap
+        Txt {
+            Layout.fillWidth: true
+            small: true
+            muted: bar.problem === ""
+            elide: Text.ElideRight
+            Accessible.name: text
+            text: bar.problem !== "" ? bar.problem
+                : bar.pane ? Logic.statusText(bar.pane.model.count, bar.pane.selectedItems(), bar.pane.model.loading) : ""
+        }
+        Txt {
+            visible: bar.problem === "" && bar.free >= 0
+            small: true
+            muted: true
+            text: Logic.formatSize(bar.free, false) + " free"
+        }
+        Txt {
+            visible: bar.problem !== ""
+            small: true
+            text: "Dismiss"
+            color: Theme.accent
+        }
+    }
+    TapHandler {
+        enabled: bar.problem !== ""
+        onTapped: bar.dismissed()
+    }
+}

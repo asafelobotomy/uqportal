@@ -1,6 +1,16 @@
 # uQportal
 
-uQ's file picker and Open with dialog. Firefox, Brave, Chromium, Electron apps and every Flatpak
+uQ's file manager, file picker and Open with dialog.
+
+![The file manager](docs/screenshots/33-drag-onto-folder.png)
+
+`uqportal` (uQportal in the launcher) opens the file manager: tabs, a list with a Type column or
+a grid of thumbnails, search as you type, drives you can mount and eject, drag onto a folder to
+move, safe copies with progress and Undo, and "Show in folder" for other apps. It is new and
+still gaining what Dolphin has (the trash as a place, Properties, apps' right-click entries), so
+Dolphin stays uQ's default for now.
+
+The picker is the same folder view, shown to apps that ask for a file. Firefox, Brave, Chromium, Electron apps and every Flatpak
 ask the desktop portal (xdg-desktop-portal) for their Open, Save and "Open with" dialogs. On uQ
 those used to be GTK's; uQportal answers instead, in the uQ theme, and follows theme changes live.
 
@@ -46,10 +56,15 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
   sort order, folders first and previews are remembered for every app.
 - Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Ctrl+L (location).
+- **In the file manager too**: tabs (Ctrl+T, Ctrl+W, Ctrl+Tab, middle click a folder), forward
+  (Alt+Right), reload (F5), drag onto a folder to move or copy, a Type column, and a status line
+  with the selection's size and the drive's free space.
 
 ## Use it
 
 ```sh
+uqportal            # the file manager, in your home folder
+uqportal ~/Music    # … in a folder (each folder given gets a tab; a file is shown selected)
 uqportal enable     # apps that ask the portal get uQ's dialogs (Bindle does this on uQ)
 uqportal disable    # back to the dialogs they used before
 uqportal status

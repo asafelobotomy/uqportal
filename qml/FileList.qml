@@ -18,6 +18,11 @@ Rectangle {
     readonly property bool grid: App.config.view === "grid"
     readonly property bool recent: dialog.folder === "recent:"
     readonly property bool thumbs: App.config.thumbnails !== "false"
+    readonly property bool manager: !!dialog.host.manager
+    /// The file manager, when wide enough, says what each file is.
+    readonly property bool showType: manager && !grid && width > 640
+    /// The folder row files are being dragged over (-1: none); a drop goes into it.
+    property int dropRow: -1
 
     color: Theme.bg
     function forceActiveFocus() { view.forceActiveFocus(); }
@@ -27,16 +32,38 @@ Rectangle {
         const rows = dialog.selected[row] ? dialog.selectedRows() : [row];
         return rows.map(r => Logic.fileUri(folderModel.get(r).path)).join("\r\n");
     }
+    /// The folder row at a point of this pane, or -1.
+    function folderRowAt(x, y) {
+        const r = view.indexAt(x - view.x + view.contentX, y - view.y + view.contentY);
+        return r >= 0 && folderModel.get(r).isDir ? r : -1;
+    }
 
-    // A file dropped on the dialog from another app: go to its folder and pick it (Save: take
-    // its name too). A folder dropped goes into it.
+    // Files dropped here. The picker goes to their folder and picks them (Save takes the name
+    // too); the file manager moves or copies them in, into the folder row under them if any.
     DropArea {
         anchors.fill: parent
         keys: ["text/uri-list"]
+        onPositionChanged: drag => pane.dropRow = pane.manager ? pane.folderRowAt(drag.x, drag.y) : -1
+        onExited: pane.dropRow = -1
         onDropped: drop => {
+            const row = pane.manager ? pane.folderRowAt(drop.x, drop.y) : -1;
+            pane.dropRow = -1;
             const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
-            if (paths.length > 0 && pane.dialog.dropped(paths))
+            const onto = row >= 0 ? pane.folderModel.get(row).path : "";
+            if (paths.length > 0 && pane.dialog.dropped(paths, onto, drop.proposedAction === Qt.CopyAction))
                 drop.acceptProposedAction();
+        }
+    }
+
+    // A column's heading; a click sorts by it.
+    component Head: Txt {
+        property string key
+        muted: true
+        small: true
+        font.weight: key !== "" && App.config.sort === key ? Font.DemiBold : Font.Normal
+        TapHandler {
+            enabled: parent.key !== ""
+            onTapped: App.setConfig("sort", parent.key)
         }
     }
 
@@ -50,9 +77,10 @@ Rectangle {
         height: pane.grid ? 0 : 30
         visible: !pane.grid
         spacing: Theme.gap
-        Txt { Layout.fillWidth: true; text: "Name"; muted: true; small: true }
-        Txt { Layout.preferredWidth: 80; text: "Size"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
-        Txt { Layout.preferredWidth: 96; text: pane.recent ? "Used" : "Modified"; muted: true; small: true; horizontalAlignment: Text.AlignRight }
+        Head { Layout.fillWidth: true; text: "Name"; key: "name" }
+        Head { Layout.preferredWidth: 150; visible: pane.showType; text: "Type" }
+        Head { Layout.preferredWidth: 80; text: "Size"; key: "size"; horizontalAlignment: Text.AlignRight }
+        Head { Layout.preferredWidth: 96; text: pane.recent ? "Used" : "Modified"; key: pane.recent ? "" : "modified"; horizontalAlignment: Text.AlignRight }
     }
 
     GridView {
@@ -137,8 +165,8 @@ Rectangle {
             Accessible.selected: picked
             background: Rectangle {
                 radius: Theme.radiusControl
-                color: row.picked ? Theme.selection : row.hovered ? Theme.hover : "transparent"
-                border.color: row.GridView.isCurrentItem && view.activeFocus ? Qt.alpha(Theme.accent, 0.8) : "transparent"
+                color: row.picked || pane.dropRow === row.index ? Theme.selection : row.hovered ? Theme.hover : "transparent"
+                border.color: pane.dropRow === row.index || (row.GridView.isCurrentItem && view.activeFocus) ? Qt.alpha(Theme.accent, 0.8) : "transparent"
             }
             contentItem: pane.grid ? tile : line
             // The grid's cell: a big thumbnail (or icon) over the name, two lines at most.
@@ -197,6 +225,13 @@ Rectangle {
                     elide: Text.ElideLeft
                 }
                 Txt {
+                    Layout.preferredWidth: 150
+                    visible: pane.showType
+                    text: pane.showType ? App.fs.typeName(row.mime) : ""
+                    muted: true
+                    elide: Text.ElideRight
+                }
+                Txt {
                     Layout.preferredWidth: 80
                     text: Logic.formatSize(row.size, row.isDir)
                     muted: true
@@ -219,8 +254,13 @@ Rectangle {
                 }
                 onDoubleTapped: pane.dialog.activateRow(row.index)
             }
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton
+                onTapped: pane.dialog.openInTab(row.index)
+            }
             // Drag the picked files (or this one) out to another app, as file:// URIs: a chat,
-            // an editor, Dolphin. Nautilus's picker lost this (GNOME 49); KDE's has it.
+            // an editor, Dolphin. Nautilus's picker lost this (GNOME 49); KDE's has it. From the
+            // file manager the drag may also move them (onto a folder, another tab's window).
             DragHandler {
                 id: dragger
                 target: null
@@ -236,11 +276,11 @@ Rectangle {
                     // the drop), so nothing that changes meanwhile can cancel it.
                     row.Drag.mimeData = { "text/uri-list": pane.dragUris(row.index) };
                     row.Drag.active = true;
-                    row.Drag.startDrag(Qt.CopyAction);
+                    row.Drag.startDrag(row.Drag.supportedActions);
                     row.Drag.active = false;
                 }
             }
-            Drag.supportedActions: Qt.CopyAction
+            Drag.supportedActions: pane.manager ? Qt.CopyAction | Qt.MoveAction : Qt.CopyAction
         }
     }
 

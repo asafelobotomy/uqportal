@@ -4,13 +4,13 @@
 # published copy (version and checksum filled in, plus .SRCINFO) into its `aur` artifact.
 
 pkgname=uqportal
-pkgver=0.3.1
+pkgver=0.4.0
 pkgrel=1
-pkgdesc="uQ's file picker and Open with dialog: an xdg-desktop-portal backend in the uQ theme"
+pkgdesc="uQ's file manager, file picker and Open with dialog (an xdg-desktop-portal backend) in the uQ theme"
 arch=('x86_64' 'aarch64')
 url='https://github.com/asafelobotomy/uqportal'
 license=('GPL-3.0-or-later')
-depends=('xdg-desktop-portal' 'qt6-base>=6.9' 'qt6-declarative>=6.9' 'qt6-svg' 'glibc' 'gcc-libs' 'hicolor-icon-theme')
+depends=('xdg-desktop-portal' 'qt6-base>=6.9' 'qt6-declarative>=6.9' 'qt6-svg' 'glibc' 'gcc-libs' 'hicolor-icon-theme' 'xdg-utils')
 makedepends=('cmake' 'ninja' 'qt6-tools')
 optdepends=('qt6-wayland: run natively on Wayland'
             'papirus-icon-theme: the icons uQ uses'

@@ -2,26 +2,28 @@ import QtQuick
 import QtQuick.Controls
 import UqPortal
 
-// What a file manager window lets you do, on the right-click menu and the usual keys: open in
+// What the picker and the file manager let you do, on the right-click menu and the usual keys: open in
 // the default app, copy, cut, paste, rename, move to the trash, copy path, new folder, new file,
 // select all and bookmark. Copy and paste go through the system clipboard, so they work with
 // Dolphin, Nautilus and Thunar too. A text field with the keyboard keeps its own Ctrl+C/V.
 // Everything that changes a file goes through App.jobs, so Ctrl+Z takes it back.
 Item {
     id: acts
-    required property var dialog
-    required property var folderModel
+    /// The folder on show (the current tab's) and the window around it.
+    required property var pane
+    required property var host
+    readonly property var folderModel: pane ? pane.model : null
     readonly property var ops: App.ops
     readonly property var jobs: App.jobs
     readonly property var clip: App.clipboard
-    readonly property var rows: dialog.selectedRows().map(r => folderModel.get(r)).filter(i => !!i.name)
+    readonly property var rows: pane ? pane.selectedItems() : []
     readonly property var paths: rows.map(i => i.path)
     // From the folder's load (off the window's thread), so a network folder never holds it up.
-    readonly property bool canChange: folderModel.writable
+    readonly property bool canChange: !!folderModel && folderModel.writable
 
-    function report(err) { dialog.problem = err; }
+    function report(err) { host.problem = err; }
     /// Picks `name` once the folder shows it.
-    function selectName(name) { dialog.keep = [dialog.folder + "/" + name]; }
+    function selectName(name) { pane.keep = [pane.folder + "/" + name]; }
     function openMenu() { menu.popup(); }
 
     function openExternally() {
@@ -36,7 +38,7 @@ Item {
         const f = clip.files();
         if (f.paths.length === 0)
             return;
-        jobs.transfer(f.paths, dialog.folder, f.cut);
+        jobs.transfer(f.paths, pane.folder, f.cut);
         if (f.cut)
             clip.clear();
     }
@@ -57,9 +59,9 @@ Item {
     }
     function newFolder(thenOpen) {
         names.ask("New folder", "Make folder", "", name => {
-            const err = jobs.newFolder(dialog.folder, name);
+            const err = jobs.newFolder(pane.folder, name);
             if (err === "" && thenOpen)
-                dialog.go(dialog.folder + "/" + name);
+                pane.go(pane.folder + "/" + name);
             else if (err === "")
                 selectName(name);
             return err;
@@ -67,18 +69,18 @@ Item {
     }
     function newFile() {
         names.ask("New file", "Make file", "", name => {
-            const err = jobs.newFile(dialog.folder, name);
+            const err = jobs.newFile(pane.folder, name);
             if (err === "")
                 selectName(name);
             return err;
         });
     }
-    function copyPath() { clip.copyText((paths.length > 0 ? paths : [dialog.folder]).join("\n")); }
+    function copyPath() { clip.copyText((paths.length > 0 ? paths : [pane.folder]).join("\n")); }
     function bookmark() {
         const dirs = rows.filter(i => i.isDir).map(i => i.path);
-        report(ops.bookmark(dirs.length === 1 ? dirs[0] : dialog.folder));
+        report(ops.bookmark(dirs.length === 1 ? dirs[0] : pane.folder));
     }
-    function selectAll() { dialog.selectAll(); }
+    function selectAll() { pane.selectAll(); }
     function undo() { report(jobs.undo()); }
 
     Connections {
@@ -93,8 +95,12 @@ Item {
         id: menu
         readonly property bool one: acts.rows.length === 1
         readonly property bool any: acts.rows.length > 0
-        UqMenuItem { text: menu.one && acts.rows[0].isDir ? "Open folder" : "Pick"; enabled: menu.one; onTriggered: acts.dialog.activateRow(acts.dialog.selectedRows()[0]) }
-        UqMenuItem { text: "Open in default app"; enabled: menu.one; onTriggered: acts.openExternally() }
+        UqMenuItem { text: menu.one && acts.rows[0].isDir ? "Open folder" : acts.host.openLabel; enabled: menu.one; onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0]) }
+        UqMenuItem {
+            text: acts.host.manager ? "Open in new tab" : "Open in default app"
+            enabled: menu.one && (!acts.host.manager || acts.rows[0].isDir)
+            onTriggered: acts.host.manager ? acts.host.openTab(acts.paths[0], "") : acts.openExternally()
+        }
         MenuSeparator {}
         UqMenuItem {
             text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
@@ -132,6 +138,6 @@ Item {
     Shortcut { sequence: "F2"; enabled: acts.canChange; onActivated: acts.rename() }
     Shortcut { sequences: [StandardKey.Delete]; enabled: acts.canChange; onActivated: acts.trash() }
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.dialog.saving || acts.dialog.pickFolder) }
+    Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: acts.openMenu() }
 }

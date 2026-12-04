@@ -99,6 +99,7 @@ public:
     bool open(const QString &type, Ctl *ctl, const QString &parentWindow);
     int openCount() const { return m_open; }
     AppState *app() { return m_app; }
+    QQmlEngine *engine() { return &m_engine; }
 
 private:
     QQmlEngine m_engine;

@@ -5,12 +5,13 @@ package, repo, paths and ids stay lowercase `uqportal`.
 
 | Path | What |
 |---|---|
-| `src/core/` | `uqportal_core`: no window. `request` (options vardict → Request, results vardict, the D-Bus struct types), `portalconf` (portals.conf text), `config` (settings, last folder per app), `apps` (desktop entries), `places` (side list, typed paths, New folder), `foldermodel` (the list), `folderloader` (reads a folder on a thread pool, in batches), `mounts` (network/autofs paths from mountinfo, `probe` with a time limit), `transfer` (copy/move into a folder: part names, clash hook, Steps), `journal` (undo of Steps, trash and restore), `jobs` (the queue QML uses as `App.jobs`: progress, conflict, Cancel, Undo), `drivelist` (which UDisks2 block devices are drives, their names and error sentences; plain data) and `drives` (`App.drives`: the UDisks2 calls, all asynchronous), `cli`. Tests in `tests/core` use only this |
+| `src/core/` | `uqportal_core`: no window. `request` (options vardict → Request, results vardict, the D-Bus struct types), `portalconf` (portals.conf text), `config` (settings, last folder per app), `apps` (desktop entries), `places` (side list, typed paths, New folder), `foldermodel` (the list), `folderloader` (reads a folder on a thread pool, in batches), `mounts` (network/autofs paths from mountinfo, `probe` with a time limit), `transfer` (copy/move into a folder: part names, clash hook, Steps), `journal` (undo of Steps, trash and restore), `jobs` (the queue QML uses as `App.jobs`: progress, conflict, Cancel, Undo), `drivelist` (which UDisks2 block devices are drives, their names and error sentences; plain data) and `drives` (`App.drives`: the UDisks2 calls, all asynchronous), `cli`, `launch` (what a command line asks for: file manager, service or subcommand). Tests in `tests/core` use only this |
 | `src/ui/service` | the backend on the bus: a QDBusVirtualObject at /org/freedesktop/portal/desktop (FileChooser, AppChooser, Request.Close, Properties) |
 | `src/ui/dialogs` | one QML engine; a window per request with a `Ctl` it answers through; the `App` singleton |
-| `qml/` | the windows; pure helpers in `qml/logic.js` (Node-tested in `tests/logic`) |
+| `src/ui/manager` | the file manager window: one per process, the bus name `io.github.asafelobotomy.uqportal.files` (a second run forwards its paths), and org.freedesktop.FileManager1 |
+| `qml/` | the windows: `FileDialog` (picker) and `Manager` (file manager, app id `…uqportal.files` so uQ's float rule for the picker doesn't catch it) share `Pane` (one folder: navigation, selection, the list), `TopBar`, `Sidebar`, `Preview`, `FileActions`, `JobBar`. A shared part asks its window only through `host`/`dialog` (`manager`, `openLabel`, `rowClicked`, `rowActivated`, `dropped`, `typeAhead`, `problem`). Inside a tab's delegate an id named like an Item property (`top`) resolves to the property: go through `win`; pure helpers in `qml/logic.js` (Node-tested in `tests/logic`) |
 | `uq/pages/uqportal` | the uQ Settings page (uq_api 2); every command is a `uqportal` subcommand |
-| `data/` | `uq.portal`, the D-Bus activation file, the systemd user unit, the hidden desktop file |
+| `data/` | `uq.portal`, the D-Bus activation file, the systemd user unit, the picker's hidden desktop file and the file manager's launcher entry (`….files.desktop`) |
 
 Rules: every reply to the portal waits for the window (`setDelayedReply`), and every request ends
 exactly once (`Ctl::finish`). Read a vardict with `vardict()`, never `qdbus_cast<QVariantMap>`
@@ -21,7 +22,7 @@ under 400 lines of code (`scripts/check-loc.sh`).
 
 Verify: `cmake --build build && ctest --test-dir build && node --test 'tests/**/*.test.mjs' &&
 QT_QPA_PLATFORM=offscreen qmltestrunner -import tests/uq/stub -input tests/uq/tst_page.qml &&
-sh tests/gui/smoke.sh build shots` (`ONLY_PORTAL=1` runs only the xdg-desktop-portal check,
+sh tests/gui/smoke.sh build shots && sh tests/gui/files.sh build shots` (files.sh drives the file manager window; its row positions assume the tab strip is showing; `ONLY_PORTAL=1` runs only the xdg-desktop-portal check,
 `SMOKE_TRACE=1` traces it; `SMOKE_DEAD_MOUNT=/mnt/nas SMOKE_DEAD_PID=<sshfs pid>` adds the
 dead-network-mount check: mount a local sshfs, the script freezes it with SIGSTOP).
 

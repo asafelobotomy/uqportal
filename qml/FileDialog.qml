@@ -16,18 +16,17 @@ Window {
     readonly property bool pickFolder: req.directory || req.kind === "savemany"
     readonly property var fs: App.fs
 
-    property string folder: req.startFolder
-    property var backStack: []
-    property var selected: ({})
-    /// Paths to pick again once the folder reloads (what was picked, or what was just made).
-    property var keep: []
+    readonly property alias folder: pane.folder
+    readonly property alias backStack: pane.backStack
     readonly property var actions: acts
-    property int anchorRow: -1
     property int filterIndex: req.currentFilter
     property var choiceValues: ({})
     property string problem: ""
     /// Save: the path waiting for "Replace", or "" when nothing waits.
     property string replacing: ""
+    readonly property var model: pane.model
+    readonly property string openLabel: "Pick"
+    readonly property bool manager: false
     readonly property var filter: filterIndex >= 0 ? req.filters[filterIndex] : null
 
     title: Logic.title(req)
@@ -52,46 +51,15 @@ Window {
     palette.dark: Theme.border
     palette.light: Theme.overlay
 
-    FolderModel {
-        id: model
-        folder: win.folder
-        showHidden: App.config.show_hidden === "true"
-        sortKey: App.config.sort
-        foldersFirst: App.config.folders_first !== "false"
-        dirsOnly: win.pickFolder
-        globs: win.filter ? win.filter.globs : []
-        search: top.searchText
-        searchBelow: App.config.search_below !== "false"
-        onFolderChanged: win.clearSelection()
-        onModelAboutToBeReset: if (win.keep.length === 0) win.keep = win.selectedRows().map(r => model.get(r).path)
-        onModelReset: win.restoreSelection()
-    }
-
-    function go(path) {
-        const p = fs.resolve(path, folder);
-        // A network folder is opened without a look first: the list says if it doesn't answer.
-        if (p !== "recent:" && !fs.isSlow(p) && !fs.isDir(p)) {
-            problem = "“" + path + "” isn't a folder.";
-            return;
-        }
-        if (p !== folder)
-            backStack = backStack.concat([folder]);
-        problem = "";
-        replacing = "";
-        top.clearSearch();
-        folder = p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p;
-        list.forceActiveFocus();
-    }
-    function back() {
-        if (backStack.length === 0)
-            return;
-        const p = backStack[backStack.length - 1];
-        backStack = backStack.slice(0, -1);
-        folder = p;
-    }
+    function go(path) { pane.go(path); }
+    function back() { pane.back(); }
+    function up() { pane.up(); }
+    function focusList() { pane.focusList(); }
+    function selectedRows() { return pane.selectedRows(); }
+    function clickRow(row, mods) { pane.clickRow(row, mods); }
     /// Files dropped from another app: their folder, with them picked (Save takes the name).
     /// False when there is nothing to do with them.
-    function dropped(paths) {
+    function dropped(paths, onto, copy) {
         const first = paths[0];
         const kind = fs.kind(first);
         if (kind === "folder" && paths.length === 1) {
@@ -102,86 +70,26 @@ Window {
             return false;
         const parent = fs.parentOf(first);
         const inIt = paths.filter(p => fs.parentOf(p) === parent);
-        keep = req.multiple ? inIt : [first];
+        pane.keep = req.multiple ? inIt : [first];
         if (saving)
             bottom.setName(first.slice(first.lastIndexOf("/") + 1));
         if (parent !== folder)
             go(parent);
         else
-            restoreSelection();
+            pane.restoreSelection();
         return true;
     }
-    function up() {
-        if (folder === "recent:")
-            go(fs.home);
-        else if (folder !== "/")
-            go(fs.parentOf(folder));
-    }
-    /// Into the list, with the first row picked when none is.
-    function focusList() {
-        list.forceActiveFocus();
-        if (selectedRows().length === 0 && model.count > 0) {
-            list.setCurrent(0);
-            clickRow(0, 0);
-        }
-    }
     function typeAhead(text) { top.typeAhead(text); }
-    function clearSelection() {
-        selected = ({});
-        anchorRow = -1;
-    }
-    function selectAll() {
-        if (model.count > 0)
-            selected = Logic.rangeSet(0, model.count - 1);
-    }
-    /// After a reload: the kept paths that are still in this folder are picked again.
-    function restoreSelection() {
-        const s = {};
-        let last = -1;
-        for (const p of keep) {
-            const row = fs.parentOf(p) === folder ? model.indexOf(p.slice(p.lastIndexOf("/") + 1)) : -1;
-            if (row >= 0) {
-                s[row] = true;
-                last = row;
-            }
-        }
-        // Mid-load the kept paths may not be in yet: keep them for the next batch.
-        if (!model.loading)
-            keep = [];
-        selected = s;
-        anchorRow = last;
-        if (last >= 0)
-            list.setCurrent(last);
-    }
-    function selectedRows() {
-        return Object.keys(selected).map(k => parseInt(k)).filter(r => selected[r]).sort((a, b) => a - b);
-    }
-    /// A click on `row` with `mods` (Ctrl adds, Shift extends). Many can be picked for Copy or
-    /// Move to trash even when the app wants one; accept() says so then.
-    function clickRow(row, mods) {
-        if ((mods & Qt.ShiftModifier) && anchorRow >= 0) {
-            selected = Logic.rangeSet(anchorRow, row);
-        } else if (mods & Qt.ControlModifier) {
-            const s = Object.assign({}, selected);
-            s[row] = !s[row];
-            selected = s;
-            anchorRow = row;
-        } else {
-            const s = {};
-            s[row] = true;
-            selected = s;
-            anchorRow = row;
-        }
-        const item = model.get(row);
+    /// A click on a row. Many can be picked for Copy or Move to trash even when the app wants
+    /// one; accept() says so then.
+    function rowClicked(item) {
         if (saving && item.name && !item.isDir)
             bottom.setName(item.name);
         problem = "";
     }
     /// Double click or Enter on a row: into a folder, or pick the file.
-    function activateRow(row) {
+    function rowActivated(row) {
         const item = model.get(row);
-        if (!item.name)
-            return;
         if (item.isDir && !(req.directory && selectedRows().length > 1)) {
             go(item.path);
             return;
@@ -293,7 +201,7 @@ Window {
     Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
     Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
     Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
-    Shortcut { sequences: ["Alt+Left", StandardKey.Back]; onActivated: win.back() }
+    Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -321,17 +229,24 @@ Window {
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }
             Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }
-            FileList {
-                id: list
+            Pane {
+                id: pane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                dialog: win
-                folderModel: model
+                host: win
+                folder: win.req.startFolder
+                search: top.searchText
+                onSaid: problem => win.problem = problem
+                onNavigated: {
+                    win.problem = "";
+                    win.replacing = "";
+                    top.clearSearch();
+                }
             }
             Preview {
                 Layout.preferredWidth: 240
                 Layout.fillHeight: true
-                dialog: win
+                dialog: pane
                 folderModel: model
             }
         }
@@ -345,8 +260,8 @@ Window {
     }
     FileActions {
         id: acts
-        dialog: win
-        folderModel: model
+        pane: pane
+        host: win
     }
 
     Component.onCompleted: {
@@ -355,6 +270,6 @@ Window {
         if (saving)
             bottom.focusName();
         else
-            list.forceActiveFocus();
+            pane.forceActiveFocus();
     }
 }

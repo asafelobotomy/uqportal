@@ -235,3 +235,31 @@ function conflictText(c, nowMs) {
 function waitingText(n) {
     return n <= 0 ? "" : n === 1 ? "1 more waiting" : n + " more waiting";
 }
+
+/// What a tab (and the window) is called for `folder`.
+function tabTitle(folder, home) {
+    if (folder === "recent:")
+        return "Recent";
+    if (folder === home)
+        return "Home";
+    if (folder === "/" || folder === "")
+        return "Computer";
+    return folder.slice(folder.lastIndexOf("/") + 1);
+}
+
+/// The status line: how many items the folder shows, or what is selected (with its size when
+/// only files are; a folder's size isn't known without counting it).
+function statusText(count, picked, loading) {
+    if (picked.length === 0) {
+        if (count === 0)
+            return loading ? "Loading…" : "No items";
+        return count === 1 ? "1 item" : count + " items";
+    }
+    var bytes = 0, dirs = false;
+    for (var i = 0; i < picked.length; i++) {
+        dirs = dirs || picked[i].isDir;
+        bytes += picked[i].size > 0 ? picked[i].size : 0;
+    }
+    var what = picked.length === 1 ? "“" + picked[0].name + "” selected" : picked.length + " of " + count + " selected";
+    return dirs ? what : what + ", " + formatSize(bytes, false);
+}

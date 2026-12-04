@@ -4,13 +4,15 @@ import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
 
-// The dialog's top: title and asking app, back and up, the path as buttons (or a typed location
-// with Tab completion), the search box and the view menu.
+// The window's top: title and asking app, back and up, the path as buttons (or a typed location
+// with Tab completion), the search box and the view menu. The file manager has no title line:
+// there everything is on one row, with a forward button.
 Rectangle {
     id: bar
     required property var dialog
     readonly property alias searchText: search.text
     readonly property string locationText: locating ? location.text : ""
+    readonly property bool compact: !!dialog.manager
     property bool locating: false
     property var completions: []
 
@@ -18,6 +20,7 @@ Rectangle {
     color: Theme.surface
 
     function clearSearch() { search.text = ""; }
+    function focusSearch() { search.forceActiveFocus(); }
     function closeLocation() { locating = false; completions = []; }
     function clearAll() {
         clearSearch();
@@ -57,7 +60,9 @@ Rectangle {
         spacing: Theme.gap
 
         RowLayout {
+            id: titleRow
             Layout.fillWidth: true
+            visible: !bar.compact
             spacing: Theme.gap
             Image {
                 // The asking app's own icon, so it is clear who asks.
@@ -85,7 +90,9 @@ Rectangle {
             }
             Field {
                 id: search
+                parent: bar.compact ? navRow : titleRow
                 Layout.preferredWidth: 220
+                Layout.leftMargin: bar.compact ? Theme.gap : 0
                 placeholderText: "Search this folder"
                 Accessible.name: "Search this folder"
                 Keys.onDownPressed: bar.dialog.focusList()
@@ -94,6 +101,7 @@ Rectangle {
             }
             Btn {
                 id: viewBtn
+                parent: bar.compact ? navRow : titleRow
                 iconName: "application-menu"
                 ToolTip.text: "View options"
                 onClicked: viewMenu.open()
@@ -105,6 +113,7 @@ Rectangle {
         }
 
         RowLayout {
+            id: navRow
             Layout.fillWidth: true
             spacing: 4
             Btn {
@@ -112,6 +121,13 @@ Rectangle {
                 ToolTip.text: "Back (Alt+Left)"
                 enabled: bar.dialog.backStack.length > 0
                 onClicked: bar.dialog.back()
+            }
+            Btn {
+                visible: bar.compact
+                iconName: "go-next"
+                ToolTip.text: "Forward (Alt+Right)"
+                enabled: bar.compact && bar.dialog.forwardStack.length > 0
+                onClicked: bar.dialog.forward()
             }
             Btn {
                 iconName: "go-up"

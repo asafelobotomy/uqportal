@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4.0
+
+uQportal's first file manager window. Dolphin stays uQ's default file manager for now; this is
+there to try beside it.
+
+- **`uqportal` opens a file manager.** It is in the launcher as uQportal, and `uqportal ~/Music`
+  (or any folders, files or `file://` addresses) opens it there. It is the picker's own folder
+  view, so everything the picker does works the same: search as you type, the location bar with
+  Tab completion, the list and the grid of thumbnails, the preview, the side list with drives
+  you can mount and eject, the right-click menu, safe copies with progress and Stop, and Undo.
+  A double click or Enter opens a folder, or a file in the app set for its type.
+- **Tabs.** Ctrl+T opens one, Ctrl+W closes it, Ctrl+Tab and Ctrl+Shift+Tab step through them; a
+  middle click on a folder (or "Open in new tab") opens it in its own tab. Running `uqportal`
+  again hands its folders to the window that is already open instead of starting a second one.
+- **"Show in folder" from other apps.** While it runs, uQportal answers the call browsers and
+  download managers make (org.freedesktop.FileManager1): the file's folder opens with the file
+  selected. It only takes that call when no other file manager already has it.
+- **Drag files onto a folder** to move them into it (they copy instead to another drive, or
+  when Ctrl is held). The folder under the pointer lights up, name clashes ask first, and Ctrl+Z
+  takes the move back.
+- **A Type column** ("PNG image", "Plain text document") when the window is wide enough, and the
+  preview names the type the same way. A click on Name, Size or Modified sorts by it, in the
+  picker too.
+- **A status line** with how many items the folder holds, what is selected and its size, and
+  the free space on the drive. Problems show there until dismissed.
+- Back and forward (Alt+Left, Alt+Right), F5 to reload, Ctrl+F to search. The window opens at
+  the size it was last left at, separately from the picker.
+- Fixed: Alt+Left in the picker did nothing (the key was bound twice, so neither binding ran).
+- Commands are unchanged (`status`, `enable`, `disable`, `config`, `service`). A mistyped
+  command is refused with the help text instead of being taken for a folder.
+
+Still to come before it can replace Dolphin: the trash as a place with Restore, Properties, the
+apps' own right-click entries, Open with, new files from templates, network places and phones.
+
 ## 0.3.1
 
 - **Drives you can mount and eject.** The side list's Drives now come from the disk service

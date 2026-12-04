@@ -45,9 +45,10 @@ void rememberFolder(const QString &appId, const QString &folder);
 
 /// The file picker's size when it was last closed ("980x620" in $XDG_STATE_HOME/uqportal/window),
 /// within 640x420 and 4000x3000; 980x620 when none is saved.
-QSize windowSize();
+/// `which` names another window with its own size: "files" is the file manager (1120x700).
+QSize windowSize(const QString &which = {});
 /// Remembers the file picker's size for the next one (any app's), as GTK's and KDE's pickers do.
-void rememberWindowSize(const QSize &size);
+void rememberWindowSize(const QSize &size, const QString &which = {});
 
 /// Writes `data` to `file` through a temporary file and a rename, creating the folder.
 bool writeAtomically(const QString &file, const QByteArray &data);

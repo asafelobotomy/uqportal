@@ -1,0 +1,164 @@
+import QtQuick
+import UqPortal
+import "logic.js" as Logic
+
+// One folder on show: where it is, the way back and forward, what is picked, and the list
+// itself. The file picker has one; the file manager has one per tab. The window around it is
+// `host`, which says what a click and a double click mean (rowClicked, rowActivated), takes
+// typed keys and dropped files, and owns the file menu (actions).
+Item {
+    id: pane
+    required property var host
+    property string folder
+    property var backStack: []
+    property var forwardStack: []
+    property var selected: ({})
+    /// Paths to pick again once the folder reloads (what was picked, or what was just made).
+    property var keep: []
+    property int anchorRow: -1
+    property string search: ""
+    readonly property alias model: model
+    readonly property var fs: App.fs
+    readonly property var actions: host.actions
+    readonly property var filter: host.filter
+    readonly property bool pickFolder: host.pickFolder
+    /// The folder changed by go(), back() or forward().
+    signal navigated()
+    signal said(string problem)
+
+    FolderModel {
+        id: model
+        folder: pane.folder
+        showHidden: App.config.show_hidden === "true"
+        sortKey: App.config.sort
+        foldersFirst: App.config.folders_first !== "false"
+        dirsOnly: pane.pickFolder
+        globs: pane.filter ? pane.filter.globs : []
+        search: pane.search
+        searchBelow: App.config.search_below !== "false"
+        onFolderChanged: pane.clearSelection()
+        onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
+        onModelReset: pane.restoreSelection()
+    }
+
+    function go(path) {
+        const p = fs.resolve(path, folder);
+        // A network folder is opened without a look first: the list says if it doesn't answer.
+        if (p !== "recent:" && !fs.isSlow(p) && !fs.isDir(p)) {
+            said("“" + path + "” isn't a folder.");
+            return;
+        }
+        const next = p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p;
+        if (next !== folder) {
+            backStack = backStack.concat([folder]);
+            forwardStack = [];
+        }
+        folder = next;
+        navigated();
+        list.forceActiveFocus();
+    }
+    function back() {
+        if (backStack.length === 0)
+            return;
+        const p = backStack[backStack.length - 1];
+        backStack = backStack.slice(0, -1);
+        forwardStack = forwardStack.concat([folder]);
+        folder = p;
+        navigated();
+    }
+    function forward() {
+        if (forwardStack.length === 0)
+            return;
+        const p = forwardStack[forwardStack.length - 1];
+        forwardStack = forwardStack.slice(0, -1);
+        backStack = backStack.concat([folder]);
+        folder = p;
+        navigated();
+    }
+    function up() {
+        if (folder === "recent:")
+            go(fs.home);
+        else if (folder !== "/")
+            go(fs.parentOf(folder));
+    }
+    function forceActiveFocus() { list.forceActiveFocus(); }
+    /// Into the list, with the first row picked when none is.
+    function focusList() {
+        list.forceActiveFocus();
+        if (selectedRows().length === 0 && model.count > 0) {
+            list.setCurrent(0);
+            clickRow(0, 0);
+        }
+    }
+    function typeAhead(text) { host.typeAhead(text); }
+    /// Files dropped on the list; `onto` is the folder row they were let go over ("" for none).
+    function dropped(paths, onto, copy) { return host.dropped(paths, onto, copy); }
+    function clearSelection() {
+        selected = ({});
+        anchorRow = -1;
+    }
+    function selectAll() {
+        if (model.count > 0)
+            selected = Logic.rangeSet(0, model.count - 1);
+    }
+    /// After a reload: the kept paths that are still in this folder are picked again.
+    function restoreSelection() {
+        const s = {};
+        let last = -1;
+        for (const p of keep) {
+            const row = fs.parentOf(p) === folder ? model.indexOf(p.slice(p.lastIndexOf("/") + 1)) : -1;
+            if (row >= 0) {
+                s[row] = true;
+                last = row;
+            }
+        }
+        // Mid-load the kept paths may not be in yet: keep them for the next batch.
+        if (!model.loading)
+            keep = [];
+        selected = s;
+        anchorRow = last;
+        if (last >= 0)
+            list.setCurrent(last);
+    }
+    function selectedRows() {
+        return Object.keys(selected).map(k => parseInt(k)).filter(r => selected[r]).sort((a, b) => a - b);
+    }
+    function selectedItems() {
+        return selectedRows().map(r => model.get(r)).filter(i => !!i.name);
+    }
+    /// A click on `row` with `mods` (Ctrl adds, Shift extends).
+    function clickRow(row, mods) {
+        if ((mods & Qt.ShiftModifier) && anchorRow >= 0) {
+            selected = Logic.rangeSet(anchorRow, row);
+        } else if (mods & Qt.ControlModifier) {
+            const s = Object.assign({}, selected);
+            s[row] = !s[row];
+            selected = s;
+            anchorRow = row;
+        } else {
+            const s = {};
+            s[row] = true;
+            selected = s;
+            anchorRow = row;
+        }
+        host.rowClicked(model.get(row));
+    }
+    /// Middle click: a folder in a tab of its own, where there are tabs.
+    function openInTab(row) {
+        const item = model.get(row);
+        if (host.manager && item.isDir)
+            host.openTab(item.path, "");
+    }
+    /// Double click or Enter on a row.
+    function activateRow(row) {
+        if (model.get(row).name)
+            host.rowActivated(row);
+    }
+
+    FileList {
+        id: list
+        anchors.fill: parent
+        dialog: pane
+        folderModel: model
+    }
+}

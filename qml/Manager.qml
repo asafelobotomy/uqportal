@@ -1,0 +1,253 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Window
+import UqPortal
+import "logic.js" as Logic
+
+// The file manager window (`uqportal [folder…]`): the picker's folder view (Pane.qml) once per
+// tab, with the same places, search, preview and file menu around it. A double click opens a
+// folder here and a file in its app. manager.cpp calls openTab() for each path it is given.
+Window {
+    id: win
+    readonly property bool manager: true
+    readonly property var fs: App.fs
+    // What the shared parts ask a window: this one picks nothing and filters nothing.
+    readonly property var req: ({ kind: "open", multiple: true })
+    readonly property bool saving: false
+    readonly property bool pickFolder: false
+    readonly property var filter: null
+    readonly property string openLabel: "Open"
+    readonly property var actions: acts
+
+    property int current: 0
+    /// The tab on show; null only before the first tab is made.
+    property var pane: null
+    property var titles: []
+    property string problem: ""
+    // For the tabs: inside them `top` is an Item's own anchor, not the bar.
+    readonly property string searchText: top.searchText
+    function clearBar() { top.clearAll(); }
+    readonly property string folder: pane ? pane.folder : ""
+    readonly property var backStack: pane ? pane.backStack : []
+    readonly property var forwardStack: pane ? pane.forwardStack : []
+
+    title: titles[current] || "uQportal"
+    width: 1120
+    height: 700
+    minimumWidth: 640
+    minimumHeight: 420
+    color: Theme.bg
+
+    palette.window: Theme.bg
+    palette.base: Theme.surface
+    palette.alternateBase: Theme.surfaceAlt
+    palette.text: Theme.text
+    palette.windowText: Theme.text
+    palette.buttonText: Theme.text
+    palette.button: Theme.surfaceAlt
+    palette.highlight: Theme.accent
+    palette.highlightedText: Theme.accentText
+    palette.mid: Theme.border
+    palette.dark: Theme.border
+    palette.light: Theme.overlay
+
+    function go(path) { pane.go(path); }
+    function back() { pane.back(); }
+    function forward() { pane.forward(); }
+    function up() { pane.up(); }
+    function focusList() { pane.focusList(); }
+    function typeAhead(text) { top.typeAhead(text); }
+    function rowClicked(item) { problem = ""; }
+    /// Double click or Enter: into a folder, or the file in the app that opens it.
+    function rowActivated(row) {
+        const item = pane.model.get(row);
+        if (item.isDir)
+            pane.go(item.path);
+        else if (!App.clipboard.openExternally(item.path))
+            problem = "Couldn't open “" + item.name + "”. No app is set to open it.";
+    }
+    /// Files let go over the list: into the folder row under them, else into this folder. They
+    /// move within a drive and copy to another one, or copy when Ctrl is held.
+    function dropped(paths, onto, copy) {
+        const target = onto !== "" && paths.indexOf(onto) < 0 ? onto : folder;
+        if (target === "recent:" || paths.length === 0)
+            return false;
+        App.jobs.transfer(paths, target, !copy && fs.sameDrive(paths[0], target));
+        return true;
+    }
+    /// Enter in the location or the search box.
+    function accept() {
+        problem = "";
+        if (top.locationText !== "") {
+            const p = fs.resolve(top.locationText, folder);
+            const kind = fs.kind(p);
+            if (kind === "") {
+                problem = "There's nothing at “" + top.locationText + "”.";
+                return;
+            }
+            top.closeLocation();
+            if (kind === "file")
+                show(fs.parentOf(p), p);
+            else
+                go(p);
+            return;
+        }
+        if (top.searchText === "" || pane.model.count === 0)
+            return;
+        if (pane.selectedRows().length === 0)
+            pane.clickRow(0, 0);
+        pane.activateRow(pane.selectedRows()[0]);
+    }
+    /// `folder` in this tab, with `select` (a path in it) picked.
+    function show(folder, select) {
+        pane.keep = [select];
+        if (folder === pane.folder)
+            pane.restoreSelection();
+        else
+            pane.go(folder);
+    }
+    /// A tab for `folder`, with `select` picked when given. A folder that already has a tab is
+    /// shown in that one.
+    function openTab(folder, select) {
+        for (let i = 0; i < panes.count; i++) {
+            if (panes.itemAt(i).folder === folder) {
+                current = i;
+                if (select)
+                    show(folder, select);
+                return;
+            }
+        }
+        tabs.append({ start: folder, select: select || "" });
+        current = tabs.count - 1;
+    }
+    function closeTab(i) {
+        if (tabs.count <= 1) {
+            win.close();
+            return;
+        }
+        tabs.remove(i);
+        if (i < current || current >= tabs.count)
+            current--;
+        sync();
+    }
+    function step(by) { current = (current + by + tabs.count) % tabs.count; }
+    function sync() {
+        pane = current < panes.count ? panes.itemAt(current) : null;
+        const t = [];
+        for (let i = 0; i < panes.count; i++)
+            t.push(Logic.tabTitle(panes.itemAt(i).folder, fs.home));
+        titles = t;
+    }
+    onCurrentChanged: {
+        top.clearAll();
+        sync();
+        if (pane)
+            pane.forceActiveFocus();
+    }
+    // A copy or move in flight ends with the window: say so instead.
+    onClosing: close => {
+        if (App.jobs.busy) {
+            close.accepted = false;
+            problem = "Still copying or moving files. Wait for it to finish, or stop it first.";
+        }
+    }
+
+    ListModel { id: tabs }
+
+    Shortcut { sequences: [StandardKey.Cancel]; onActivated: top.clearAll() }
+    Shortcut { sequence: "Ctrl+L"; onActivated: top.openLocation(win.folder === fs.home ? "~/" : win.folder + "/") }
+    Shortcut { sequences: [StandardKey.Find]; onActivated: top.focusSearch() }
+    Shortcut { sequence: "Ctrl+H"; onActivated: App.setConfig("show_hidden", App.config.show_hidden === "true" ? "false" : "true") }
+    Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
+    Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
+    Shortcut { sequence: "Alt+Right"; onActivated: win.forward() }
+    Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
+    Shortcut { sequences: [StandardKey.Refresh]; onActivated: win.pane.model.reload() }
+    Shortcut { sequences: [StandardKey.AddTab]; onActivated: { tabs.append({ start: win.folder, select: "" }); win.current = tabs.count - 1; } }
+    Shortcut { sequence: "Ctrl+W"; onActivated: win.closeTab(win.current) }
+    Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: win.step(1) }
+    Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+PgUp"]; onActivated: win.step(-1) }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        TopBar {
+            id: top
+            Layout.fillWidth: true
+            dialog: win
+        }
+        TabStrip {
+            Layout.fillWidth: true
+            visible: tabs.count > 1
+            titles: win.titles
+            current: win.current
+            onPicked: i => win.current = i
+            onClosed: i => win.closeTab(i)
+        }
+        Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
+
+            Sidebar {
+                Layout.preferredWidth: 196
+                Layout.fillHeight: true
+                current: win.folder
+                onPicked: path => win.go(path)
+                onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
+            }
+            Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }
+            StackLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: win.current
+                Repeater {
+                    id: panes
+                    model: tabs
+                    onItemAdded: (index, item) => {
+                        win.sync();
+                        if (index === win.current)
+                            item.forceActiveFocus();
+                    }
+                    Pane {
+                        required property int index
+                        required property string start
+                        required property string select
+                        host: win
+                        folder: start
+                        keep: select !== "" ? [select] : []
+                        search: index === win.current ? win.searchText : ""
+                        onFolderChanged: win.sync()
+                        onSaid: problem => win.problem = problem
+                        onNavigated: if (index === win.current) win.clearBar()
+                    }
+                }
+            }
+            Preview {
+                Layout.preferredWidth: 240
+                Layout.fillHeight: true
+                dialog: win.pane
+                folderModel: win.pane ? win.pane.model : null
+            }
+        }
+        JobBar { id: jobBar; Layout.fillWidth: true }
+        Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
+        StatusBar {
+            Layout.fillWidth: true
+            pane: win.pane
+            problem: win.problem
+            onDismissed: win.problem = ""
+        }
+    }
+    FileActions {
+        id: acts
+        pane: win.pane
+        host: win
+    }
+}

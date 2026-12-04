@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QMimeDatabase>
+#include <QStorageInfo>
 #include <QStandardPaths>
 #include <QStringDecoder>
 #include <QUrl>
@@ -170,6 +172,34 @@ QString Fs::parentOf(const QString &path) const
     const QString p = QDir::cleanPath(path);
     const qsizetype cut = p.lastIndexOf(QLatin1Char('/'));
     return cut <= 0 ? QStringLiteral("/") : p.left(cut);
+}
+
+QString Fs::typeName(const QString &mime) const
+{
+    if (mime == QLatin1String("inode/directory"))
+        return QStringLiteral("Folder");
+    const QMimeType t = QMimeDatabase().mimeTypeForName(mime);
+    QString c = t.isValid() ? t.comment() : QString();
+    if (c.isEmpty())
+        return mime;
+    c[0] = c.at(0).toUpper();
+    return c;
+}
+
+bool Fs::sameDrive(const QString &a, const QString &b) const
+{
+    if (mounts::isSlow(a) || mounts::isSlow(b))
+        return false;
+    const QStorageInfo sa(a), sb(b);
+    return sa.isValid() && sb.isValid() && sa.rootPath() == sb.rootPath();
+}
+
+double Fs::freeBytes(const QString &path) const
+{
+    if (!path.startsWith(QLatin1Char('/')) || mounts::isSlow(path))
+        return -1;
+    const QStorageInfo s(path);
+    return s.isValid() && s.bytesTotal() > 0 ? double(s.bytesAvailable()) : -1;
 }
 
 QString Fs::textPreview(const QString &path) const

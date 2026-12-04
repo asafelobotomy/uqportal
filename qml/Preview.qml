@@ -7,10 +7,11 @@ import "logic.js" as Logic
 // with its name, type and size. Hidden when preview is off or nothing is selected.
 Rectangle {
     id: prev
+    /// The folder on show (Pane.qml); null in the file manager before its first tab.
     required property var dialog
     required property var folderModel
-    readonly property var rows: dialog.selectedRows()
-    readonly property var item: rows.length === 1 ? folderModel.get(rows[0]) : null
+    readonly property var rows: dialog ? dialog.selectedRows() : []
+    readonly property var item: rows.length === 1 && folderModel ? folderModel.get(rows[0]) : null
     readonly property string text: item && !item.isDir && !item.isImage && visible ? App.fs.textPreview(item.path) : ""
 
     visible: App.config.preview !== "false" && item !== null && !!item.name
@@ -74,7 +75,7 @@ Rectangle {
         }
         Txt {
             Layout.fillWidth: true
-            text: prev.item ? [prev.item.mime, Logic.formatSize(prev.item.size, prev.item.isDir)].filter(s => s).join(" · ") : ""
+            text: prev.item ? [App.fs.typeName(prev.item.mime), Logic.formatSize(prev.item.size, prev.item.isDir)].filter(s => s).join(" · ") : ""
             muted: true
             small: true
         }
