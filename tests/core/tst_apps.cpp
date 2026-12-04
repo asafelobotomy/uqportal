@@ -48,8 +48,8 @@ private slots:
 
     void searchOrder()
     {
-        QList<apps::Entry> list{{"a", "Image viewer", "", "", "", {}, false}, {"b", "Viewer", "", "", "", {}, false},
-                                {"c", "Paint", "", "draws and views", "", {}, false}};
+        QList<apps::Entry> list{{"a", "Image viewer", "", "", "", {}, false, false, "", false}, {"b", "Viewer", "", "", "", {}, false, false, "", false},
+                                {"c", "Paint", "", "draws and views", "", {}, false, false, "", false}};
         const auto r = apps::search(list, "view");
         QCOMPARE(r.size(), 3);
         QCOMPARE(r[0].id, QString("b"));
