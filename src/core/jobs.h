@@ -1,7 +1,8 @@
 // The file jobs a window asks for, one after another and away from its thread: copy and move
 // (transfer.h) with progress, a question for every name clash and Cancel; rename, new file, new
 // folder and trash; and Undo for the lot (journal.h). One Jobs serves every window, so a copy
-// started in one dialog shows its progress in the next. Qt Core and Concurrent only.
+// started in one dialog shows its progress in the next. Unpacking and packing archives
+// (archive.h) wait in the same line. Qt Core and Concurrent only.
 #pragma once
 
 #include "transfer.h"
@@ -43,6 +44,14 @@ public:
     /// Queues a copy (or, with `move`, a move) of `paths` into `folder`; `finished` says how
     /// it went.
     Q_INVOKABLE void transfer(const QStringList &paths, const QString &folder, bool move);
+    /// Queues the unpacking of each archive in `paths` into `folder` (archive.h).
+    Q_INVOKABLE void extract(const QStringList &paths, const QString &folder);
+    /// Queues the packing of `paths` into a new archive `name` ("x.zip", "x.tar.gz", …) in `folder`.
+    Q_INVOKABLE void pack(const QStringList &paths, const QString &folder, const QString &name);
+    /// Whether `path` is named like an archive extract() can unpack.
+    Q_INVOKABLE bool unpacks(const QString &path) const;
+    /// The archive endings pack() writes: "zip", "tar.gz", …
+    Q_INVOKABLE QStringList packFormats() const;
     /// Stops the running job after the block it is writing; what it finished stays (and can be
     /// undone), the half-written item is removed.
     Q_INVOKABLE void cancel();
@@ -80,14 +89,17 @@ signals:
 
 private:
     struct Plan {
+        enum Kind { Copy, Move, Extract, Pack };
         QStringList paths;
         QString folder;
-        bool move = false;
+        Kind kind = Copy;
+        QString name; // Pack: the archive to make
     };
     struct Done {
         QString label;
         QList<transfer::Step> steps;
     };
+    void add(const Plan &plan);
     void startNext();
     void remember(const QString &label, const QList<transfer::Step> &steps);
     transfer::Choice ask(const transfer::Conflict &c);

@@ -5,7 +5,7 @@ import "logic.js" as Logic
 
 // What the picker and the file manager let you do, on the right-click menu and the usual keys: open in
 // the default app, copy, cut, paste, rename, move to the trash, copy path, new folder, new file,
-// select all and bookmark. Copy and paste go through the system clipboard, so they work with
+// select all and bookmark; in the file manager also unpacking an archive and packing a new one. Copy and paste go through the system clipboard, so they work with
 // Dolphin, Nautilus and Thunar too. A text field with the keyboard keeps its own Ctrl+C/V.
 // Everything that changes a file goes through App.jobs, so Ctrl+Z takes it back.
 Item {
@@ -42,6 +42,8 @@ Item {
         always.entries = openWith.entries.length > 1 ? openWith.entries : [];
         actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
         templates.entries = host.manager && canChange ? ops.templates() : [];
+        const base = Logic.archiveBase(sel);
+        packs.entries = canChange && base !== "" ? jobs.packFormats().map(f => ({ name: base + "." + f })) : [];
     }
     function started(ok, what) {
         if (!ok)
@@ -138,6 +140,9 @@ Item {
         if (paths.length > 0 && host.other)
             jobs.transfer(paths, host.other.folder, move);
     }
+    /// Each archive picked is unpacked into this folder; what is picked goes into a new archive.
+    function extract() { jobs.extract(paths.filter(p => jobs.unpacks(p)), pane.folder); }
+    function compress(name) { jobs.pack(paths, pane.folder, name); }
     function copyPath() { clip.copyText((paths.length > 0 ? paths : [pane.folder]).join("\n")); }
     function bookmark() {
         const dirs = rows.filter(i => i.isDir).map(i => i.path);
@@ -173,6 +178,7 @@ Item {
         readonly property bool one: acts.rows.length === 1
         readonly property bool any: acts.rows.length > 0
         /// Split view, and the other side is a folder (not Recent or the trash).
+        readonly property bool archives: !!acts.host.manager && any && acts.rows.every(i => !i.isDir && acts.jobs.unpacks(i.path))
         readonly property bool toOther: !!acts.host.manager && !!acts.host.other && !acts.host.other.listed
         UqMenuItem { text: menu.one && acts.rows[0].isDir ? "Open folder" : acts.host.openLabel; enabled: menu.one; onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0]) }
         UqMenuItem {
@@ -203,6 +209,13 @@ Item {
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, acts.paths), e.name)
         }
+        UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.extract() }
+        // One entry per kind of archive, each already named after what is picked.
+        AppsMenu {
+            id: packs
+            title: "Compress"
+            onPicked: e => acts.compress(e.name)
+        }
         MenuSeparator {}
         UqMenuItem {
             text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
@@ -214,8 +227,9 @@ Item {
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: menu.any; onTriggered: acts.copy(false) }
         UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
-        UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: menu.any; onTriggered: acts.toOther(false) }
-        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: menu.any && acts.canChange; onTriggered: acts.toOther(true) }
+        UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any; onTriggered: acts.toOther(false) }
+        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any && acts.canChange; onTriggered: acts.toOther(true) }
+        // A hidden entry is switched off too, or the arrow keys would still stop on it.
         MenuSeparator {}
         UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.any && acts.canChange; onTriggered: acts.rename() }
         UqMenuItem { text: "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }
@@ -237,7 +251,7 @@ Item {
             checked: App.config.show_hidden === "true"
             onTriggered: App.setConfig("show_hidden", checked ? "true" : "false")
         }
-        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: !!acts.host.manager; height: visible ? implicitHeight : 0; onTriggered: acts.properties() }
+        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: !!acts.host.manager; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
     }
 
     // Window-wide keys. A focused text field takes Ctrl+C/X/V/A and Delete first.

@@ -31,6 +31,8 @@ release.yml, whose `aur` artifact holds the AUR files. The AUR push is manual.
 
 Open with and Actions are `AppsMenu` submenus inside `FileActions`' menu, filled in `fillOpens()` just before it pops up; `UqMenu`'s delegate hides a submenu's entry while the submenu is empty (don't add and remove submenus at run time: Qt leaves their entries disabled).
 
+Archives (`core/archive`): bsdtar does the work as a child process, queued in `Jobs` like a copy (`Plan::Extract`/`Pack`). Unpacking goes into a hidden `.name.uqpart` folder first and the result is then given a free name; never pass `-P`. A menu entry hidden with `visible: false` must be `enabled: visible && …` too, or the arrow keys stop on it.
+
 Renaming several: `RenamePopup` shows `Logic.renamePlan` live; `Jobs::renameMany` checks every name again before anything moves and is one undo entry. A row's TapHandler reads Ctrl/Shift on press (`mods`): the point `tapped` hands over has none.
 
 Split view: `Manager.split` shows `splitPane` beside the tabs' stack; `win.pane` is the side worked on (`onRight`), `win.other` the opposite one. A pane says `focused()` when its list takes the keyboard, and `win.side()` switches.

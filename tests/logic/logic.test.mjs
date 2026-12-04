@@ -136,6 +136,14 @@ test("tilde", () => {
     assert.equal(L.tilde("/srv/x", "/home/u"), "/srv/x");
 });
 
+test("archiveBase", () => {
+    assert.equal(L.archiveBase([]), "");
+    assert.equal(L.archiveBase([{name: "notes.txt", isDir: false}]), "notes");
+    assert.equal(L.archiveBase([{name: "v1.2", isDir: true}]), "v1.2");
+    assert.equal(L.archiveBase([{name: ".bashrc", isDir: false}]), ".bashrc");
+    assert.equal(L.archiveBase([{name: "a", isDir: false}, {name: "b", isDir: true}]), "Archive");
+});
+
 test("sharedMime", () => {
     assert.equal(L.sharedMime([]), "");
     assert.equal(L.sharedMime([{mime: "text/plain"}, {mime: "text/plain"}]), "text/plain");

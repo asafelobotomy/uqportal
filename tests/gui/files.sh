@@ -16,7 +16,8 @@
 #  10. New from template copies a file from the Templates folder under a typed name;
 #  11. a file dragged onto a place in the side list moves there;
 #  12. F3 shows two folders side by side: drag across, F6 to switch sides;
-#  13. F2 with several files picked renames them together, as one thing to undo.
+#  13. F2 with several files picked renames them together, as one thing to undo;
+#  14. Compress packs what is picked into an archive, Extract here unpacks one.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -386,6 +387,32 @@ xdotool key ctrl+z
 for _ in $(seq 25); do [ -f "$D/notes2.txt" ] && break; sleep 0.2; done
 [ -f "$D/notes.txt" ] && [ -f "$D/notes2.txt" ] && [ ! -e "$D/memo.txt" ] || fail "one Ctrl+Z didn't take both renames back: $(ls "$D")"
 echo "ok: F2 on two files renamed both by swapping a piece of text, and one Ctrl+Z took both back"
+
+# 14. Archives: Compress on the right-click menu packs a file, Extract here unpacks it again.
+sleep 1 # the folder shows the undone names again
+xdotool mousemove 420 $((r0 + 68)) click 1
+menu_on_notes
+xdotool key Down Down Down Down Right # Open, Open with, Actions, Compress
+sleep 0.5
+shot 51-compress
+xdotool key Return # the first kind: notes.zip
+for _ in $(seq 25); do [ -f "$D/notes.zip" ] && break; sleep 0.2; done
+[ -f "$D/notes.zip" ] || fail "Compress didn't make notes.zip: $(ls -A "$D")"
+sleep 1.2 # until the folder lists it
+gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
+    --method org.freedesktop.FileManager1.ShowItems "['file://$D/notes.zip']" '' >/dev/null
+sleep 1
+xdotool mousemove 800 600 key Menu
+sleep 0.6
+shot 52-extract
+xdotool key Down Down Down Return # Open, Open with, Extract here
+for _ in $(seq 25); do [ -f "$D/notes (copy).txt" ] && break; sleep 0.2; done
+[ "$(cat "$D/notes (copy).txt" 2>/dev/null)" = "$(cat "$D/notes.txt")" ] || fail "Extract here didn't unpack notes.zip beside it: $(ls -A "$D")"
+ls -A "$D" | grep -q uqpart && fail "unpacking left a part folder behind: $(ls -A "$D")"
+xdotool key ctrl+z
+for _ in $(seq 25); do [ -e "$D/notes (copy).txt" ] || break; sleep 0.2; done
+[ ! -e "$D/notes (copy).txt" ] && [ -f "$D/notes.zip" ] || fail "Ctrl+Z didn't take the unpacked file back: $(ls -A "$D")"
+echo "ok: Compress packed a file into a zip, Extract here unpacked it under a free name, Ctrl+Z took that back"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
