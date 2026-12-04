@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- **The mouse wheel only scrolls.** In the file picker, turning the wheel with the pointer over the file-type box or a choice box changed it. The wheel now scrolls the view and never changes a control (uQ's `uq-wheel` kit, pinned in `uq/native.toml`). An open drop-down list still scrolls. The page in uQ Settings gets the same fix with uQ 0.3.65.
+
 ## 0.2.0
 
 - The file picker opens at the size it was last left at (any app's). Where it opens is the

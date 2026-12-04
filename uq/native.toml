@@ -25,3 +25,7 @@ files = ["uq/pages/uqportal/uq-page.js"]
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"
+
+[uq-wheel]
+version = "1.0.0"
+files = ["src/uqwheel.h", "src/uqwheel_quick.cpp"]

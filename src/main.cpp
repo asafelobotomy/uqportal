@@ -1,5 +1,6 @@
 // uqportal: `uqportal service` is the portal backend D-Bus starts; every other subcommand
 // (status, enable, disable, config) runs without a window (cli.cpp).
+#include "uqwheel.h"
 #include "cli.h"
 #include "dialogs.h"
 #include "request.h"
@@ -38,6 +39,9 @@ int main(int argc, char **argv)
     // start xdg-desktop-portal from inside one of its own backends).
     qputenv("QT_NO_XDG_DESKTOP_PORTAL", "1");
     QGuiApplication gui(argc, argv);
+    // The mouse wheel only scrolls: it never changes a drop-down box, slider or number box the
+    // pointer is over (uQ's uq-wheel kit).
+    uqwheel::guardQuick();
     QGuiApplication::setApplicationName(QStringLiteral("uqportal"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("uQ"));
     QGuiApplication::setApplicationVersion(QStringLiteral(UQPORTAL_VERSION));

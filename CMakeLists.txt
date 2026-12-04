@@ -36,6 +36,7 @@ target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Q
 
 qt_add_executable(uqportal
     src/main.cpp
+    src/uqwheel_quick.cpp src/uqwheel.h
     src/ui/service.cpp src/ui/service.h
     src/ui/dialogs.cpp src/ui/dialogs.h
     src/ui/iconprovider.h src/ui/thumbprovider.h
