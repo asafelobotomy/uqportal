@@ -334,6 +334,7 @@ Window {
                 folderModel: model
             }
         }
+        JobBar { Layout.fillWidth: true }
         Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
         Footer {
             id: bottom

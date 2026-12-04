@@ -1,8 +1,8 @@
-# uqportal
+# uQportal
 
 uQ's file picker and Open with dialog. Firefox, Brave, Chromium, Electron apps and every Flatpak
 ask the desktop portal (xdg-desktop-portal) for their Open, Save and "Open with" dialogs. On uQ
-those used to be GTK's; uqportal answers instead, in the uQ theme, and follows theme changes live.
+those used to be GTK's; uQportal answers instead, in the uQ theme, and follows theme changes live.
 
 ![Open](docs/screenshots/2-open-search.png)
 
@@ -11,6 +11,7 @@ those used to be GTK's; uqportal answers instead, in the uQ theme, and follows t
 | ![Save](docs/screenshots/3-save.png) | ![Open with](docs/screenshots/4-open-with.png) |
 | ![Right-click menu](docs/screenshots/8-menu.png) | ![Rename](docs/screenshots/7-rename.png) |
 | ![Grid of thumbnails](docs/screenshots/11-grid.png) | ![Search below the folder](docs/screenshots/16-search-below.png) |
+| ![A name that is already there](docs/screenshots/17-conflict.png) | ![A copy in progress](docs/screenshots/18-progress.png) |
 | ![Recent](docs/screenshots/15-recent.png) | ![A network drive that went away](docs/screenshots/10-dead-mount.png) |
 
 ## What it does
@@ -22,9 +23,12 @@ those used to be GTK's; uqportal answers instead, in the uQ theme, and follows t
   before overwriting, New folder (Ctrl+Shift+N), and the name's extension follows the chosen
   file type.
 - **Everything a file manager window does**: right-click (or the Menu key) for Open in default
-  app, Cut, Copy, Paste, Copy path, Rename (F2), Move to trash (Delete), New folder, New file,
+  app, Cut, Copy, Paste, Copy path, Rename (F2), Move to trash (Delete), Undo (Ctrl+Z), New folder, New file,
   Select all (Ctrl+A) and Add to bookmarks (Ctrl+D). Copy and paste use the system clipboard in
   the forms Dolphin, Nautilus and Thunar use, so files go back and forth between them.
+- **Safe file jobs**: pasting onto a name that is already there asks first (Replace, Keep
+  both or Skip; Replace sends the old one to the trash), a long copy shows its progress with
+  Stop, and Ctrl+Z undoes a copy, move, rename, new file or folder, or move to trash.
 - **Thumbnails and a grid**: pictures, and videos or documents that have a thumbnailer, in the
   list or a grid (Ctrl+1, Ctrl+2), from the cache Dolphin, Nautilus and Thunar share
   (`~/.cache/thumbnails`), so what they have seen shows at once.

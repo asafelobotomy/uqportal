@@ -56,6 +56,7 @@ class AppState : public QObject {
     Q_PROPERTY(uqtheme::Watcher *theme READ theme CONSTANT)
     Q_PROPERTY(QObject *fs READ fs CONSTANT)
     Q_PROPERTY(QObject *ops READ ops CONSTANT)
+    Q_PROPERTY(QObject *jobs READ jobs CONSTANT)
     Q_PROPERTY(QObject *clipboard READ clipboard CONSTANT)
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
 
@@ -64,6 +65,7 @@ public:
     uqtheme::Watcher *theme() { return &m_theme; }
     QObject *fs();
     QObject *ops();
+    QObject *jobs();
     QObject *clipboard();
     QVariantMap config() const { return m_config; }
     void reloadConfig();
@@ -78,6 +80,7 @@ private:
     uqtheme::Watcher m_theme;
     Fs *m_fs = nullptr;
     QObject *m_ops = nullptr;
+    QObject *m_jobs = nullptr;
     QObject *m_clipboard = nullptr;
     QVariantMap m_config;
 };

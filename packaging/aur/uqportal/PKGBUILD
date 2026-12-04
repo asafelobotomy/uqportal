@@ -4,7 +4,7 @@
 # published copy (version and checksum filled in, plus .SRCINFO) into its `aur` artifact.
 
 pkgname=uqportal
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="uQ's file picker and Open with dialog: an xdg-desktop-portal backend in the uQ theme"
 arch=('x86_64' 'aarch64')

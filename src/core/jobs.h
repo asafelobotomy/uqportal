@@ -1,0 +1,99 @@
+// The file jobs a window asks for, one after another and away from its thread: copy and move
+// (transfer.h) with progress, a question for every name clash and Cancel; rename, new file, new
+// folder and trash; and Undo for the lot (journal.h). One Jobs serves every window, so a copy
+// started in one dialog shows its progress in the next. Qt Core and Concurrent only.
+#pragma once
+
+#include "transfer.h"
+
+#include <QFuture>
+#include <QMutex>
+#include <QObject>
+#include <QVariantMap>
+#include <QWaitCondition>
+#include <atomic>
+
+namespace uqportal {
+
+class Jobs : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(int waiting READ waiting NOTIFY busyChanged)
+    /// 0…1, or -1 while the size isn't known.
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
+    /// "Copying “x.iso”".
+    Q_PROPERTY(QString label READ label NOTIFY progressChanged)
+    /// The name clash waiting for answer(): name, dir, sourceSize, targetSize, sourceTime (ms),
+    /// targetTime, left; empty when there is none.
+    Q_PROPERTY(QVariantMap conflict READ conflict NOTIFY conflictChanged)
+    /// What Undo would take back ("Move of 3 items"), or "".
+    Q_PROPERTY(QString undoLabel READ undoLabel NOTIFY undoChanged)
+
+public:
+    explicit Jobs(QObject *parent = nullptr);
+    ~Jobs() override;
+
+    bool busy() const { return m_running; }
+    int waiting() const { return int(m_queue.size()); }
+    double progress() const { return m_progress; }
+    QString label() const { return m_label; }
+    QVariantMap conflict() const { return m_conflict; }
+    QString undoLabel() const { return m_undo.isEmpty() ? QString() : m_undo.last().label; }
+
+    /// Queues a copy (or, with `move`, a move) of `paths` into `folder`; `finished` says how
+    /// it went.
+    Q_INVOKABLE void transfer(const QStringList &paths, const QString &folder, bool move);
+    /// Stops the running job after the block it is writing; what it finished stays (and can be
+    /// undone), the half-written item is removed.
+    Q_INVOKABLE void cancel();
+    /// Answers `conflict`: "replace", "keep", "skip" or "cancel"; `all` for the rest of the job.
+    Q_INVOKABLE void answer(const QString &action, bool all);
+
+    /// These four return "" on success, else why not, and can be undone.
+    Q_INVOKABLE QString rename(const QString &path, const QString &name);
+    Q_INVOKABLE QString newFile(const QString &folder, const QString &name);
+    Q_INVOKABLE QString newFolder(const QString &folder, const QString &name);
+    Q_INVOKABLE QString trash(const QStringList &paths);
+
+    /// Takes back the last thing done here. "" on success, else what couldn't be taken back.
+    Q_INVOKABLE QString undo();
+
+signals:
+    void busyChanged();
+    void progressChanged();
+    void conflictChanged();
+    void undoChanged();
+    /// `error` is "" when everything was copied or moved; `note` says what was skipped or that
+    /// it was cancelled.
+    void finished(const QString &error, const QString &folder, const QString &note);
+
+private:
+    struct Plan {
+        QStringList paths;
+        QString folder;
+        bool move = false;
+    };
+    struct Done {
+        QString label;
+        QList<transfer::Step> steps;
+    };
+    void startNext();
+    void remember(const QString &label, const QList<transfer::Step> &steps);
+    transfer::Choice ask(const transfer::Conflict &c);
+
+    QList<Plan> m_queue;
+    QList<Done> m_undo;
+    QFuture<void> m_future;
+    bool m_running = false;
+    double m_progress = -1;
+    QString m_label;
+    QVariantMap m_conflict;
+    std::atomic_bool m_cancel{false};
+    // The job's thread waits here for answer().
+    QMutex m_lock;
+    QWaitCondition m_answered;
+    bool m_hasAnswer = false;
+    transfer::Choice m_answer;
+};
+
+} // namespace uqportal

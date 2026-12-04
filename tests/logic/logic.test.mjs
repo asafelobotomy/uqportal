@@ -73,3 +73,25 @@ test("file URIs for drags, and paths from drops", () => {
     L.pathsFromUris(["file:///home/u/my%20file%231.png", "https://x.org/a", "file://localhost/tmp/b", "file://host/c", " file:///d\r"]),
     ["/home/u/my file#1.png", "/tmp/b", "/d"]);
 });
+
+test("conflictText says what is here, what comes in and which is newer", () => {
+    const now = new Date(2026, 11, 4, 12, 0).getTime();
+    const c = { name: "a.txt", dir: false, sourceSize: 2048, targetSize: 12, left: 2,
+        sourceTime: new Date(2026, 11, 4, 9, 5).getTime(), targetTime: new Date(2026, 11, 2, 9, 5).getTime() };
+    const t = L.conflictText(c, now);
+    assert.equal(t.heading, "“a.txt” is already here");
+    assert.equal(t.here, "12 B, changed 2 Dec");
+    assert.equal(t.coming, "2.0 KB, changed 09:05");
+    assert.equal(t.hint, "The one coming in is newer.");
+    assert.match(t.replaceNote, /file that is here to the trash/);
+    const d = L.conflictText({ ...c, dir: true, sourceSize: -1, targetSize: -1, sourceTime: c.targetTime }, now);
+    assert.equal(d.here, "changed 2 Dec");
+    assert.equal(d.hint, "");
+    assert.match(d.replaceNote, /folder/);
+});
+
+test("waitingText", () => {
+    assert.equal(L.waitingText(0), "");
+    assert.equal(L.waitingText(1), "1 more waiting");
+    assert.equal(L.waitingText(3), "3 more waiting");
+});

@@ -205,3 +205,33 @@ function pathsFromUris(uris) {
     }
     return out;
 }
+
+/// A name clash, in words: {heading, here, coming, hint}. `c` is Jobs.conflict (times in ms).
+function conflictText(c, nowMs) {
+    function line(size, ms) {
+        var parts = [];
+        var s = formatSize(size, size < 0);
+        if (s !== "")
+            parts.push(s);
+        var d = formatDate(ms, nowMs);
+        if (d !== "")
+            parts.push("changed " + (d === "Yesterday" ? "yesterday" : d));
+        return parts.join(", ");
+    }
+    var hint = "";
+    if (c.sourceTime && c.targetTime && c.sourceTime !== c.targetTime)
+        hint = c.sourceTime > c.targetTime ? "The one coming in is newer." : "The one here is newer.";
+    return {
+        heading: "“" + c.name + "” is already here",
+        here: line(c.targetSize, c.targetTime),
+        coming: line(c.sourceSize, c.sourceTime),
+        hint: hint,
+        // Replace says where the old one goes, so it never reads as a loss.
+        replaceNote: "Replace moves the " + (c.dir ? "folder" : "file") + " that is here to the trash."
+    };
+}
+
+/// "2 more copies waiting" under a running job, or "".
+function waitingText(n) {
+    return n <= 0 ? "" : n === 1 ? "1 more waiting" : n + " more waiting";
+}

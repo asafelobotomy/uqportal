@@ -27,6 +27,9 @@ add_library(uqportal_core STATIC
     src/core/recent.cpp src/core/recent.h
     src/core/cli.cpp src/core/cli.h
     src/core/fileops.cpp src/core/fileops.h
+    src/core/transfer.cpp src/core/transfer.h
+    src/core/journal.cpp src/core/journal.h
+    src/core/jobs.cpp src/core/jobs.h
     src/core/uqtheme.cpp src/core/uqtheme.h
     src/core/uqdiag.cpp src/core/uqdiag.h
 )
@@ -55,6 +58,7 @@ qt_add_qml_module(uqportal
         qml/Btn.qml qml/Field.qml qml/Txt.qml
         qml/FileDialog.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
+        qml/ConflictPopup.qml qml/JobBar.qml
         qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
 )
@@ -64,7 +68,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli fileops)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli fileops transfer jobs)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

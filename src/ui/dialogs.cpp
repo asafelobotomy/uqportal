@@ -3,6 +3,7 @@
 #include "clipboard.h"
 #include "config.h"
 #include "fileops.h"
+#include "jobs.h"
 #include "foldermodel.h"
 #include "iconprovider.h"
 #include "thumbprovider.h"
@@ -52,6 +53,13 @@ QObject *AppState::fs()
     if (!m_fs)
         m_fs = new Fs(this);
     return m_fs;
+}
+
+QObject *AppState::jobs()
+{
+    if (!m_jobs)
+        m_jobs = new Jobs(this);
+    return m_jobs;
 }
 
 QObject *AppState::ops()

@@ -6,10 +6,10 @@
 /// `uqportal status` -> {ok, enabled, summary}, or {ok: false, error}.
 function parseStatus(result) {
     if (!result || result.error)
-        return { ok: false, error: (result && result.error) || "No answer from uqportal" };
+        return { ok: false, error: (result && result.error) || "No answer from uQportal" };
     var o = result.output;
     if (!UqPage.isObject(o) || typeof o.enabled !== "boolean")
-        return { ok: false, error: "uqportal gave an answer this page doesn't understand" };
+        return { ok: false, error: "uQportal gave an answer this page doesn't understand" };
     return {
         ok: true,
         enabled: o.enabled,
@@ -22,9 +22,9 @@ function parseStatus(result) {
 /// `uqportal config` -> {ok, values}, or {ok: false, error}.
 function parseConfig(result) {
     if (!result || result.error)
-        return { ok: false, error: (result && result.error) || "No answer from uqportal" };
+        return { ok: false, error: (result && result.error) || "No answer from uQportal" };
     if (!UqPage.isObject(result.output))
-        return { ok: false, error: "uqportal gave an answer this page doesn't understand" };
+        return { ok: false, error: "uQportal gave an answer this page doesn't understand" };
     return { ok: true, values: result.output };
 }
 
@@ -45,5 +45,5 @@ function indexOf(choices, value) {
 function failure(result) {
     if (UqPage.isCancelled(result))
         return "";
-    return UqPage.clip((result && result.error) || "uqportal couldn't make that change.");
+    return UqPage.clip((result && result.error) || "uQportal couldn't make that change.");
 }
