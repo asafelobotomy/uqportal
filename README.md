@@ -23,6 +23,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 | ![Grid of thumbnails](docs/screenshots/11-grid.png) | ![Search below the folder](docs/screenshots/16-search-below.png) |
 | ![A name that is already there](docs/screenshots/17-conflict.png) | ![A copy in progress](docs/screenshots/18-progress.png) |
 | ![The trash](docs/screenshots/36-trash-menu.png) | ![Properties](docs/screenshots/38-properties.png) |
+| ![Open with, in the right-click menu](docs/screenshots/40-open-with.png) | ![Apps' own entries](docs/screenshots/42-actions.png) |
 | ![Recent](docs/screenshots/15-recent.png) | ![A network drive that went away](docs/screenshots/10-dead-mount.png) |
 
 ## What it does
@@ -61,7 +62,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   (Alt+Right), reload (F5), drag onto a folder to move or copy, a Type column, and a status line
   with the selection's size and the drive's free space. Trash is a place with Restore, Delete
   for good and Empty trash, and Alt+Enter shows Properties (a folder's size is counted in the
-  background).
+  background). The right-click menu has Open with (and Always open with, which sets the default
+  app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus).
 
 ## Use it
 

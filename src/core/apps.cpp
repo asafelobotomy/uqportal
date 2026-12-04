@@ -1,5 +1,7 @@
 #include "apps.h"
 
+#include "desktopfile.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -7,71 +9,24 @@
 
 namespace uqportal::apps {
 
-namespace {
-
-QString unescape(const QString &v)
-{
-    QString out;
-    out.reserve(v.size());
-    for (qsizetype i = 0; i < v.size(); ++i) {
-        if (v[i] == QLatin1Char('\\') && i + 1 < v.size()) {
-            const QChar n = v[++i];
-            if (n == QLatin1Char('n'))
-                out += QLatin1Char('\n');
-            else if (n == QLatin1Char('t'))
-                out += QLatin1Char('\t');
-            else if (n == QLatin1Char('s'))
-                out += QLatin1Char(' ');
-            else
-                out += n;
-        } else {
-            out += v[i];
-        }
-    }
-    return out;
-}
-
-QString localised(const QHash<QString, QString> &kv, const QString &key, const QString &locale)
-{
-    const QString lang = locale.section(QLatin1Char('_'), 0, 0);
-    for (const QString &k : {key + QLatin1Char('[') + locale + QLatin1Char(']'),
-                             key + QLatin1Char('[') + lang + QLatin1Char(']'), key})
-        if (kv.contains(k))
-            return kv.value(k);
-    return QString();
-}
-
-} // namespace
-
 std::optional<Entry> parse(const QString &id, const QString &text, const QString &locale)
 {
-    QHash<QString, QString> kv;
-    bool inGroup = false;
-    for (const QString &raw : text.split(QLatin1Char('\n'))) {
-        const QString line = raw.trimmed();
-        if (line.startsWith(QLatin1Char('['))) {
-            inGroup = line == QLatin1String("[Desktop Entry]");
-            continue;
-        }
-        if (!inGroup || line.isEmpty() || line.startsWith(QLatin1Char('#')))
-            continue;
-        const qsizetype eq = line.indexOf(QLatin1Char('='));
-        if (eq > 0)
-            kv.insert(line.left(eq).trimmed(), unescape(line.mid(eq + 1).trimmed()));
-    }
+    const desktopfile::Keys kv = desktopfile::groups(text).value(QStringLiteral("Desktop Entry"));
     if (kv.value(QStringLiteral("Type")) != QLatin1String("Application"))
         return std::nullopt;
     Entry e;
     e.id = id;
-    e.name = localised(kv, QStringLiteral("Name"), locale);
+    e.name = desktopfile::localised(kv, QStringLiteral("Name"), locale);
     if (e.name.isEmpty())
         return std::nullopt;
-    e.genericName = localised(kv, QStringLiteral("GenericName"), locale);
-    e.comment = localised(kv, QStringLiteral("Comment"), locale);
+    e.genericName = desktopfile::localised(kv, QStringLiteral("GenericName"), locale);
+    e.comment = desktopfile::localised(kv, QStringLiteral("Comment"), locale);
     e.icon = kv.value(QStringLiteral("Icon"));
-    e.mimeTypes = kv.value(QStringLiteral("MimeType")).split(QLatin1Char(';'), Qt::SkipEmptyParts);
-    e.hidden = kv.value(QStringLiteral("NoDisplay")) == QLatin1String("true") ||
-               kv.value(QStringLiteral("Hidden")) == QLatin1String("true");
+    e.mimeTypes = desktopfile::list(kv.value(QStringLiteral("MimeType")));
+    e.exec = kv.value(QStringLiteral("Exec"));
+    e.terminal = kv.value(QStringLiteral("Terminal")) == QLatin1String("true");
+    e.removed = kv.value(QStringLiteral("Hidden")) == QLatin1String("true");
+    e.hidden = e.removed || kv.value(QStringLiteral("NoDisplay")) == QLatin1String("true");
     return e;
 }
 

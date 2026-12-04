@@ -13,6 +13,7 @@ MenuItem {
     leftPadding: 10
     rightPadding: 12
     indicator: null
+    arrow: null
     background: Rectangle {
         radius: Theme.radiusControl
         color: item.highlighted ? Theme.selection : "transparent"

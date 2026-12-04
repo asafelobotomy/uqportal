@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.2
+
+- **Open with.** The file manager's right-click menu lists the apps that open the selected
+  files, the default first. "Always open with" under them makes one the default for that kind of
+  file, everywhere on the desktop (it is written to `~/.config/mimeapps.list`, the same file
+  KDE, GNOME and `xdg-mime` use). It is there when everything selected is the same kind of file.
+- **Apps' own right-click entries.** Entries that apps add for Dolphin (KDE service menus in
+  `kio/servicemenus`), such as oysterAV's scan, crumbs' and kyko's, are under "Actions" for the
+  files and folders they apply to.
+- A double click or Enter now starts the default app itself, with the file, in the file's
+  folder; apps that run in a terminal open in the one named in `$TERMINAL`, else the first of
+  kyko, kitty, foot, konsole, alacritty and xterm that is installed. The desktop's own opener is
+  the fallback when no app is set.
+- Submenus in the right-click menu are drawn in the theme.
+
 ## 0.4.1
 
 - **The trash is a place.** Trash in the file manager's side list shows what was deleted, under

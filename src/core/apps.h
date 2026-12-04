@@ -17,7 +17,10 @@ struct Entry {
     QString comment;
     QString icon;
     QStringList mimeTypes;
-    bool hidden = false; // NoDisplay or Hidden
+    bool hidden = false;  // NoDisplay or Hidden: not for a list of apps to choose from
+    bool removed = false; // Hidden: as good as uninstalled, never used
+    QString exec;         // the Exec line, with its %f, %U… field codes
+    bool terminal = false; // runs in a terminal window
 };
 
 /// Reads the [Desktop Entry] group of `text`. Localised keys follow `locale` ("de_DE" tries

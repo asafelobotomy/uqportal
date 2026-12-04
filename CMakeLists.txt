@@ -19,6 +19,11 @@ add_library(uqportal_core STATIC
     src/core/portalconf.cpp src/core/portalconf.h
     src/core/config.cpp src/core/config.h
     src/core/apps.cpp src/core/apps.h
+    src/core/desktopfile.cpp src/core/desktopfile.h
+    src/core/execline.cpp src/core/execline.h
+    src/core/mimeapps.cpp src/core/mimeapps.h
+    src/core/servicemenus.cpp src/core/servicemenus.h
+    src/core/opener.cpp src/core/opener.h
     src/core/places.cpp src/core/places.h
     src/core/foldermodel.cpp src/core/foldermodel.h
     src/core/folderloader.cpp src/core/folderloader.h
@@ -68,6 +73,7 @@ qt_add_qml_module(uqportal
         qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
+        qml/AppsMenu.qml
 )
 
 target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2)
@@ -75,7 +81,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props fileops transfer jobs drives)
+    foreach(t request portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline mimeapps servicemenus fileops transfer jobs drives)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

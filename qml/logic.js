@@ -236,6 +236,14 @@ function waitingText(n) {
     return n <= 0 ? "" : n === 1 ? "1 more waiting" : n + " more waiting";
 }
 
+/// The one type all of `rows` ([{mime}]) share, which "Open with" goes by; "" when they differ
+/// or nothing is selected.
+function sharedMime(rows) {
+    if (rows.length === 0 || !rows[0].mime)
+        return "";
+    return rows.every(r => r.mime === rows[0].mime) ? rows[0].mime : "";
+}
+
 /// What a tab (and the window) is called for `folder`.
 function tabTitle(folder, home) {
     if (folder === "recent:")
