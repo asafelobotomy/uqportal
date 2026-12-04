@@ -32,7 +32,7 @@ private slots:
         QDir().mkpath(m_work);
         QCOMPARE(trash::homeDir(), m_home.path() + "/share/Trash");
     }
-    void cleanup() { trash::empty(); }
+    void cleanup() { trash::empty(trash::homeDir()); }
 
     void parsesARecord()
     {
@@ -52,7 +52,7 @@ private slots:
         QString inTrash;
         QVERIFY(transfer::trashItem(m_work + "/a.txt", &inTrash));
         QVERIFY(transfer::trashItem(m_work + "/Folder"));
-        const QList<trash::Entry> all = trash::list();
+        const QList<trash::Entry> all = trash::list(trash::homeDir());
         QCOMPARE(all.size(), 2);
         QStringList originals;
         for (const trash::Entry &e : all) {
@@ -85,6 +85,33 @@ private slots:
         wheres.sort();
         QCOMPARE(wheres, QStringList({m_work + "/one", m_work + "/two"}));
     }
+    void findsTheTrashesOnOtherDrives()
+    {
+        const QString usb = m_home.path() + "/usb", nas = m_home.path() + "/shared", bare = m_home.path() + "/bare";
+        write(usb + "/.Trash-1000/files/old.txt");
+        write(usb + "/.Trash-1000/info/old.txt.trashinfo", "[Trash Info]\nPath=Docs/old.txt\nDeletionDate=2026-12-01T08:00:00\n");
+        write(usb + "/.Trash-1001/files/not-mine.txt");
+        write(nas + "/.Trash/1000/files/n.txt");
+        QDir().mkpath(bare);
+        QCOMPARE(trash::dirsUnder({usb, nas, bare}, 1000), QStringList({usb + "/.Trash-1000", nas + "/.Trash/1000"}));
+        QCOMPARE(trash::topOf(usb + "/.Trash-1000"), usb);
+        QCOMPARE(trash::topOf(nas + "/.Trash/1000"), nas);
+        QCOMPARE(trash::topOf(trash::homeDir()), QString());
+        // A record on a drive names the place from the drive's top.
+        const auto list = trash::list(usb + "/.Trash-1000");
+        QCOMPARE(list.size(), 1);
+        QCOMPARE(list.first().original, usb + "/Docs/old.txt");
+        QCOMPARE(trash::originalOf(usb + "/.Trash-1000/files/old.txt"), usb + "/Docs/old.txt");
+        // Restore and delete for good work there as in the home trash.
+        Jobs jobs;
+        QCOMPARE(jobs.restore({usb + "/.Trash-1000/files/old.txt"}), QString());
+        QVERIFY(QFile::exists(usb + "/Docs/old.txt"));
+        QVERIFY(!QFile::exists(usb + "/.Trash-1000/info/old.txt.trashinfo"));
+        QVERIFY(trash::erase(nas + "/.Trash/1000/files/n.txt"));
+        QCOMPARE(trash::empty(usb + "/.Trash-1001"), 0);
+        QVERIFY(trash::dirs().contains(trash::homeDir()));
+    }
+
     void restorePutsItBack()
     {
         write(m_work + "/r/keep.txt", "kept");
@@ -96,7 +123,7 @@ private slots:
         QFile f(m_work + "/r/keep.txt");
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(f.readAll(), QByteArray("kept"));
-        QVERIFY(trash::list().isEmpty());
+        QVERIFY(trash::list(trash::homeDir()).isEmpty());
         QVERIFY(QDir(trash::homeDir() + "/info").isEmpty());
     }
     void restoreNeverOverwrites()

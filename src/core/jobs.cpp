@@ -245,7 +245,7 @@ QString Jobs::erase(const QStringList &inTrash)
 
 QString Jobs::emptyTrash()
 {
-    const int left = trash::empty();
+    const int left = trash::emptyAll();
     return left == 0 ? QString() : QStringLiteral("Couldn't delete %1 from the trash.").arg(countOf(left, QStringLiteral("one item")));
 }
 

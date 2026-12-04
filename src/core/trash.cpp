@@ -1,10 +1,14 @@
 #include "trash.h"
 
+#include "mounts.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QUrl>
+
+#include <unistd.h>
 
 namespace uqportal::trash {
 
@@ -38,6 +42,48 @@ QString homeDir()
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash");
 }
 
+QStringList dirsUnder(const QStringList &tops, uint uid)
+{
+    QStringList out;
+    const QString id = QString::number(uid);
+    for (const QString &top : tops) {
+        // The shared one an administrator made (it must be a real folder, not a link), then
+        // the user's own.
+        const QFileInfo shared(top + QStringLiteral("/.Trash"));
+        const QString mine[] = {shared.isDir() && !shared.isSymLink() ? shared.filePath() + QLatin1Char('/') + id : QString(),
+                                top + QStringLiteral("/.Trash-") + id};
+        for (const QString &d : mine)
+            if (!d.isEmpty() && QFileInfo(d + QStringLiteral("/files")).isDir())
+                out << d;
+    }
+    return out;
+}
+
+QStringList dirs()
+{
+    QStringList tops;
+    QFile table(QStringLiteral("/proc/self/mountinfo"));
+    if (table.open(QIODevice::ReadOnly)) {
+        for (const mounts::Mount &m : mounts::parse(QString::fromUtf8(table.readAll())))
+            if (m.point != QLatin1String("/") && !mounts::isSlowType(m.type) && !tops.contains(m.point))
+                tops << m.point;
+    }
+    QStringList out{homeDir()};
+    for (const QString &d : dirsUnder(tops, uint(getuid())))
+        if (!out.contains(d))
+            out << d;
+    return out;
+}
+
+QString topOf(const QString &dir)
+{
+    const QFileInfo fi(dir);
+    if (fi.fileName().startsWith(QLatin1String(".Trash-")))
+        return fi.absolutePath();
+    const QFileInfo parent(fi.absolutePath());
+    return parent.fileName() == QLatin1String(".Trash") ? parent.absolutePath() : QString();
+}
+
 Entry parseInfo(const QString &text, const QString &topDir)
 {
     Entry e;
@@ -68,16 +114,27 @@ QList<Entry> list(const QString &dir)
     const QDir files(dir + QStringLiteral("/files"));
     const auto names = files.entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     for (const QString &name : names) {
-        Entry e = parseInfo(readSmall(dir + QStringLiteral("/info/") + name + QStringLiteral(".trashinfo")));
+        Entry e = parseInfo(readSmall(dir + QStringLiteral("/info/") + name + QStringLiteral(".trashinfo")), topOf(dir));
         e.inTrash = files.filePath(name);
         out << e;
     }
     return out;
 }
 
+QList<Entry> listAll()
+{
+    QList<Entry> out;
+    for (const QString &d : dirs())
+        out << list(d);
+    return out;
+}
+
 QString originalOf(const QString &inTrash)
 {
-    return inFiles(inTrash) ? parseInfo(readSmall(infoFor(inTrash))).original : QString();
+    if (!inFiles(inTrash))
+        return QString();
+    const QString dir = QFileInfo(QFileInfo(inTrash).absolutePath()).absolutePath();
+    return parseInfo(readSmall(infoFor(inTrash)), topOf(dir)).original;
 }
 
 bool erase(const QString &inTrash)
@@ -105,6 +162,14 @@ int empty(const QString &dir)
         if (!QFileInfo::exists(dir + QStringLiteral("/files/") + name.chopped(10)))
             QFile::remove(info.filePath(name));
     }
+    return left;
+}
+
+int emptyAll()
+{
+    int left = 0;
+    for (const QString &d : dirs())
+        left += empty(d);
     return left;
 }
 
