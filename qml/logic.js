@@ -332,6 +332,18 @@ function statusText(count, picked, loading) {
     return dirs ? what : what + ", " + formatSize(bytes, false);
 }
 
+/// What a flagged file's row says: oysterAV's name for the threat, or that it is inside.
+function flaggedText(threat) {
+    if (threat === "something inside")
+        return "oysterAV flagged something inside";
+    return threat === "a threat" ? "Flagged by oysterAV" : "Flagged by oysterAV: " + threat;
+}
+
+/// The status bar's words on how many files oysterAV flagged here ("" for none).
+function flaggedCount(n) {
+    return n <= 0 ? "" : n === 1 ? "1 file flagged by oysterAV" : n + " files flagged by oysterAV";
+}
+
 /// A path with the home folder written "~", for places where room is short.
 function tilde(path, home) {
     if (home && path === home)

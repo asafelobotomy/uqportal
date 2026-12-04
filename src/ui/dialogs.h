@@ -60,6 +60,8 @@ class AppState : public QObject {
     Q_PROPERTY(QObject *drives READ drives CONSTANT)
     Q_PROPERTY(QObject *network READ network CONSTANT)
     Q_PROPERTY(QObject *admin READ admin CONSTANT)
+    /// What oysterAV says about the folders on show (core/scan.h).
+    Q_PROPERTY(QObject *scan READ scan CONSTANT)
     Q_PROPERTY(QObject *props READ props CONSTANT)
     Q_PROPERTY(QObject *opener READ opener CONSTANT)
     Q_PROPERTY(QObject *clipboard READ clipboard CONSTANT)
@@ -74,6 +76,7 @@ public:
     QObject *drives();
     QObject *network();
     QObject *admin();
+    QObject *scan();
     QObject *props();
     QObject *opener();
     QObject *clipboard();
@@ -94,6 +97,7 @@ private:
     QObject *m_drives = nullptr;
     QObject *m_network = nullptr;
     QObject *m_admin = nullptr;
+    QObject *m_scan = nullptr;
     QObject *m_props = nullptr;
     QObject *m_opener = nullptr;
     QObject *m_clipboard = nullptr;

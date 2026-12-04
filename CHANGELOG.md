@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0
+
+- **oysterAV's word on a folder.** With oysterAV 0.13.0 or newer installed, a file it has
+  flagged is written in red with the threat's name beside it, and so is a folder with a flagged
+  file somewhere inside. The bottom line says how many files in the folder are flagged, when
+  oysterAV last scanned there and whether it watches the folder as files change. uQportal only
+  asks (`oyst-cli status folder`, which starts no scan), once when a folder opens and at most
+  every half minute; network folders aren't asked about. Without oysterAV nothing changes.
+
 ## 0.8.1
 
 - **`uqportal --select PATH`.** Shows a file or a folder picked in the folder it is in, in the

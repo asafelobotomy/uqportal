@@ -431,6 +431,9 @@ shot 55-quick-look-picture
 xdotool key space
 echo "ok: Space showed a text file and a picture large; Down went to the next file and Enter opened it"
 
+# 17. oysterAV's word on a folder.
+. "$(dirname "$0")/files-scan.sh"
+
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
 if "$build/uqportal" statsu 2>"$work/typo.err"; then fail "a typo opened something"; fi
