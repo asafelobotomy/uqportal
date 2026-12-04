@@ -65,6 +65,18 @@ Item {
             clip.clear();
     }
     function rename() {
+        if (rows.length > 1) {
+            const here = [];
+            for (let i = 0; i < folderModel.count; i++)
+                here.push(folderModel.get(i).name);
+            many.ask(rows, here, (from, names) => {
+                const err = jobs.renameMany(from, names);
+                if (err === "")
+                    pane.keep = names.map(n => pane.folder + "/" + n);
+                return err;
+            });
+            return;
+        }
         if (rows.length !== 1)
             return;
         const it = rows[0];
@@ -140,6 +152,7 @@ Item {
     }
 
     NamePopup { id: names }
+    RenamePopup { id: many }
     ConfirmPopup { id: confirm }
     PropsPopup { id: props }
     UqMenu {
@@ -204,7 +217,7 @@ Item {
         UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: menu.any; onTriggered: acts.toOther(false) }
         UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: menu.any && acts.canChange; onTriggered: acts.toOther(true) }
         MenuSeparator {}
-        UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.one && acts.canChange; onTriggered: acts.rename() }
+        UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.any && acts.canChange; onTriggered: acts.rename() }
         UqMenuItem { text: "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }
         MenuSeparator {}
         UqMenuItem { text: "New folder…"; keys: "Ctrl+Shift+N"; enabled: acts.canChange; onTriggered: acts.newFolder(false) }
@@ -233,7 +246,7 @@ Item {
     Shortcut { sequences: [StandardKey.Paste]; enabled: acts.canChange; onActivated: acts.paste() }
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
-    Shortcut { sequence: "F2"; enabled: acts.canChange; onActivated: acts.rename() }
+    Shortcut { sequence: "F2"; enabled: acts.canChange && !acts.pane.listed; onActivated: acts.rename() }
     Shortcut { sequences: [StandardKey.Delete]; enabled: acts.canChange || acts.inTrash; onActivated: acts.trash() }
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }

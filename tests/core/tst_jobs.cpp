@@ -102,6 +102,26 @@ private slots:
         QCOMPARE(slurp(d.filePath("a")), QByteArray("new"));
     }
 
+    void renameManyIsOneUndo()
+    {
+        QTemporaryDir d;
+        Jobs jobs;
+        for (const char *n : {"a.jpg", "b.jpg", "c.jpg", "taken.jpg"})
+            QCOMPARE(jobs.newFile(d.path(), n), QString());
+        const QStringList paths{d.filePath("a.jpg"), d.filePath("b.jpg"), d.filePath("c.jpg")};
+        // A taken name, or one name twice, and nothing moves.
+        QVERIFY(jobs.renameMany(paths, {"x.jpg", "taken.jpg", "z.jpg"}).contains("already here"));
+        QVERIFY(jobs.renameMany(paths, {"x.jpg", "x.jpg", "z.jpg"}).contains("Two of them"));
+        QVERIFY(!jobs.renameMany(paths, {"x.jpg", "a/b", "z.jpg"}).isEmpty());
+        QVERIFY(QFile::exists(d.filePath("a.jpg")));
+        QCOMPARE(jobs.renameMany(paths, {"Trip 1.jpg", "b.jpg", "Trip 3.jpg"}), QString());
+        QVERIFY(QFile::exists(d.filePath("Trip 1.jpg")) && QFile::exists(d.filePath("b.jpg")) && QFile::exists(d.filePath("Trip 3.jpg")));
+        QCOMPARE(jobs.undoLabel(), QString("Rename of 2 items"));
+        QCOMPARE(jobs.undo(), QString());
+        QVERIFY(QFile::exists(d.filePath("a.jpg")) && QFile::exists(d.filePath("c.jpg")));
+        QVERIFY(!QFile::exists(d.filePath("Trip 1.jpg")));
+    }
+
     void renameNewAndTrashCanBeUndone()
     {
         QTemporaryDir d;

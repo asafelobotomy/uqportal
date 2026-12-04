@@ -51,6 +51,9 @@ public:
 
     /// These four return "" on success, else why not, and can be undone.
     Q_INVOKABLE QString rename(const QString &path, const QString &name);
+    /// Renames each of `paths` to the name at its place in `names`, as one thing to undo.
+    /// Nothing is renamed unless every name is free; it stops at the first that fails.
+    Q_INVOKABLE QString renameMany(const QStringList &paths, const QStringList &names);
     /// `from`: a template file to start as a copy of.
     Q_INVOKABLE QString newFile(const QString &folder, const QString &name, const QString &from = QString());
     Q_INVOKABLE QString newFolder(const QString &folder, const QString &name);

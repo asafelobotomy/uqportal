@@ -306,3 +306,56 @@ function tilde(path, home) {
         return "~";
     return home && path.indexOf(home + "/") === 0 ? "~" + path.slice(home.length) : path;
 }
+
+/// The new names for a rename of several things at once. `opts.mode` "replace" swaps
+/// `opts.find` for `opts.replace` in each name; "number" names them after `opts.pattern`, where
+/// a run of # is the number (as many digits as there are #, counted from `opts.start`) and each
+/// keeps its ending (".jpg"). `taken` are the names already in the folder.
+/// → [{from, to, problem}], problem "" when that one is fine.
+function renamePlan(names, opts, taken) {
+    const here = {};
+    for (const t of taken)
+        here[t] = true;
+    const start = Math.max(0, parseInt(opts.start) || 0);
+    const plan = names.map((from, i) => {
+        let to = from;
+        if (opts.mode === "replace") {
+            if (opts.find)
+                to = from.split(opts.find).join(opts.replace || "");
+        } else {
+            const dot = from.lastIndexOf(".");
+            const ending = dot > 0 ? from.slice(dot) : "";
+            const n = String(start + i);
+            const pattern = (opts.pattern || "").trim();
+            const run = pattern.match(/#+/);
+            to = (run ? pattern.replace(run[0], n.padStart(run[0].length, "0")) : pattern + " " + n).trim() + ending;
+            if (pattern === "")
+                to = from;
+        }
+        return { from: from, to: to, problem: "" };
+    });
+    const seen = {};
+    for (const p of plan) {
+        if (p.to === "" || p.to === "." || p.to === ".." || p.to.indexOf("/") >= 0)
+            p.problem = "not a name";
+        else if (seen[p.to])
+            p.problem = "twice";
+        else if (p.to !== p.from && here[p.to])
+            p.problem = "already here";
+        seen[p.to] = true;
+    }
+    return plan;
+}
+
+/// What stands in the way of a rename plan ("" when nothing does), and whether it changes anything.
+function renameProblem(plan) {
+    const bad = plan.filter(p => p.problem !== "");
+    if (bad.length === 0)
+        return plan.some(p => p.to !== p.from) ? "" : "Nothing would change yet.";
+    const first = bad[0];
+    if (first.problem === "twice")
+        return "Two of them would be called “" + first.to + "”.";
+    if (first.problem === "already here")
+        return "“" + first.to + "” is already here.";
+    return "“" + first.from + "” would be left without a name.";
+}

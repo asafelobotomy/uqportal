@@ -15,7 +15,8 @@
 #   9. the right-click menu's Open with, Always open with and an app's own entry (Actions);
 #  10. New from template copies a file from the Templates folder under a typed name;
 #  11. a file dragged onto a place in the side list moves there;
-#  12. F3 shows two folders side by side: drag across, F6 to switch sides.
+#  12. F3 shows two folders side by side: drag across, F6 to switch sides;
+#  13. F2 with several files picked renames them together, as one thing to undo.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -359,6 +360,32 @@ xdotool key F3
 sleep 0.5
 shot 49-split-closed
 echo "ok: F3 showed two folders side by side, a drag across moved a file, F6 switched sides, F3 closed it"
+
+# 13. Several things renamed at once: F2 with two files picked, a piece of text swapped in both.
+printf 'more\n' > "$D/notes2.txt"
+sleep 1.2
+xdotool mousemove 420 $((r0 + 68)) click 1
+sleep 0.3
+xdotool keydown ctrl
+sleep 0.1
+xdotool mousemove 420 $((r0 + 102)) click 1
+sleep 0.1
+xdotool keyup ctrl
+sleep 0.4
+xdotool key F2
+sleep 0.6
+xdotool type --delay 40 'notes'
+xdotool key Tab
+xdotool type --delay 40 'memo'
+sleep 0.4
+shot 50-rename-many
+xdotool key Return
+for _ in $(seq 25); do [ -f "$D/memo2.txt" ] && break; sleep 0.2; done
+[ -f "$D/memo.txt" ] && [ -f "$D/memo2.txt" ] && [ ! -e "$D/notes.txt" ] || fail "renaming two files at once didn't swap the text in both: $(ls "$D")"
+xdotool key ctrl+z
+for _ in $(seq 25); do [ -f "$D/notes2.txt" ] && break; sleep 0.2; done
+[ -f "$D/notes.txt" ] && [ -f "$D/notes2.txt" ] && [ ! -e "$D/memo.txt" ] || fail "one Ctrl+Z didn't take both renames back: $(ls "$D")"
+echo "ok: F2 on two files renamed both by swapping a piece of text, and one Ctrl+Z took both back"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
