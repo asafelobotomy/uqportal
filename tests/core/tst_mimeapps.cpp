@@ -118,6 +118,13 @@ private slots:
         QVERIFY(mimeapps::setDefault("image/png", "b-view"));
         QCOMPARE(ids(mimeapps::appsFor("image/png")), QStringList({"b-view", "kde-org.a"}));
         QVERIFY(mimeapps::appsFor("audio/flac").isEmpty());
+        // Telegram's id ends in .desktop: the default names its real file.
+        write("sys/applications/org.telegram.desktop.desktop", "[Desktop Entry]\nType=Application\nName=Telegram\nExec=Telegram -- %u\nMimeType=x-scheme-handler/tg;\n");
+        QCOMPARE(ids(mimeapps::appsFor("x-scheme-handler/tg")), QStringList({"org.telegram.desktop"}));
+        QVERIFY(mimeapps::setDefault("x-scheme-handler/tg", "org.telegram.desktop"));
+        QFile list(dir.path() + "/config/mimeapps.list");
+        QVERIFY(list.open(QIODevice::ReadOnly));
+        QVERIFY(QString::fromUtf8(list.readAll()).contains("x-scheme-handler/tg=org.telegram.desktop.desktop;"));
     }
 };
 

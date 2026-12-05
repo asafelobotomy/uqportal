@@ -203,7 +203,12 @@ bool setDefault(const QString &mime, const QString &id)
     QSaveFile f(file);
     if (!f.open(QIODevice::WriteOnly))
         return false;
-    f.write(withDefault(readSmall(file), mime, id).toUtf8());
+    // An id that already ends in ".desktop" (Telegram's org.telegram.desktop) keeps it when that
+    // is what is installed: withDefault would otherwise cut it off.
+    QString fileId = id;
+    if (id.endsWith(QLatin1String(".desktop")) && apps::fileFor(id).endsWith(QLatin1Char('/') + id + QStringLiteral(".desktop")))
+        fileId = id + QStringLiteral(".desktop");
+    f.write(withDefault(readSmall(file), mime, fileId).toUtf8());
     return f.commit();
 }
 

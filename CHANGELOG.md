@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2
+
+- **Telegram shows up in Open with and can be made a default.** Its desktop id is `org.telegram.desktop`, which ends in `.desktop`, so uqportal looked for a file of that name and saved a default naming a file that doesn't exist. An id ending in `.desktop` is now tried as written, then with `.desktop` added, and a default names the installed file.
+
 ## 0.10.1
 
 - Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).
