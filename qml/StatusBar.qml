@@ -5,7 +5,7 @@ import "logic.js" as Logic
 
 // The file manager's bottom line: how many items the folder holds and how much is picked, with
 // the free space on its drive at the right. When something went wrong it says that instead,
-// until it is clicked away.
+// until it is clicked away, with a "Copy to clipboard" button for the whole message.
 Rectangle {
     id: bar
     property var pane: null
@@ -61,6 +61,11 @@ Rectangle {
             muted: true
             text: Logic.formatSize(bar.free, false) + " free"
         }
+        UqCopy {
+            id: copy
+            objectName: "problemCopy"
+            copyText: bar.problem
+        }
         Txt {
             visible: bar.problem !== ""
             small: true
@@ -69,7 +74,8 @@ Rectangle {
         }
     }
     TapHandler {
-        enabled: bar.problem !== ""
+        // A click on the copy button copies; anywhere else on the line dismisses it.
+        enabled: bar.problem !== "" && !copy.hovered && !copy.pressed
         onTapped: bar.dismissed()
     }
 }

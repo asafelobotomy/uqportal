@@ -54,13 +54,20 @@ Popup {
             Keys.onEnterPressed: pop.confirm()
             onTextEdited: pop.problem = ""
         }
-        Txt {
+        RowLayout {
             Layout.fillWidth: true
             visible: pop.problem !== ""
-            text: pop.problem
-            color: Theme.error
-            wrapMode: Text.WordWrap
-            small: true
+            Txt {
+                Layout.fillWidth: true
+                text: pop.problem
+                color: Theme.error
+                wrapMode: Text.WordWrap
+                small: true
+            }
+            UqCopy {
+                objectName: "problemCopy"
+                copyText: pop.problem
+            }
         }
         RowLayout {
             Layout.fillWidth: true

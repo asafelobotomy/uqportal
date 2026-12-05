@@ -139,13 +139,21 @@ Popup {
                 }
             }
         }
-        Txt {
+        RowLayout {
             Layout.fillWidth: true
-            text: pop.problem !== "" ? pop.problem : pop.blocked
-            visible: text !== ""
-            color: pop.problem !== "" || pop.plan.some(p => p.problem !== "") ? Theme.error : Theme.textMuted
-            wrapMode: Text.WordWrap
-            small: true
+            visible: problemText.text !== ""
+            Txt {
+                id: problemText
+                Layout.fillWidth: true
+                text: pop.problem !== "" ? pop.problem : pop.blocked
+                color: pop.problem !== "" || pop.plan.some(p => p.problem !== "") ? Theme.error : Theme.textMuted
+                wrapMode: Text.WordWrap
+                small: true
+            }
+            UqCopy {
+                objectName: "problemCopy"
+                copyText: pop.problem
+            }
         }
         RowLayout {
             Layout.fillWidth: true
