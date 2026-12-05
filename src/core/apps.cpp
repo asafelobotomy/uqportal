@@ -51,20 +51,26 @@ QString fileFor(const QString &id, const QStringList &searchDirs)
 {
     if (id.isEmpty() || id.contains(QLatin1Char('/')) || id.startsWith(QLatin1Char('.')))
         return QString();
-    const QString name = id.endsWith(QLatin1String(".desktop")) ? id : id + QStringLiteral(".desktop");
-    for (const QString &d : searchDirs) {
-        const QString direct = d + QLatin1Char('/') + name;
-        if (QFileInfo(direct).isFile())
-            return direct;
-        // "kde-org.kate.desktop" may live at kde/org.kate.desktop.
-        QString nested = name;
-        for (qsizetype i = 0; i < nested.size(); ++i) {
-            if (nested[i] != QLatin1Char('-'))
-                continue;
-            QString candidate = nested;
-            candidate[i] = QLatin1Char('/');
-            if (QFileInfo(d + QLatin1Char('/') + candidate).isFile())
-                return d + QLatin1Char('/') + candidate;
+    // Portal ids drop ".desktop", and Telegram's id is org.telegram.desktop: an id ending in
+    // ".desktop" is tried as written, then as `<id>.desktop`.
+    const bool suffixed = id.endsWith(QLatin1String(".desktop"));
+    QStringList names{suffixed ? id : id + QStringLiteral(".desktop")};
+    if (suffixed)
+        names << id + QStringLiteral(".desktop");
+    for (const QString &name : names) {
+        for (const QString &d : searchDirs) {
+            const QString direct = d + QLatin1Char('/') + name;
+            if (QFileInfo(direct).isFile())
+                return direct;
+            // "kde-org.kate.desktop" may live at kde/org.kate.desktop.
+            for (qsizetype i = 0; i < name.size(); ++i) {
+                if (name[i] != QLatin1Char('-'))
+                    continue;
+                QString candidate = name;
+                candidate[i] = QLatin1Char('/');
+                if (QFileInfo(d + QLatin1Char('/') + candidate).isFile())
+                    return d + QLatin1Char('/') + candidate;
+            }
         }
     }
     return QString();

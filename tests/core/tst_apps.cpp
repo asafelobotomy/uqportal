@@ -44,6 +44,10 @@ private slots:
         const auto none = apps::lookup("org.kde.dolphin", {d.path()});
         QCOMPARE(none.name, QString("Dolphin"));
         QCOMPARE(apps::fileFor("../etc/x", {d.path()}), QString());
+        // Telegram's id ends in .desktop; its file is org.telegram.desktop.desktop.
+        write(d.path() + "/org.telegram.desktop.desktop", "[Desktop Entry]\nType=Application\nName=Telegram\n");
+        QCOMPARE(apps::lookup("org.telegram.desktop", {d.path()}).name, QString("Telegram"));
+        QCOMPARE(apps::lookup("org.telegram.desktop.desktop", {d.path()}).name, QString("Telegram"));
     }
 
     void searchOrder()
