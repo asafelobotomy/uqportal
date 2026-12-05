@@ -29,3 +29,7 @@ dir = "tests/uq"
 [uq-wheel]
 version = "1.0.0"
 files = ["src/uqwheel.h", "src/uqwheel_quick.cpp"]
+
+[uq-copy]
+version = "1.0.0"
+files = ["qml/UqCopy.qml"]

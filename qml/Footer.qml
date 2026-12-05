@@ -62,6 +62,10 @@ Rectangle {
                         : foot.dialog.saving ? "“" + nameField.text.trim() + "” is already here. Replace it?"
                         : "Some of these files are already in this folder. Replace them?"
                 }
+                UqCopy {
+                    objectName: "problemCopy"
+                    copyText: foot.dialog.problem
+                }
                 Btn {
                     visible: foot.dialog.replacing !== "" && foot.dialog.problem === ""
                     text: "Replace"

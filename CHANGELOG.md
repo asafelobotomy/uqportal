@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Errors, codes and ids have a Copy to clipboard icon beside them that copies exactly what they say (uQ's uq-copy kit).
+
 ## 0.10.0
 
 - **Search inside files.** With "Search inside files too" switched on (the view menu, or uQ
