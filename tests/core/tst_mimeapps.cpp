@@ -3,7 +3,10 @@
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QDateTime>
 #include <QTest>
+
+#include <sys/time.h>
 
 using namespace uqportal;
 
@@ -120,6 +123,12 @@ private slots:
         QVERIFY(mimeapps::appsFor("audio/flac").isEmpty());
         // Telegram's id ends in .desktop: the default names its real file.
         write("sys/applications/org.telegram.desktop.desktop", "[Desktop Entry]\nType=Application\nName=Telegram\nExec=Telegram -- %u\nMimeType=x-scheme-handler/tg;\n");
+        // The list of installed apps is kept until a folder's time changes. Written in the same
+        // clock tick as the read above (often, on CI's overlay filesystem), the folder keeps its
+        // time: move it on, as a later install would.
+        const QByteArray apps = QFile::encodeName(dir.path() + "/sys/applications");
+        const struct timeval later[2] = {{QDateTime::currentSecsSinceEpoch() + 5, 0}, {QDateTime::currentSecsSinceEpoch() + 5, 0}};
+        QCOMPARE(::utimes(apps.constData(), later), 0);
         QCOMPARE(ids(mimeapps::appsFor("x-scheme-handler/tg")), QStringList({"org.telegram.desktop"}));
         QVERIFY(mimeapps::setDefault("x-scheme-handler/tg", "org.telegram.desktop"));
         QFile list(dir.path() + "/config/mimeapps.list");
