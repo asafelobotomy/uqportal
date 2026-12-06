@@ -20,6 +20,24 @@
 
 namespace {
 
+/// At the end of a session the compositor is gone but WAYLAND_DISPLAY is still set, and
+/// QGuiApplication would abort (qFatal), which uQ records as a crash. systemd restarts the
+/// service when its Wayland connection breaks, and D-Bus may start it for one last request:
+/// either way there is no screen to show a window on, so leave quietly (0 stops the restart).
+bool noDisplay()
+{
+    // offscreen, minimal, vnc… (tests, the smoke run) need no compositor.
+    const QString platform = qEnvironmentVariable("QT_QPA_PLATFORM");
+    if (!platform.isEmpty() && !platform.startsWith(QLatin1String("wayland")) && !platform.startsWith(QLatin1String("xcb")))
+        return false;
+    if (uqportal::launch::displayReachable(qEnvironmentVariable("WAYLAND_DISPLAY"),
+                                           qEnvironmentVariable("XDG_RUNTIME_DIR"),
+                                           qEnvironmentVariable("DISPLAY")))
+        return false;
+    qInfo("no screen to show a window on (the session has ended); not starting");
+    return true;
+}
+
 void setUpGui(const char *appId)
 {
     // The mouse wheel only scrolls: it never changes a drop-down box, slider or number box the
@@ -35,6 +53,8 @@ void setUpGui(const char *appId)
 /// The file manager: this window, or the paths handed to the uqportal that already shows files.
 int showFiles(int argc, char **argv, const QStringList &paths, bool select)
 {
+    if (noDisplay())
+        return 1;
     QGuiApplication gui(argc, argv);
     // Its own app id: uQ floats the picker's (…uqportal), and a file manager window is tiled.
     setUpGui("io.github.asafelobotomy.uqportal.files");
@@ -55,6 +75,8 @@ int serve(int argc, char **argv, bool replace)
     // The backend must not ask the portal frontend about itself (Qt's app registration would
     // start xdg-desktop-portal from inside one of its own backends).
     qputenv("QT_NO_XDG_DESKTOP_PORTAL", "1");
+    if (noDisplay())
+        return 0;
     QGuiApplication gui(argc, argv);
     // The Wayland app id, which uQ's window rules float and centre.
     setUpGui("io.github.asafelobotomy.uqportal");

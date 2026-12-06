@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1
+
+- **No more "uqportal crashed" after logging out or shutting down.** When the session ended, systemd restarted the file picker service after its screen went away, and the new copy aborted because there was no compositor to connect to. uQ recorded each one as a crash in Settings › Problems. uqportal now checks for a screen before it starts its window system and, without one, leaves quietly (exit 0, so systemd doesn't try again).
+
 ## 0.11.0
 
 - **Format, Rename and Check and repair for drives.** Right-click a drive in the file manager's side list. Format offers exFAT (works everywhere), NTFS (Windows), FAT32 (old devices), ext4 and Btrfs, says which package adds a kind this computer can't make yet, and erases only after a button that says so (Cancel has the keyboard). It closes whatever is open on the drive first and opens the new drive after. Rename and Check and repair close the drive when its tools need that and open it again after. All of it goes through the disk service (UDisks2), so polkit asks where the drive needs it.

@@ -31,4 +31,11 @@ bool looksLikePath(const QString &arg);
 /// something by that name is in `cwd`.
 Launch parse(const QStringList &args, const QString &cwd, const QString &home);
 
+/// Whether a window could open: the Wayland socket that WAYLAND_DISPLAY names (relative to
+/// XDG_RUNTIME_DIR, or absolute) takes a connection, or DISPLAY is set for X11. At the end of a
+/// session the variables outlive the compositor, and Qt aborts in QGuiApplication when its socket
+/// is gone, so a window-less check comes first. Neither set: whether "wayland-0" answers, as
+/// libwayland falls back to it.
+bool displayReachable(const QString &wayland, const QString &runtimeDir, const QString &x11);
+
 } // namespace uqportal::launch
