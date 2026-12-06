@@ -19,6 +19,8 @@ Rectangle {
     /// The file manager takes files let go over a place: they go into it.
     property bool takesDrops: false
     signal dropped(var paths, string onto, bool copy)
+    /// The file manager offers Rename, Format and Check and repair on a drive's right-click menu.
+    property bool manageDrives: false
     /// Something to tell the person: an error, or a note such as “can be pulled out now”.
     signal said(string text, bool error)
 
@@ -49,14 +51,17 @@ Rectangle {
         else if (!place.id || place.mounted)
             side.picked(place.path);
         else if (place.locked)
-            pass.ask(place.name, p => drives.unlock(place.id, p));
+            pass.ask(place.name, p => drives.unlock(place.id, p), !!place.bitlocker);
         else
             drives.mount(place.id);
     }
-    function eject(place) {
-        // Leave the drive first, so this window isn't what keeps it busy.
-        if (place.path !== "" && (current === place.path || current.startsWith(place.path + "/")))
+    /// Leaves the drive when this window is in it, so the window isn't what keeps it busy.
+    function leave(place) {
+        if (place.path && (current === place.path || current.startsWith(place.path + "/")))
             side.picked(App.fs.home);
+    }
+    function eject(place) {
+        leave(place);
         if (place.network)
             net.disconnect(place.id);
         else
@@ -74,6 +79,7 @@ Rectangle {
         function onChanged() { side.places = side.read(); }
         function onMounted(id, path) { side.picked(path); }
         function onFailed(id, error) { if (error !== "") side.said(error, true); }
+        function onSaid(id, text) { side.said(text, false); }
         function onEjected(name, safe) {
             side.said(safe ? "“" + name + "” can be pulled out now." : "“" + name + "” is unmounted.", false);
         }
@@ -98,6 +104,11 @@ Rectangle {
         function onDisconnected(name) { side.said("“" + name + "” is disconnected.", false); }
     }
     PassPopup { id: pass }
+    DriveMenu {
+        id: driveMenu
+        onLeaving: d => side.leave(d)
+        onOpening: d => side.open(d)
+    }
     NetPopup { id: netPop }
 
     function isCurrent(path) {
@@ -160,6 +171,12 @@ Rectangle {
                 }
             }
             onClicked: side.open(modelData)
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                enabled: side.manageDrives && !!row.modelData.id && !row.modelData.network && !row.busy
+                onTapped: driveMenu.show(row.modelData)
+            }
+            Keys.onMenuPressed: if (side.manageDrives && !!modelData.id && !modelData.network) driveMenu.show(modelData)
             DropArea {
                 id: dropHere
                 anchors.fill: parent

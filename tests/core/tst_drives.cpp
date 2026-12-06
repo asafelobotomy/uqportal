@@ -125,6 +125,73 @@ private slots:
                            "GDBus.Error:org.freedesktop.UDisks2.Error.Failed: wrong fs type", "X", "mount"),
                  QString("Couldn't mount “X”: wrong fs type"));
     }
+
+    void kindsAndBitLocker()
+    {
+        QHash<QString, Disk> disks;
+        disks["/d/usb"] = Disk{true, false, true, "usb", "SanDisk Ultra"};
+        Block win = fs("/b/sdb1", "WIN", 64000000000ULL, "/d/usb", {"/run/media/u/WIN"});
+        win.type = "ntfs";
+        win.readOnly = true;
+        Block bl;
+        bl.path = "/b/sdb2";
+        bl.usage = "crypto";
+        bl.type = "BitLocker";
+        bl.size = 32000000000ULL;
+        bl.drive = "/d/usb";
+        bl.backing = "/";
+        bl.encrypted = true;
+        const QVariantList rows = uqportal::drivelist::rows({win, bl}, disks);
+        const QVariantMap w = named(rows, "WIN");
+        QCOMPARE(w.value("kind").toString(), QString("NTFS"));
+        QVERIFY(w.value("readOnly").toBool());
+        QCOMPARE(w.value("detail").toString(), QString("64 GB, NTFS, read-only, SanDisk Ultra"));
+        const QVariantMap b = named(rows, "32 GB BitLocker drive");
+        QVERIFY(b.value("locked").toBool());
+        QVERIFY(b.value("bitlocker").toBool());
+        QCOMPARE(b.value("detail").toString(), QString("32 GB, BitLocker, locked, SanDisk Ultra"));
+        QCOMPARE(kindName("vfat"), QString("FAT"));
+        QCOMPARE(kindName("hfsplus"), QString("Mac (HFS+)"));
+        QCOMPARE(kindName("zfs_member"), QString("zfs_member"));
+    }
+
+    void formatsAndNames()
+    {
+        const QVariantList f = formats();
+        QCOMPARE(f.first().toMap().value("type").toString(), QString("exfat"));
+        QStringList types;
+        for (const QVariant &v : f)
+            types << v.toMap().value("type").toString();
+        QCOMPARE(types, QStringList({"exfat", "ntfs", "vfat", "ext4", "btrfs"}));
+        QCOMPARE(labelProblem("exfat", "HOLIDAYS"), QString());
+        QVERIFY(labelProblem("exfat", "HOLIDAYS 2026").contains("at most 11"));
+        QCOMPARE(labelProblem("ntfs", "Windows games: 2026"), QString());
+        QVERIFY(!labelProblem("vfat", "A:B").isEmpty());
+        QVERIFY(!labelProblem("vfat", "ÄPFEL").isEmpty());
+        QCOMPARE(labelProblem("vfat", "CAR MUSIC"), QString());
+        QCOMPARE(packageFor("mkfs.exfat"), QString("exfatprogs"));
+        QCOMPARE(packageFor("/usr/bin/mkntfs"), QString("ntfsprogs"));
+        QCOMPARE(packageFor("ntfsfix"), QString("ntfsprogs"));
+        QCOMPARE(packageFor("mkfs.vfat"), QString("dosfstools"));
+        QCOMPARE(packageFor("fsck.vfat"), QString("dosfstools"));
+        QCOMPARE(packageFor("mkfs.btrfs"), QString("btrfs-progs"));
+        QCOMPARE(packageFor("mkfs.ext4"), QString("e2fsprogs"));
+    }
+
+    void readOnlyNotesAndUnknownKinds()
+    {
+        QVERIFY(readOnlyNote("ntfs", "WIN").contains("Fast Startup"));
+        QVERIFY(readOnlyNote("ext4", "DATA").contains("Check and repair"));
+        QCOMPARE(errorText("org.freedesktop.UDisks2.Error.Failed",
+                           "Error mounting /dev/sdb1 at /run/media/u/MAC: Filesystem type apfs not configured in kernel.", "MAC", "mount"),
+                 QString("This computer can't open “MAC”: its kind of drive isn't supported here."));
+        QVERIFY(errorText("org.freedesktop.UDisks2.Error.Failed", "Error mounting /dev/sdb1: Windows is hibernated, refused to mount.", "WIN", "mount")
+                    .startsWith("“WIN” can't be opened: Windows didn't fully shut down"));
+        QCOMPARE(errorText("org.freedesktop.DBus.Error.ServiceUnknown", "", "STICK", "format"),
+                 QString("The disk service (udisks2) isn't answering, so “STICK” can't be formatted."));
+        QCOMPARE(errorText("org.freedesktop.DBus.Error.NoReply", "", "STICK", "rename"),
+                 QString("The disk service (udisks2) isn't answering, so “STICK” can't be renamed."));
+    }
 };
 
 QTEST_GUILESS_MAIN(TstDrives)

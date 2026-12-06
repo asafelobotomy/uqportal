@@ -7,6 +7,10 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
+#include <QFile>
+
+#include "mounts.h"
+#include "udisks.h"
 
 using Ifaces = QMap<QString, QVariantMap>;
 using Objects = QMap<QDBusObjectPath, Ifaces>;
@@ -17,16 +21,9 @@ namespace uqportal {
 
 using drivelist::Block;
 using drivelist::Disk;
+using namespace udisks;
 
 namespace {
-
-const QString kService = QStringLiteral("org.freedesktop.UDisks2");
-const QString kRoot = QStringLiteral("/org/freedesktop/UDisks2");
-const QString kManager = QStringLiteral("org.freedesktop.DBus.ObjectManager");
-const QString kBlock = QStringLiteral("org.freedesktop.UDisks2.Block");
-const QString kFs = QStringLiteral("org.freedesktop.UDisks2.Filesystem");
-const QString kCrypt = QStringLiteral("org.freedesktop.UDisks2.Encrypted");
-const QString kDrive = QStringLiteral("org.freedesktop.UDisks2.Drive");
 
 QString objPath(const QVariant &v)
 {
@@ -51,13 +48,6 @@ QStringList mountPoints(const QVariant &v)
     return out;
 }
 
-QDBusMessage call(const QString &path, const QString &iface, const QString &method, const QVariantList &args)
-{
-    QDBusMessage m = QDBusMessage::createMethodCall(kService, path, iface, method);
-    m.setArguments(args);
-    return m;
-}
-
 } // namespace
 
 Drives::Drives(QObject *parent, const QDBusConnection &bus) : QObject(parent), m_bus(bus)
@@ -68,24 +58,29 @@ Drives::Drives(QObject *parent, const QDBusConnection &bus) : QObject(parent), m
     m_soon.setInterval(150);
     connect(&m_soon, &QTimer::timeout, this, &Drives::refresh);
     // Anything that comes, goes or changes below UDisks2 means: read the list again, soon.
-    m_bus.connect(kService, kRoot, kManager, QStringLiteral("InterfacesAdded"), this, SLOT(soon()));
-    m_bus.connect(kService, kRoot, kManager, QStringLiteral("InterfacesRemoved"), this, SLOT(soon()));
+    m_bus.connect(kService, kRoot, kObjects, QStringLiteral("InterfacesAdded"), this, SLOT(soon()));
+    m_bus.connect(kService, kRoot, kObjects, QStringLiteral("InterfacesRemoved"), this, SLOT(soon()));
     m_bus.connect(kService, QString(), QStringLiteral("org.freedesktop.DBus.Properties"),
                   QStringLiteral("PropertiesChanged"), this, SLOT(soon()));
     auto *watch = new QDBusServiceWatcher(kService, m_bus, QDBusServiceWatcher::WatchForOwnerChange, this);
     connect(watch, &QDBusServiceWatcher::serviceOwnerChanged, this, &Drives::soon);
+    connect(watch, &QDBusServiceWatcher::serviceOwnerChanged, this, &Drives::readTools);
     refresh();
+    readTools();
 }
 
 void Drives::refresh()
 {
-    auto *w = new QDBusPendingCallWatcher(m_bus.asyncCall(call(kRoot, kManager, QStringLiteral("GetManagedObjects"), {}), 5000), this);
+    auto *w = new QDBusPendingCallWatcher(m_bus.asyncCall(call(kRoot, kObjects, QStringLiteral("GetManagedObjects"), {}), 5000), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
         w->deleteLater();
         const QDBusPendingReply<Objects> reply = *w;
         m_blocks.clear();
         m_disks.clear();
         m_available = !reply.isError();
+        QFile info(QStringLiteral("/proc/self/mountinfo"));
+        const QList<mounts::Mount> table = info.open(QIODevice::ReadOnly) ? mounts::parse(QString::fromUtf8(info.readAll()))
+                                                                          : QList<mounts::Mount>();
         if (m_available) {
             const Objects objects = reply.value();
             for (auto it = objects.cbegin(); it != objects.cend(); ++it) {
@@ -118,6 +113,8 @@ void Drives::refresh()
                 b.encrypted = ifaces.contains(kCrypt);
                 if (b.filesystem)
                     b.mounts = mountPoints(ifaces.value(kFs).value(QStringLiteral("MountPoints")));
+                for (const mounts::Mount &m : table)
+                    b.readOnly = b.readOnly || (!b.mounts.isEmpty() && m.point == b.mounts.first() && m.readOnly);
                 m_blocks.append(b);
             }
         }
@@ -162,10 +159,15 @@ void Drives::mount(const QString &id)
         emit mounted(id, r.value(QStringLiteral("path")).toString());
         return;
     }
+    mountNow(id);
+}
+
+void Drives::mountNow(const QString &id, const QString &note)
+{
     setWorking(id);
     auto *w = new QDBusPendingCallWatcher(
         m_bus.asyncCall(call(id, kFs, QStringLiteral("Mount"), {QVariantMap()}), 60000), this);
-    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, id] {
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w, id, note] {
         w->deleteLater();
         const QDBusPendingReply<QString> reply = *w;
         if (reply.isError()) {
@@ -175,6 +177,9 @@ void Drives::mount(const QString &id)
         setWorking(QString());
         refresh();
         emit mounted(id, reply.value());
+        if (!note.isEmpty())
+            emit said(id, note);
+        noteReadOnly(id, reply.value());
     });
 }
 
@@ -205,6 +210,7 @@ void Drives::unlock(const QString &id, const QString &passphrase)
             setWorking(QString());
             refresh();
             emit mounted(inside, mountReply.value());
+            noteReadOnly(id, mountReply.value());
         });
     });
 }

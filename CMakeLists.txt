@@ -44,7 +44,7 @@ add_library(uqportal_core STATIC
     src/core/props.cpp src/core/props.h
     src/core/jobs.cpp src/core/jobs.h
     src/core/drivelist.cpp src/core/drivelist.h
-    src/core/drives.cpp src/core/drives.h
+    src/core/drives.cpp src/core/drivetools.cpp src/core/drives.h src/core/udisks.h
     src/core/network.cpp src/core/network.h
     src/core/admin.cpp src/core/admin.h
     src/core/scan.cpp src/core/scan.h
@@ -82,7 +82,7 @@ qt_add_qml_module(uqportal
         qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
-        qml/Sidebar.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
+        qml/Sidebar.qml qml/DriveMenu.qml qml/FormatPopup.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
         qml/AppsMenu.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml

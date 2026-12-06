@@ -53,7 +53,10 @@ QList<Mount> parse(const QString &mountinfo)
         const qsizetype dash = f.indexOf(QStringLiteral("-"));
         if (f.size() < 5 || dash < 6 || dash + 1 >= f.size())
             continue;
-        out << Mount{unescape(f[4]), f[dash + 1]};
+        const auto ro = [](const QString &opts) { return opts.split(QLatin1Char(',')).contains(QStringLiteral("ro")); };
+        // A filesystem the kernel opened read-only on its own (Windows hibernated) says so only
+        // in its super options, the last field.
+        out << Mount{unescape(f[4]), f[dash + 1], ro(f[5]) || (dash + 3 < f.size() && ro(f[dash + 3]))};
     }
     return out;
 }

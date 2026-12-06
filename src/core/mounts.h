@@ -12,10 +12,11 @@ namespace uqportal::mounts {
 struct Mount {
     QString point; // "/mnt/nas"
     QString type;  // "nfs4", "fuse.sshfs", "ext4"
+    bool readOnly = false; // mounted read-only, or the filesystem itself went read-only
 };
 
-/// The mounts in mountinfo text (proc(5)): mount point and filesystem type, octal escapes
-/// such as "\040" decoded.
+/// The mounts in mountinfo text (proc(5)): mount point, filesystem type and whether it is
+/// read-only (the mount's options or the filesystem's own), octal escapes such as "\040" decoded.
 QList<Mount> parse(const QString &mountinfo);
 
 /// Whether a filesystem type reaches over the network (NFS, SMB, sshfs, rclone, kio-fuse, …)
