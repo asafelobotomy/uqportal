@@ -3,8 +3,15 @@
 #include "cli.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QUrl>
+
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include <cstring>
 
 namespace uqportal::launch {
 
@@ -64,6 +71,32 @@ Launch parse(const QStringList &args, const QString &cwd, const QString &home)
             l.paths << p;
     }
     return l;
+}
+
+bool displayReachable(const QString &wayland, const QString &runtimeDir, const QString &x11)
+{
+    if (!wayland.isEmpty()) {
+        const QString path = wayland.startsWith(QLatin1Char('/')) ? wayland
+                                                                   : runtimeDir + QLatin1Char('/') + wayland;
+        const QByteArray bytes = QFile::encodeName(path);
+        sockaddr_un addr{};
+        addr.sun_family = AF_UNIX;
+        if (bytes.size() >= qsizetype(sizeof addr.sun_path))
+            return false;
+        std::memcpy(addr.sun_path, bytes.constData(), size_t(bytes.size()));
+        const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+        if (fd < 0)
+            return false;
+        const bool ok = ::connect(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) == 0;
+        ::close(fd);
+        // Qt tries Wayland first and falls back to X11 only when the platform list says so; a
+        // dead Wayland socket with DISPLAY set is still the session that ended.
+        return ok;
+    }
+    if (!x11.isEmpty())
+        return true;
+    // libwayland's own default when WAYLAND_DISPLAY is unset.
+    return !runtimeDir.isEmpty() && displayReachable(QStringLiteral("wayland-0"), runtimeDir, QString());
 }
 
 } // namespace uqportal::launch
