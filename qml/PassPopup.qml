@@ -9,9 +9,11 @@ Popup {
     id: pop
     property string driveName
     property var then: null
+    property bool bitlocker: false
 
-    function ask(name, thenFn) {
+    function ask(name, thenFn, isBitlocker) {
         driveName = name;
+        bitlocker = !!isBitlocker;
         then = thenFn;
         field.text = "";
         open();
@@ -48,7 +50,14 @@ Popup {
             font.weight: Font.DemiBold
             elide: Text.ElideMiddle
         }
-        Txt { text: "This drive is encrypted. Enter its passphrase."; muted: true; small: true }
+        Txt {
+            Layout.fillWidth: true
+            text: pop.bitlocker ? "This drive is locked with Windows BitLocker. Enter its password, or its 48-digit recovery key."
+                                : "This drive is encrypted. Enter its passphrase."
+            wrapMode: Text.WordWrap
+            muted: true
+            small: true
+        }
         Field {
             id: field
             Layout.fillWidth: true

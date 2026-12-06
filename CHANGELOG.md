@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- **Format, Rename and Check and repair for drives.** Right-click a drive in the file manager's side list. Format offers exFAT (works everywhere), NTFS (Windows), FAT32 (old devices), ext4 and Btrfs, says which package adds a kind this computer can't make yet, and erases only after a button that says so (Cancel has the keyboard). It closes whatever is open on the drive first and opens the new drive after. Rename and Check and repair close the drive when its tools need that and open it again after. All of it goes through the disk service (UDisks2), so polkit asks where the drive needs it.
+- **A Windows drive that opens read-only says why.** When Windows is hibernated or has Fast Startup on, the kernel opens its drive read-only to keep it safe; uQportal now says so, and what to do in Windows to write to it. ntfs-3g's "Windows is hibernated, refused to mount" gets the same explanation.
+- **BitLocker drives** are named as such, and the unlock box asks for the password or the 48-digit recovery key.
+- Drives show the kind people know (NTFS, exFAT, FAT, Mac (HFS+)) and "read-only" in their details; a drive of a kind this computer can't open says so in plain words.
+
 ## 0.10.2
 
 - **Telegram shows up in Open with and can be made a default.** Its desktop id is `org.telegram.desktop`, which ends in `.desktop`, so uqportal looked for a file of that name and saved a default naming a file that doesn't exist. An id ending in `.desktop` is now tried as written, then with `.desktop` added, and a default names the installed file.

@@ -34,6 +34,20 @@ private slots:
         QVERIFY(!mounts::isSlowType("fuse.portal"));
     }
 
+    void readOnlyFromEitherOptions()
+    {
+        // The new kernel NTFS driver opens a hibernated Windows drive read-only by itself: only
+        // the super options (last field) say "ro" then.
+        const QString info = "40 30 8:17 / /run/media/u/WIN rw,nosuid,nodev,relatime shared:1 - ntfs /dev/sdb1 ro,uid=1000\n"
+                             "41 30 8:18 / /run/media/u/CD ro,nosuid shared:2 - iso9660 /dev/sr0 ro\n"
+                             "42 30 8:19 / /run/media/u/STICK rw,relatime shared:3 - exfat /dev/sdc1 rw,errors=remount-ro\n";
+        const auto t = mounts::parse(info);
+        QCOMPARE(t.size(), 3);
+        QVERIFY(t[0].readOnly);
+        QVERIFY(t[1].readOnly);
+        QVERIFY(!t[2].readOnly);
+    }
+
     void localDirs()
     {
         QTemporaryDir d;

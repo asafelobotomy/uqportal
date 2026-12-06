@@ -244,6 +244,7 @@ Window {
                 Layout.fillHeight: true
                 current: win.folder
                 showTrash: true
+                manageDrives: true
                 takesDrops: true
                 onDropped: (paths, onto, copy) => win.dropped(paths, onto, copy)
                 onPicked: path => win.go(path)
