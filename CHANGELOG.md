@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2
+
+- uQ's shared kits at 1.2.0. uq-theme 1.2.0 reads uQ's theme from the host's `~/.local/state/uq` when an app runs inside a Flatpak; uQportal has no Flatpak build, so its colours follow uQ's theme exactly as before. uq-consts 1.2.0 only changes the version line of its QML files here. CI's shared uQ workflows are pinned at uQ 0.3.85.
+
 ## 0.11.1
 
 - **No more "uqportal crashed" after logging out or shutting down.** When the session ended, systemd restarted the file picker service after its screen went away, and the new copy aborted because there was no compositor to connect to. uQ recorded each one as a crash in Settings › Problems. uqportal now checks for a screen before it starts its window system and, without one, leaves quietly (exit 0, so systemd doesn't try again).
