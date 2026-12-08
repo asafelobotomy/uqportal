@@ -41,7 +41,8 @@ QString which(const QString &name, const QString &path)
 
 Terminal known(const QString &program)
 {
-    Terminal t{{program}};
+    Terminal t;
+    t.argv = {program};
     const QString base = QFileInfo(program).fileName();
     for (const Known &k : kKnown) {
         if (base == QLatin1String(k.name)) {
