@@ -68,7 +68,7 @@ bool Opener::runAction(const QString &file, const QString &id, const QStringList
     for (const servicemenus::Menu &m : servicemenus::installed())
         for (const servicemenus::Action &a : m.actions)
             if (a.file == file && a.id == id)
-                return execline::start(execline::commands(a.exec, paths, {a.name, a.icon, a.file}), false, folderOf(paths));
+                return execline::start(execline::commands(a.exec, paths, {a.name, a.icon, a.file}), a.terminal, folderOf(paths));
     return false;
 }
 

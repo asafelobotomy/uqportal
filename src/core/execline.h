@@ -15,8 +15,9 @@ struct Context {
     QString desktopFile; // %k
 };
 
-/// `exec` split into arguments: double quotes group, a backslash inside them escapes the next
-/// character. Empty when a quote is left open.
+/// `exec` split into arguments the way KDE and a shell do: single quotes keep everything up to
+/// the next one as written, double quotes group with a backslash escaping " ` $ and \, and a
+/// backslash outside quotes takes the next character as written. Empty when a quote is left open.
 QStringList split(const QString &exec);
 
 /// The commands that open `paths` (absolute local paths): one with all of them for %F or %U,
@@ -24,13 +25,8 @@ QStringList split(const QString &exec);
 /// line is broken or names no program.
 QList<QStringList> commands(const QString &exec, const QStringList &paths, const Context &ctx = {});
 
-/// The terminal to run a Terminal=true entry in, with the flag that takes a command:
-/// $TERMINAL, else the first of kyko, kitty, foot, konsole, alacritty, xterm found in `path`
-/// ($PATH). Empty when there is none.
-QStringList terminalPrefix(const QString &path, const QString &terminalEnv);
-
-/// Starts each command on its own (it outlives uqportal), in `workDir`; `terminal` runs them in
-/// a terminal window. False when any couldn't be started.
-bool start(const QList<QStringList> &commands, bool terminal, const QString &workDir);
+/// Starts each command on its own (it outlives uqportal), in `workDir`; `inTerminal` runs them
+/// in a terminal window (terminal::find). False when any couldn't be started.
+bool start(const QList<QStringList> &commands, bool inTerminal, const QString &workDir);
 
 } // namespace uqportal::execline

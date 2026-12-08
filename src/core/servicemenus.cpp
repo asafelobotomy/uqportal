@@ -22,10 +22,13 @@ Menu parse(const QString &file, const QString &text, const QString &locale)
     m.minFiles = main.value(QStringLiteral("X-KDE-MinNumberOfUrls")).toInt();
     m.maxFiles = main.value(QStringLiteral("X-KDE-MaxNumberOfUrls")).toInt();
     const QString submenu = desktopfile::localised(main, QStringLiteral("X-KDE-Submenu"), locale);
+    const QString terminalKey = QStringLiteral("Terminal");
     for (const QString &id : desktopfile::list(main.value(QStringLiteral("Actions")))) {
         const desktopfile::Keys k = groups.value(QStringLiteral("Desktop Action ") + id.trimmed());
+        const QString terminal = k.contains(terminalKey) ? k.value(terminalKey) : main.value(terminalKey);
         Action a{file, id.trimmed(), desktopfile::localised(k, QStringLiteral("Name"), locale),
-                 k.value(QStringLiteral("Icon")), k.value(QStringLiteral("Exec")), submenu};
+                 k.value(QStringLiteral("Icon")), k.value(QStringLiteral("Exec")), submenu,
+                 terminal == QLatin1String("true")};
         if (!a.name.isEmpty() && !a.exec.isEmpty())
             m.actions << a;
     }
