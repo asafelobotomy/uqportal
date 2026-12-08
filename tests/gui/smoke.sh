@@ -9,7 +9,9 @@
 #      the process serving it) the server stops answering: the dialog still opens at once, a
 #      bookmark to it is listed, opening it says it is waiting, and another folder still works;
 #   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
-#      FileChooser to uqportal, and the app's Response carries the picked file.
+#      FileChooser to uqportal, and the app's Response carries the picked file; the portals
+#      the other interfaces stand behind are offered (tests/gui/portals.sh);
+#  11. the other dialogs: Access (tests/gui/portals.sh).
 # Screenshots of each dialog go to OUT (default shots/).
 #
 #   sh tests/gui/smoke.sh BUILD_DIR [OUT]
@@ -77,6 +79,7 @@ call() { # member signature-free args...
     gdbus call --session --timeout 60 --dest org.freedesktop.impl.portal.desktop.uq \
         --object-path /org/freedesktop/portal/desktop --method "$@"
 }
+. "$here/portals.sh"
 
 if [ -z "${ONLY_PORTAL:-}" ]; then
 # 1. Open: start in Documents, type "budget", Enter.
@@ -363,6 +366,7 @@ if [ -n "${SMOKE_DEAD_MOUNT:-}" ] && [ -n "${SMOKE_DEAD_PID:-}" ]; then
         || fail "after the dead mount the dialog answered $(cat "$work/dead.out")"
     echo "ok: waiting on the dead mount, then picked letter.odt from Documents"
 fi
+portals_direct
 
 fi
 # 5. Through xdg-desktop-portal, as an app sees it.
@@ -376,16 +380,17 @@ if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
     XDG_DESKTOP_PORTAL_DIR="$work/portals" G_MESSAGES_DEBUG=all "$xdp" -r -v >"$work/xdp.log" 2>&1 &
     xdpid=$!
     sleep 2
-    python3 "$here/portal-client.py" 'Attach a file' "$HOME/Pictures" > "$work/client.out" &
+    python3 "$here/portal-client.py" file 'Attach a file' "$HOME/Pictures" > "$work/client.out" &
     client=$!
     window 'Attach a file' 9-through-portal
     xdotool type --delay 60 logo
     sleep 0.5
     xdotool key Down Return
     wait $client || true
-    kill $xdpid 2>/dev/null || true
     grep -q "^0 file://$HOME/Pictures/logo.svg" "$work/client.out" \
         || { tail -n 20 "$work/xdp.log" >&2; fail "the app got: $(cat "$work/client.out")"; }
     echo "ok: xdg-desktop-portal used uqportal's FileChooser"
+    portals_through_xdp
+    kill $xdpid 2>/dev/null || true
 fi
 echo "all smoke checks passed"

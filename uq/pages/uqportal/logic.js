@@ -3,20 +3,21 @@
 // Pure helpers for uqportal's uQ Settings page: no Qt calls, so tests/uq/logic.test.mjs runs
 // them with Node.
 
-/// `uqportal status` -> {ok, enabled, summary}, or {ok: false, error}.
+/// `uqportal status` -> {ok, enabled, summary}, or {ok: false, error}. `notRouted` names the
+/// dialogs added since `uqportal enable` last ran.
 function parseStatus(result) {
     if (!result || result.error)
         return { ok: false, error: (result && result.error) || "No answer from uQportal" };
     var o = result.output;
     if (!UqPage.isObject(o) || typeof o.enabled !== "boolean")
         return { ok: false, error: "uQportal gave an answer this page doesn't understand" };
-    return {
-        ok: true,
-        enabled: o.enabled,
-        summary: o.enabled
-            ? "Firefox, Brave, Electron and Flatpak apps open and save files with uQ's picker, and ask which app to open a file with in uQ's Open with dialog."
-            : "Apps that ask the desktop portal get GTK's file picker."
-    };
+    var summary = o.enabled
+        ? "Firefox, Brave, Electron and Flatpak apps open and save files with uQ's picker, and ask which app to open a file with in uQ's Open with dialog."
+        : "Apps that ask the desktop portal get GTK's file picker.";
+    var newer = Array.isArray(o.notRouted) ? o.notRouted.filter(n => typeof n === "string") : [];
+    if (o.enabled && newer.length > 0)
+        summary += " This uQportal also has " + newer.join(", ") + ", still answered by GTK: switch this off and on again to use them.";
+    return { ok: true, enabled: o.enabled, summary: summary };
 }
 
 /// `uqportal config` -> {ok, values}, or {ok: false, error}.

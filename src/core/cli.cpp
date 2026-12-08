@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -60,8 +61,12 @@ void restartPortal(QTextStream &err)
 int status(QTextStream &out)
 {
     const QString file = userConfFile();
-    const QString text = readSmall(file);
-    QJsonObject o{{QStringLiteral("enabled"), conf::isEnabled(text.isEmpty() ? baseConf() : text)},
+    QString text = readSmall(file);
+    if (text.isEmpty())
+        text = baseConf();
+    const bool enabled = conf::isEnabled(text);
+    QJsonObject o{{QStringLiteral("enabled"), enabled},
+                  {QStringLiteral("notRouted"), QJsonArray::fromStringList(enabled ? conf::notRouted(text) : QStringList())},
                   {QStringLiteral("desktop"), desktop()},
                   {QStringLiteral("file"), file},
                   {QStringLiteral("version"), QStringLiteral(UQPORTAL_VERSION)}};
@@ -79,7 +84,7 @@ int enable(QTextStream &out, QTextStream &err)
         return 1;
     }
     restartPortal(err);
-    out << "uQ's file picker and Open with dialog are now used by apps that ask the desktop portal.\n";
+    out << "uQ's file picker, Open with and permission questions are now used by apps that ask the desktop portal.\n";
     return 0;
 }
 

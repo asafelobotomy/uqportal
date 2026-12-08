@@ -9,8 +9,17 @@
 
 namespace uqportal::conf {
 
-/// The interfaces uqportal provides.
+/// The interfaces uqportal provides; `enable` routes them all to it.
 inline const QStringList interfaces = {
+    QStringLiteral("org.freedesktop.impl.portal.FileChooser"),
+    QStringLiteral("org.freedesktop.impl.portal.AppChooser"),
+    QStringLiteral("org.freedesktop.impl.portal.Access"),
+};
+
+/// The interfaces whose routing means "uqportal is in use": the ones every `enable` has written.
+/// One added later is routed by the next `enable` and listed by `notRouted` until then, so an
+/// older install doesn't read as off.
+inline const QStringList core = {
     QStringLiteral("org.freedesktop.impl.portal.FileChooser"),
     QStringLiteral("org.freedesktop.impl.portal.AppChooser"),
 };
@@ -34,7 +43,11 @@ QString enable(const QString &existing, const QString &base);
 /// user added: the caller then deletes it.
 QString disable(const QString &text, const QString &base);
 
-/// Whether `text` sends every uqportal interface to the uq backend.
+/// Whether `text` sends every `core` interface to the uq backend.
 bool isEnabled(const QString &text);
+
+/// The interfaces in `interfaces` that `text` doesn't send to the uq backend, short names
+/// ("Access"), in `interfaces`' order.
+QStringList notRouted(const QString &text);
 
 } // namespace uqportal::conf

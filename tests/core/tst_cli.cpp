@@ -2,6 +2,7 @@
 #include "cli.h"
 
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -46,6 +47,29 @@ private slots:
         QVERIFY(enabled());
         QCOMPARE(run({"disable"}), 0);
         QVERIFY(!enabled());
+    }
+
+    void statusListsInterfacesAnOlderEnableLeftOut()
+    {
+        // What `uqportal enable` wrote before Access was added.
+        const QString file = d.path() + "/xdg-desktop-portal/hyprland-portals.conf";
+        QFile f(file);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[preferred]\norg.freedesktop.impl.portal.FileChooser=uq\n"
+                "org.freedesktop.impl.portal.AppChooser=uq\ndefault=hyprland;gtk\n");
+        f.close();
+        QString o;
+        run({"status"}, &o);
+        QJsonObject s = QJsonDocument::fromJson(o.toUtf8()).object();
+        QVERIFY(s.value("enabled").toBool());
+        QVERIFY(s.value("notRouted").toArray().contains("Access"));
+        QCOMPARE(run({"enable"}), 0);
+        run({"status"}, &o);
+        s = QJsonDocument::fromJson(o.toUtf8()).object();
+        QVERIFY(s.value("enabled").toBool());
+        QCOMPARE(s.value("notRouted").toArray().size(), 0);
+        QCOMPARE(run({"disable"}), 0);
+        QVERIFY(!QFile::exists(file) || !enabled());
     }
 
     void usage()
