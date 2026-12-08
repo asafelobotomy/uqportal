@@ -3,8 +3,8 @@ import QtQuick.Controls
 import UqPortal
 import "logic.js" as Logic
 
-// Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Dolphin, Nautilus
-// and Thunar share too) and the drives. The place that holds the current folder is marked.
+// Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Nautilus
+// and Thunar share too, not Dolphin) and the drives. The place that holds the current folder is marked.
 // Drives come from the disk service (App.drives): one that isn't mounted yet is mounted (or
 // unlocked) by a click, and each has an eject button. Network folders and phones come from
 // App.network (gvfs): "Connect to…" asks for an address, and a question from the other computer

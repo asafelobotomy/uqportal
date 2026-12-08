@@ -4,12 +4,13 @@ uQ's file manager, file picker and Open with dialog.
 
 ![The file manager](docs/screenshots/33-drag-onto-folder.png)
 
-`uqportal` (uQportal in the launcher) opens the file manager: tabs, a list with a Type column or
-a grid of thumbnails, search as you type, drives you can mount and eject, drag onto a folder to
-move, safe copies with progress and Undo, and "Show in folder" for other apps (D-Bus starts
-uQportal for it when it isn't open). It is new and
-still gaining what Dolphin has (Open with, apps' right-click entries, network places), so
-Dolphin stays uQ's default for now.
+`uqportal` (uQportal in the launcher) opens the file manager: tabs, two folders side by side, a
+list with a Type column or a grid of thumbnails, search as you type (also inside files), Open
+with, apps' right-click entries (Dolphin's service menus), network places, drives you can mount,
+eject and format, the trash, archives, drag onto a folder to move, safe copies with progress and
+Undo, and "Show in folder" for other apps (D-Bus starts uQportal for it when it isn't open). It
+does what Dolphin is used for day to day. To open folders in it from other apps, make it the
+default for folders: `xdg-mime default io.github.asafelobotomy.uqportal.files.desktop inode/directory`.
 
 The picker is the same folder view, shown to apps that ask for a file. Firefox, Brave, Chromium, Electron apps and every Flatpak
 ask the desktop portal (xdg-desktop-portal) for their Open, Save and "Open with" dialogs. On uQ
@@ -43,7 +44,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - **Safe file jobs**: pasting onto a name that is already there asks first (Replace, Keep
   both or Skip; Replace sends the old one to the trash), a long copy shows its progress with
   Stop, and Ctrl+Z undoes a copy, move, rename, new file or folder, or move to trash.
-- **Thumbnails and a grid**: pictures, and videos or documents that have a thumbnailer, in the
+- **Thumbnails and a grid**: pictures, and videos or documents that have a thumbnailer
+  (`ffmpegthumbnailer` for videos, `papers` or `evince` for PDFs), in the
   list or a grid (Ctrl+1, Ctrl+2), from the cache Dolphin, Nautilus and Thunar share
   (`~/.cache/thumbnails`), so what they have seen shows at once.
 - **Never freezes**: folders load in the background, the first rows at once. A network drive
@@ -56,8 +58,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - **Recent**: the files apps used lately, newest first (Open dialogs).
 - It opens at the size it was last left at.
 - **Open with**: the apps the portal offers, the last one used first and picked, with search.
-- The side list has Home, your user folders, the bookmarks Dolphin, Nautilus and Thunar share
-  (`~/.config/gtk-3.0/bookmarks`) and your drives: a click mounts one that isn't mounted yet
+- The side list has Home, your user folders, the bookmarks Nautilus and Thunar share
+  (`~/.config/gtk-3.0/bookmarks`; Dolphin keeps its own; right-click one to rename or remove
+  it) and your drives: a click mounts one that isn't mounted yet
   (an encrypted drive asks for its passphrase), and each has an eject button.
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
   sort order, folders first and previews are remembered for every app.

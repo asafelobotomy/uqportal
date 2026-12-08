@@ -16,6 +16,7 @@ optdepends=('qt6-wayland: run natively on Wayland'
             'papirus-icon-theme: the icons uQ uses'
             'ffmpegthumbnailer: thumbnails of videos'
             'bubblewrap: run thumbnailers in a sandbox'
+            'papers: thumbnails of PDFs (evince works too)'
             'udisks2: mount, unlock, eject, format and rename drives from the side list'
             'ntfsprogs: format, rename and check Windows (NTFS) drives'
             'exfatprogs: format, rename and check exFAT drives'
@@ -23,7 +24,7 @@ optdepends=('qt6-wayland: run natively on Wayland'
             'btrfs-progs: format drives as Btrfs'
             'gvfs-smb: Windows and NAS shares'
             'oysterav: flagged files and the last scan shown in each folder'
-            'uq: File picker page in uQ Settings')
+            'uq: Files page in uQ Settings')
 install=uqportal.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
