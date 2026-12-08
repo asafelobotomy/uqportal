@@ -5,6 +5,7 @@
 #include "cli.h"
 #include "dialogs.h"
 #include "launch.h"
+#include "launcher.h"
 #include "manager.h"
 #include "request.h"
 #include "service.h"
@@ -113,6 +114,7 @@ int serve(int argc, char **argv, bool replace)
     QGuiApplication::setQuitOnLastWindowClosed(false);
 
     uqportal::registerDBusTypes();
+    uqportal::launcher::registerDBusTypes();
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
         qCritical("[UQPORTAL-001] no session bus: %s", qPrintable(bus.lastError().message()));

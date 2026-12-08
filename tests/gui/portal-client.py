@@ -8,6 +8,9 @@ or a Flatpak does. A request stays on the bus until its Request's Response signa
     portal-client.py email TO SUBJECT    Email.ComposeEmail: prints the response
     portal-client.py account REASON      Account.GetUserInformation: prints the response, the id
                                          and the name
+    portal-client.py launcher NAME ICON ID
+                                         DynamicLauncher.PrepareInstall with the picture ICON, then
+                                         Install as ID.desktop: prints the response and the name
 """
 import sys
 
@@ -64,5 +67,16 @@ elif mode == "account":
     code, results = request("Account", "GetUserInformation", "(sa{sv})",
                             ["", {"reason": GLib.Variant("s", rest[0])}])
     print(code, results.get("id", ""), results.get("name", ""), flush=True)
+elif mode == "launcher":
+    name, icon, desktop_id = rest
+    with open(icon, "rb") as f:
+        icon_v = GLib.Variant("(sv)", ("bytes", GLib.Variant("ay", f.read())))
+    code, results = request("DynamicLauncher", "PrepareInstall", "(ssva{sv})", ["", name, icon_v, {}])
+    if code == 0:
+        entry = f"[Desktop Entry]\nType=Application\nName={results['name']}\nExec=true\n"
+        bus.call_sync(DEST, PATH, "org.freedesktop.portal.DynamicLauncher", "Install",
+                      GLib.Variant("(sssa{sv})", (results["token"], f"{desktop_id}.desktop", entry, {})),
+                      None, Gio.DBusCallFlags.NONE, -1, None)
+    print(code, results.get("name", ""), flush=True)
 else:
     sys.exit(f"portal-client.py: unknown mode {mode}")

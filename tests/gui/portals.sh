@@ -1,4 +1,4 @@
-# Sourced by smoke.sh (it uses smoke.sh's call, window, fail, $here and $work).
+# Sourced by smoke.sh (it uses smoke.sh's call, window, fail, $here, $repo and $work).
 # `portals_direct`: the portal dialogs past the file picker and Open with, called on uqportal's
 # own bus name with real key presses. `portals_through_xdp`: xdg-desktop-portal, routed to
 # uqportal, offers the portals that need them.
@@ -60,12 +60,42 @@ xdotool key Return
 wait $caller || fail "GetUserInformation call failed"
 grep -q "^(uint32 0, .*'name': <'Ann Tester'>" "$work/account.out" || fail "GetUserInformation answered $(cat "$work/account.out")"
 echo "ok: GetUserInformation shared the name as changed"
+
+# 14. DynamicLauncher: the name can be changed, the icon goes back as it came; a web app shows
+#     its address; only GNOME Software and GNOME Web get an install token.
+icon_v="<('bytes', <@ay [$(od -An -tu1 -v "$repo/icons/io.github.asafelobotomy.uqportal.svg" | tr -s ' \n' ',' | sed 's/^,//;s/,$//')]>)>"
+call org.freedesktop.impl.portal.DynamicLauncher.PrepareInstall /org/freedesktop/portal/desktop/request/1_1/l1 \
+    org.example.Browser '' 'Maps' "$icon_v" '{}' > "$work/launcher.out" &
+caller=$!
+window 'Add to your apps' 24-launcher
+xdotool key ctrl+a
+xdotool type --delay 40 'My maps'
+xdotool key Return
+wait $caller || fail "PrepareInstall call failed"
+grep -q "^(uint32 0, .*'name': <'My maps'>" "$work/launcher.out" && grep -q "'icon': <<('bytes', <\[byte 0x3c" "$work/launcher.out" \
+    || fail "PrepareInstall answered $(cut -c1-300 "$work/launcher.out")"
+echo "ok: PrepareInstall: the name as changed, the icon as it came"
+call org.freedesktop.impl.portal.DynamicLauncher.PrepareInstall /org/freedesktop/portal/desktop/request/1_1/l2 \
+    org.example.Browser '' 'Maps' "$icon_v" "{'launcher_type': <uint32 2>, 'target': <'https://maps.example.org/'>}" > "$work/webapp.out" &
+caller=$!
+window 'Install this web app' 25-webapp
+xdotool key Escape
+wait $caller || fail "PrepareInstall call failed"
+grep -q "^(uint32 1, " "$work/webapp.out" || fail "Esc on a web app answered $(cut -c1-200 "$work/webapp.out")"
+echo "ok: PrepareInstall: a web app, Esc cancels"
+[ "$(call org.freedesktop.impl.portal.DynamicLauncher.RequestInstallToken org.mozilla.firefox '{}')" = "(uint32 2,)" ] \
+    && [ "$(call org.freedesktop.impl.portal.DynamicLauncher.RequestInstallToken org.gnome.Epiphany '{}')" = "(uint32 0,)" ] \
+    || fail "RequestInstallToken gave the wrong apps a token"
+got=$(gdbus call --session --dest org.freedesktop.impl.portal.desktop.uq --object-path /org/freedesktop/portal/desktop \
+    --method org.freedesktop.DBus.Properties.Get org.freedesktop.impl.portal.DynamicLauncher SupportedLauncherTypes)
+[ "$got" = "(<uint32 3>,)" ] || fail "SupportedLauncherTypes is $got"
+echo "ok: RequestInstallToken only for GNOME Web and Software; SupportedLauncherTypes 3"
 }
 
 portals_through_xdp() {
-    got=$(python3 "$here/portal-client.py" exports Camera Location Email Account | tr '\n' ' ')
+    got=$(python3 "$here/portal-client.py" exports Camera Location Email Account DynamicLauncher | tr '\n' ' ')
     case "$got" in
-    *Camera*Email*Account*) echo "ok: xdg-desktop-portal offers $got through uqportal" ;;
+    *Camera*Email*Account*DynamicLauncher*) echo "ok: xdg-desktop-portal offers $got through uqportal" ;;
     *) fail "xdg-desktop-portal offers only: $got" ;;
     esac
     fake_mailer
@@ -80,4 +110,13 @@ portals_through_xdp() {
     wait $client || true
     grep -q "^0 " "$work/acc2.out" || fail "Account through the portal answered $(cat "$work/acc2.out")"
     echo "ok: Account through xdg-desktop-portal: $(cat "$work/acc2.out")"
+    python3 "$here/portal-client.py" launcher Maps "$repo/icons/io.github.asafelobotomy.uqportal.svg" smoke-maps > "$work/launch2.out" &
+    client=$!
+    window 'Add to your apps' 26-launcher-through-portal
+    xdotool key Return
+    wait $client || true
+    grep -q "^0 Maps" "$work/launch2.out" || fail "DynamicLauncher through the portal answered $(cat "$work/launch2.out")"
+    find "$XDG_DATA_HOME/xdg-desktop-portal/applications" -name '*smoke-maps.desktop' | grep -q . \
+        || fail "xdg-desktop-portal wrote no launcher: $(ls -R "$XDG_DATA_HOME/xdg-desktop-portal" 2>&1)"
+    echo "ok: DynamicLauncher through xdg-desktop-portal: confirmed here, installed by the portal"
 }

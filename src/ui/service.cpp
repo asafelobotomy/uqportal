@@ -3,6 +3,7 @@
 #include "apps.h"
 #include "config.h"
 #include "dialogs.h"
+#include "launcher.h"
 #include "request.h"
 
 #include <QDBusObjectPath>
@@ -19,12 +20,21 @@ const QString kApp = QStringLiteral("org.freedesktop.impl.portal.AppChooser");
 const QString kAccess = QStringLiteral("org.freedesktop.impl.portal.Access");
 const QString kEmail = QStringLiteral("org.freedesktop.impl.portal.Email");
 const QString kAccount = QStringLiteral("org.freedesktop.impl.portal.Account");
+const QString kLauncher = QStringLiteral("org.freedesktop.impl.portal.DynamicLauncher");
 const QString kRequest = QStringLiteral("org.freedesktop.impl.portal.Request");
 const QString kProps = QStringLiteral("org.freedesktop.DBus.Properties");
 
-// The versions of the interfaces this backend speaks.
-constexpr uint kFileVersion = 4;
-constexpr uint kAppVersion = 2;
+// The properties of each interface: the version this backend speaks, and DynamicLauncher's types.
+QVariantMap propertiesOf(const QString &iface)
+{
+    if (iface == kFile)
+        return {{QStringLiteral("version"), 4u}};
+    if (iface == kApp)
+        return {{QStringLiteral("version"), 2u}};
+    if (iface == kLauncher)
+        return {{QStringLiteral("version"), 1u}, {QStringLiteral("SupportedLauncherTypes"), launcher::kSupportedTypes}};
+    return {};
+}
 
 const char *kXml = R"(
   <interface name="org.freedesktop.impl.portal.FileChooser">
@@ -43,6 +53,12 @@ const char *kXml = R"(
   </interface>
   <interface name="org.freedesktop.impl.portal.Account">
     <method name="GetUserInformation"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.impl.portal.DynamicLauncher">
+    <method name="PrepareInstall"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
+    <method name="RequestInstallToken"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/></method>
+    <property name="SupportedLauncherTypes" type="u" access="read"/>
+    <property name="version" type="u" access="read"/>
   </interface>
   <interface name="org.freedesktop.impl.portal.Access">
     <method name="AccessDialog"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
@@ -134,6 +150,14 @@ bool Service::handleMessage(const QDBusMessage &m, const QDBusConnection &)
     }
     if (iface == kAccount && member == QLatin1String("GetUserInformation")) {
         getUserInformation(m);
+        return true;
+    }
+    if (iface == kLauncher && member == QLatin1String("PrepareInstall")) {
+        prepareInstall(m);
+        return true;
+    }
+    if (iface == kLauncher && member == QLatin1String("RequestInstallToken")) {
+        requestInstallToken(m);
         return true;
     }
     if (iface == kProps) {
@@ -243,18 +267,14 @@ void Service::closeRequest(const QDBusMessage &m)
 void Service::properties(const QDBusMessage &m)
 {
     const QVariantList a = m.arguments();
-    const QString iface = a.value(0).toString();
-    const uint version = iface == kFile ? kFileVersion : iface == kApp ? kAppVersion : 0;
-    if (m.member() == QLatin1String("GetAll")) {
-        QVariantMap all;
-        if (version)
-            all.insert(QStringLiteral("version"), version);
+    const QVariantMap all = propertiesOf(a.value(0).toString());
+    const QString name = a.value(1).toString();
+    if (m.member() == QLatin1String("GetAll"))
         m_bus.send(m.createReply(QVariant::fromValue(all)));
-    } else if (m.member() == QLatin1String("Get") && version && a.value(1).toString() == QLatin1String("version")) {
-        m_bus.send(m.createReply(QVariant::fromValue(QDBusVariant(version))));
-    } else {
+    else if (m.member() == QLatin1String("Get") && all.contains(name))
+        m_bus.send(m.createReply(QVariant::fromValue(QDBusVariant(all.value(name)))));
+    else
         m_bus.send(m.createErrorReply(QDBusError::UnknownProperty, QStringLiteral("no such property")));
-    }
 }
 
 } // namespace uqportal
