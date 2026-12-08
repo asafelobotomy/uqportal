@@ -89,9 +89,21 @@ uqportal status
 uqportal config set show_hidden true
 ```
 
-`enable` adds two lines to `~/.config/xdg-desktop-portal/<desktop>-portals.conf` (for uQ,
-`hyprland-portals.conf`), keeping everything else in the file, and restarts xdg-desktop-portal.
-`disable` takes them away again. On uQ, Settings › Apps › Files has the same switches, and the file manager's own (open with one click, ask before moving to the trash).
+`enable` adds a line for each portal interface below to
+`~/.config/xdg-desktop-portal/<desktop>-portals.conf` (for uQ, `hyprland-portals.conf`), keeping
+everything else in the file, and restarts xdg-desktop-portal. `disable` takes them away again.
+`status` counts uQportal as in use when the file picker and Open with go to it; interfaces a
+newer uQportal added since `enable` last ran are listed in its `notRouted` until `enable` runs
+again. On uQ, Settings › Apps › Files has the same switches, and the file manager's own (open with one click, ask before moving to the trash).
+
+### Portal interfaces
+
+`uq.portal` (the backend `org.freedesktop.impl.portal.desktop.uq`) lists:
+
+- `org.freedesktop.impl.portal.FileChooser` (version 4): Open, Save and Save several files.
+- `org.freedesktop.impl.portal.AppChooser` (version 2): Open with.
+- `org.freedesktop.impl.portal.Access`: permission questions, such as an app asking for the
+  camera or the location. Deny holds the keyboard, so Enter never grants by accident.
 
 Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or its
 `widget.use-xdg-desktop-portal.file-picker` is 1); uQ sets that for its session.

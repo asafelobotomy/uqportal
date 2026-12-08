@@ -16,6 +16,7 @@ namespace {
 
 const QString kFile = QStringLiteral("org.freedesktop.impl.portal.FileChooser");
 const QString kApp = QStringLiteral("org.freedesktop.impl.portal.AppChooser");
+const QString kAccess = QStringLiteral("org.freedesktop.impl.portal.Access");
 const QString kRequest = QStringLiteral("org.freedesktop.impl.portal.Request");
 const QString kProps = QStringLiteral("org.freedesktop.DBus.Properties");
 
@@ -35,6 +36,9 @@ const char *kXml = R"(
     <method name="UpdateChoices"><arg type="o" direction="in"/><arg type="as" direction="in"/></method>
     <property name="version" type="u" access="read"/>
   </interface>
+  <interface name="org.freedesktop.impl.portal.Access">
+    <method name="AccessDialog"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
+  </interface>
 )";
 
 const char *kRequestXml = R"(
@@ -47,14 +51,6 @@ QVariantMap reqToMap(const Request &r)
     QVariantList filters;
     for (const Filter &f : r.filters)
         filters << QVariantMap{{QStringLiteral("name"), f.name}, {QStringLiteral("globs"), f.globs}};
-    QVariantList choices;
-    for (const DBusChoice &c : r.choices) {
-        QVariantList opts;
-        for (const DBusPair &o : c.options)
-            opts << QVariantMap{{QStringLiteral("id"), o.first}, {QStringLiteral("label"), o.second}};
-        choices << QVariantMap{{QStringLiteral("id"), c.id}, {QStringLiteral("label"), c.label},
-                               {QStringLiteral("options"), opts}, {QStringLiteral("initial"), c.initial}};
-    }
     const QVariantMap cfg = config::load();
     const apps::Entry app = r.appId.isEmpty() ? apps::Entry{} : apps::lookup(r.appId);
     return {{QStringLiteral("kind"), QString::fromLatin1(kinds[r.kind])},
@@ -64,7 +60,7 @@ QVariantMap reqToMap(const Request &r)
             {QStringLiteral("directory"), r.directory},
             {QStringLiteral("filters"), filters},
             {QStringLiteral("currentFilter"), r.currentFilter},
-            {QStringLiteral("choices"), choices},
+            {QStringLiteral("choices"), choiceMaps(r.choices)},
             {QStringLiteral("currentName"), r.currentName},
             {QStringLiteral("files"), r.files},
             {QStringLiteral("startFolder"), config::startFolder(r.appId, r.currentFolder, cfg)},
@@ -120,6 +116,10 @@ bool Service::handleMessage(const QDBusMessage &m, const QDBusConnection &)
         updateChoices(m);
         return true;
     }
+    if (iface == kAccess && member == QLatin1String("AccessDialog")) {
+        accessDialog(m);
+        return true;
+    }
     if (iface == kProps) {
         properties(m);
         return true;
@@ -133,30 +133,41 @@ void Service::track(const QString &handle, Ctl *ctl)
     connect(ctl, &Ctl::finished, this, [this, handle] { m_requests.remove(handle); });
 }
 
+bool Service::badArgs(const QDBusMessage &m, const char *signature)
+{
+    if (m.signature() == QLatin1String(signature))
+        return false;
+    m_bus.send(m.createErrorReply(QDBusError::InvalidArgs, QStringLiteral("expected (%1)").arg(QLatin1String(signature))));
+    return true;
+}
+
+void Service::ask(const QDBusMessage &m, const QString &type, const QVariantMap &req, Ctl::Answer answer,
+                  const QString &parentWindow)
+{
+    m.setDelayedReply(true);
+    const QDBusMessage call = m;
+    QDBusConnection bus = m_bus;
+    auto *ctl = new Ctl(req, std::move(answer), [call, bus](uint response, const QVariantMap &res) mutable {
+        bus.send(call.createReply({response, res}));
+    });
+    track(m.arguments().value(0).value<QDBusObjectPath>().path(), ctl);
+    m_dialogs->open(type, ctl, parentWindow);
+}
+
 void Service::fileChooser(const QDBusMessage &m)
 {
-    const QVariantList a = m.arguments();
-    if (a.size() != 5 || m.signature() != QLatin1String("osssa{sv}")) {
-        m_bus.send(m.createErrorReply(QDBusError::InvalidArgs, QStringLiteral("expected (osssa{sv})")));
+    if (badArgs(m, "osssa{sv}"))
         return;
-    }
-    const QString handle = a[0].value<QDBusObjectPath>().path();
+    const QVariantList a = m.arguments();
     const Request::Kind kind = m.member() == QLatin1String("OpenFile") ? Request::Open
                                : m.member() == QLatin1String("SaveFile") ? Request::Save : Request::SaveMany;
     const Request req = parseRequest(kind, a[1].toString(), a[2].toString(), a[3].toString(),
                                      vardict(a[4]));
-    m.setDelayedReply(true);
-    const QDBusMessage call = m;
-    QDBusConnection bus = m_bus;
     auto answer = [req](const QVariantList &args) {
         QStringList paths = args.value(0).toStringList();
         if (req.kind == Request::SaveMany)
             paths = saveManyPaths(paths.value(0), req.files);
-        DBusPairs choices;
-        for (const QVariant &c : args.value(1).toList()) {
-            const QVariantList p = c.toList();
-            choices << DBusPair{p.value(0).toString(), p.value(1).toString()};
-        }
+        const DBusPairs choices = choicePairs(args.value(1).toList());
         if (!paths.isEmpty()) {
             const QString first = paths.first();
             const bool folder = req.kind == Request::SaveMany || (req.directory && QFileInfo(first).isDir());
@@ -165,21 +176,14 @@ void Service::fileChooser(const QDBusMessage &m)
         }
         return results(req, paths, choices, args.value(2, -1).toInt());
     };
-    auto *ctl = new Ctl(reqToMap(req), answer, [call, bus](uint response, const QVariantMap &res) mutable {
-        bus.send(call.createReply({response, res}));
-    });
-    track(handle, ctl);
-    m_dialogs->open(QStringLiteral("FileDialog"), ctl, req.parentWindow);
+    ask(m, QStringLiteral("FileDialog"), reqToMap(req), answer, req.parentWindow);
 }
 
 void Service::chooseApp(const QDBusMessage &m)
 {
-    const QVariantList a = m.arguments();
-    if (a.size() != 5 || m.signature() != QLatin1String("ossasa{sv}")) {
-        m_bus.send(m.createErrorReply(QDBusError::InvalidArgs, QStringLiteral("expected (ossasa{sv})")));
+    if (badArgs(m, "ossasa{sv}"))
         return;
-    }
-    const QString handle = a[0].value<QDBusObjectPath>().path();
+    const QVariantList a = m.arguments();
     const QVariantMap o = vardict(a[4]);
     const QString contentType = o.value(QStringLiteral("content_type")).toString();
     const QString token = o.value(QStringLiteral("activation_token")).toString();
@@ -192,20 +196,13 @@ void Service::chooseApp(const QDBusMessage &m)
                     {QStringLiteral("filename"), o.value(QStringLiteral("filename")).toString()},
                     {QStringLiteral("uri"), o.value(QStringLiteral("uri")).toString()},
                     {QStringLiteral("appName"), appId.isEmpty() ? QString() : apps::lookup(appId).name}};
-    m.setDelayedReply(true);
-    const QDBusMessage call = m;
-    QDBusConnection bus = m_bus;
     auto answer = [token](const QVariantList &args) {
         QVariantMap r{{QStringLiteral("choice"), args.value(0).toString()}};
         if (!token.isEmpty())
             r.insert(QStringLiteral("activation_token"), token);
         return r;
     };
-    auto *ctl = new Ctl(req, answer, [call, bus](uint response, const QVariantMap &res) mutable {
-        bus.send(call.createReply({response, res}));
-    });
-    track(handle, ctl);
-    m_dialogs->open(QStringLiteral("AppDialog"), ctl, a[2].toString());
+    ask(m, QStringLiteral("AppDialog"), req, answer, a[2].toString());
 }
 
 void Service::updateChoices(const QDBusMessage &m)

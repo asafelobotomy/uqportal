@@ -84,6 +84,15 @@ QVariantMap results(const Request &req, const QStringList &paths, const DBusPair
 /// SaveMany: the paths the app will write, one per requested name, inside `folder`.
 QStringList saveManyPaths(const QString &folder, const QStringList &names);
 
+/// The `choices` option (a(ssa(ss)s)); empty when it is missing or of another type.
+DBusChoices choicesIn(const QVariant &v);
+
+/// The choices as QML reads them: [{id, label, options: [{id, label}], initial}].
+QVariantList choiceMaps(const DBusChoices &choices);
+
+/// The window's answers to the choices, [[id, value], …], as the results' a(ss).
+DBusPairs choicePairs(const QVariantList &answers);
+
 /// The a{sv} in `v` (a QDBusArgument off the bus, or a QVariantMap in tests), entry by entry,
 /// with each byte string (ay) copied into a QByteArray of its own.
 QVariantMap vardict(const QVariant &v);

@@ -26,6 +26,23 @@ bool isSection(const QString &line)
     return t.startsWith(QLatin1Char('[')) && t.endsWith(QLatin1Char(']'));
 }
 
+/// The uqportal interfaces `text` sends to the uq backend in [preferred].
+QStringList routed(const QString &text)
+{
+    bool inPreferred = false;
+    QStringList out;
+    for (const QString &l : text.split(QLatin1Char('\n'))) {
+        if (isSection(l)) {
+            inPreferred = l.trimmed() == kPreferred;
+            continue;
+        }
+        if (inPreferred && interfaces.contains(keyOf(l)) &&
+            valueOf(l).split(QLatin1Char(';')).value(0) == QLatin1String("uq"))
+            out << keyOf(l);
+    }
+    return out;
+}
+
 QString joined(QStringList lines)
 {
     while (!lines.isEmpty() && lines.last().trimmed().isEmpty())
@@ -101,18 +118,21 @@ QString disable(const QString &text, const QString &base)
 
 bool isEnabled(const QString &text)
 {
-    bool inPreferred = false;
-    int found = 0;
-    for (const QString &l : text.split(QLatin1Char('\n'))) {
-        if (isSection(l)) {
-            inPreferred = l.trimmed() == kPreferred;
-            continue;
-        }
-        if (inPreferred && interfaces.contains(keyOf(l)) &&
-            valueOf(l).split(QLatin1Char(';')).value(0) == QLatin1String("uq"))
-            ++found;
-    }
-    return found == interfaces.size();
+    const QStringList on = routed(text);
+    for (const QString &i : core)
+        if (!on.contains(i))
+            return false;
+    return true;
+}
+
+QStringList notRouted(const QString &text)
+{
+    const QStringList on = routed(text);
+    QStringList out;
+    for (const QString &i : interfaces)
+        if (!on.contains(i))
+            out << i.section(QLatin1Char('.'), -1);
+    return out;
 }
 
 } // namespace uqportal::conf

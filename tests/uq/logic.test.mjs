@@ -13,6 +13,9 @@ test("status", () => {
   assert.match(Logic.parseStatus({ output: { enabled: false } }).summary, /GTK/);
   assert.equal(Logic.parseStatus({ error: "boom" }).ok, false);
   assert.equal(Logic.parseStatus({ output: { enabled: "yes" } }).ok, false);
+  assert.match(Logic.parseStatus({ output: { enabled: true, notRouted: ["Access"] } }).summary, /has Access, still answered by GTK: switch this off and on/);
+  assert.doesNotMatch(Logic.parseStatus({ output: { enabled: true, notRouted: [] } }).summary, /off and on/);
+  assert.doesNotMatch(Logic.parseStatus({ output: { enabled: false, notRouted: ["Access"] } }).summary, /off and on/);
 });
 
 test("config", () => {

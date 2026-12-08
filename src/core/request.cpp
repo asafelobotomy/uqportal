@@ -165,6 +165,37 @@ QVariantMap vardict(const QVariant &v)
     return m;
 }
 
+DBusChoices choicesIn(const QVariant &v)
+{
+    DBusChoices out;
+    if (!take(v, out))
+        out.clear();
+    return out;
+}
+
+QVariantList choiceMaps(const DBusChoices &choices)
+{
+    QVariantList out;
+    for (const DBusChoice &c : choices) {
+        QVariantList opts;
+        for (const DBusPair &o : c.options)
+            opts << QVariantMap{{QStringLiteral("id"), o.first}, {QStringLiteral("label"), o.second}};
+        out << QVariantMap{{QStringLiteral("id"), c.id}, {QStringLiteral("label"), c.label},
+                           {QStringLiteral("options"), opts}, {QStringLiteral("initial"), c.initial}};
+    }
+    return out;
+}
+
+DBusPairs choicePairs(const QVariantList &answers)
+{
+    DBusPairs out;
+    for (const QVariant &a : answers) {
+        const QVariantList p = a.toList();
+        out << DBusPair{p.value(0).toString(), p.value(1).toString()};
+    }
+    return out;
+}
+
 QString fromByteString(const QVariant &v)
 {
     QByteArray b = v.toByteArray();

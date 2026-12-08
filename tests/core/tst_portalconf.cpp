@@ -24,8 +24,34 @@ private slots:
         QVERIFY(t.contains("default=hyprland;gtk"));
         QVERIFY(t.contains("org.freedesktop.impl.portal.FileChooser=uq\n"));
         QVERIFY(t.contains("org.freedesktop.impl.portal.AppChooser=uq\n"));
+        QVERIFY(t.contains("org.freedesktop.impl.portal.Access=uq\n"));
         QVERIFY(conf::isEnabled(t));
+        QVERIFY(conf::notRouted(t).isEmpty());
         QVERIFY(!conf::isEnabled(kHypr));
+        QCOMPARE(conf::notRouted(kHypr), QStringList({"FileChooser", "AppChooser", "Access"}));
+    }
+
+    void anOlderEnableStillCountsAsOn()
+    {
+        // The file `uqportal enable` wrote before Access was added.
+        const QString old = conf::header + "\n[preferred]\norg.freedesktop.impl.portal.FileChooser=uq\n"
+                                           "org.freedesktop.impl.portal.AppChooser=uq\ndefault=hyprland;gtk\n";
+        QVERIFY(conf::isEnabled(old));
+        QCOMPARE(conf::notRouted(old), QStringList({"Access"}));
+        const QString now = conf::enable(old, kHypr);
+        QVERIFY(conf::notRouted(now).isEmpty());
+        QCOMPARE(now.count("FileChooser="), 1);
+        QVERIFY(conf::disable(now, kHypr).isEmpty());
+    }
+
+    void onlyCoreInterfacesDecideEnabled()
+    {
+        QVERIFY(!conf::isEnabled("[preferred]\norg.freedesktop.impl.portal.Access=uq\n"
+                                 "org.freedesktop.impl.portal.FileChooser=uq\n"));
+        QVERIFY(!conf::isEnabled("[preferred]\norg.freedesktop.impl.portal.FileChooser=gtk;uq\n"
+                                 "org.freedesktop.impl.portal.AppChooser=uq\n"));
+        QVERIFY(!conf::isEnabled("[other]\norg.freedesktop.impl.portal.FileChooser=uq\n"
+                                 "org.freedesktop.impl.portal.AppChooser=uq\n"));
     }
 
     void enableKeepsUsersLines()

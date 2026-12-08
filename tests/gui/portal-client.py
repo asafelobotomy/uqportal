@@ -1,34 +1,56 @@
 #!/usr/bin/env python3
-"""An app asking xdg-desktop-portal for a file, the way Firefox or an Electron app does: calls
-org.freedesktop.portal.FileChooser.OpenFile, stays on the bus until the Request's Response
-signal arrives, and prints the response code and the URIs.
+"""An app asking xdg-desktop-portal (org.freedesktop.portal.*), the way Firefox, an Electron app
+or a Flatpak does. A request stays on the bus until its Request's Response signal arrives.
 
-    portal-client.py TITLE FOLDER
+    portal-client.py file TITLE FOLDER   FileChooser.OpenFile: prints the response and the URIs
+    portal-client.py exports IFACE...    prints each org.freedesktop.portal.IFACE the frontend
+                                         offers (it offers one only when a backend serves it)
 """
 import sys
 
 from gi.repository import Gio, GLib
 
-title, folder = sys.argv[1], sys.argv[2]
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-sender = bus.get_unique_name()[1:].replace(".", "_")
-token = "smoke"
-handle = f"/org/freedesktop/portal/desktop/request/{sender}/{token}"
-loop = GLib.MainLoop()
+DEST, PATH = "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop"
 
 
-def on_response(_bus, _sender, _path, _iface, _signal, params):
-    code, results = params.unpack()
+def request(iface, method, signature, args, token="smoke"):
+    """Calls IFACE.METHOD with ARGS, whose last one is the options dict (handle_token is added),
+    and returns (response, results) from the Response signal."""
+    sender = bus.get_unique_name()[1:].replace(".", "_")
+    handle = f"{PATH}/request/{sender}/{token}"
+    loop, got = GLib.MainLoop(), []
+
+    def on_response(_bus, _sender, _path, _iface, _signal, params):
+        got.append(params.unpack())
+        loop.quit()
+
+    bus.signal_subscribe(DEST, "org.freedesktop.portal.Request", "Response", handle, None,
+                         Gio.DBusSignalFlags.NO_MATCH_RULE, on_response)
+    args[-1]["handle_token"] = GLib.Variant("s", token)
+    bus.call_sync(DEST, PATH, f"org.freedesktop.portal.{iface}", method, GLib.Variant(signature, tuple(args)),
+                  None, Gio.DBusCallFlags.NONE, -1, None)
+    GLib.timeout_add_seconds(60, loop.quit)
+    loop.run()
+    return got[0] if got else (None, {})
+
+
+def exports(names):
+    xml = bus.call_sync(DEST, PATH, "org.freedesktop.DBus.Introspectable", "Introspect", None,
+                        GLib.VariantType("(s)"), Gio.DBusCallFlags.NONE, -1, None).unpack()[0]
+    offered = {i.name for i in Gio.DBusNodeInfo.new_for_xml(xml).interfaces}
+    for n in names:
+        if f"org.freedesktop.portal.{n}" in offered:
+            print(n)
+
+
+mode, rest = sys.argv[1], sys.argv[2:]
+if mode == "file":
+    title, folder = rest
+    code, results = request("FileChooser", "OpenFile", "(ssa{sv})",
+                            ["", title, {"current_folder": GLib.Variant("ay", folder.encode() + b"\0")}])
     print(code, " ".join(results.get("uris", [])), flush=True)
-    loop.quit()
-
-
-bus.signal_subscribe("org.freedesktop.portal.Desktop", "org.freedesktop.portal.Request", "Response",
-                     handle, None, Gio.DBusSignalFlags.NO_MATCH_RULE, on_response)
-options = {"handle_token": GLib.Variant("s", token),
-           "current_folder": GLib.Variant("ay", folder.encode() + b"\0")}
-bus.call_sync("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
-              "org.freedesktop.portal.FileChooser", "OpenFile",
-              GLib.Variant("(ssa{sv})", ("", title, options)), None, Gio.DBusCallFlags.NONE, -1, None)
-GLib.timeout_add_seconds(60, loop.quit)
-loop.run()
+elif mode == "exports":
+    exports(rest)
+else:
+    sys.exit(f"portal-client.py: unknown mode {mode}")

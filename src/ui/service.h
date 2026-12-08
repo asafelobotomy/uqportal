@@ -1,8 +1,11 @@
 // The portal backend on the session bus: org.freedesktop.impl.portal.desktop.uq at
-// /org/freedesktop/portal/desktop, answering FileChooser (OpenFile, SaveFile, SaveFiles) and
-// AppChooser (ChooseApplication, UpdateChoices), with a Request object at each call's handle so
-// the app can close it. Replies wait until the user answers the window.
+// /org/freedesktop/portal/desktop, answering FileChooser (OpenFile, SaveFile, SaveFiles),
+// AppChooser (ChooseApplication, UpdateChoices) and Access (AccessDialog), with a Request object
+// at each call's handle so the app can close it. Replies wait until the user answers the window.
+// Each interface past the first two has its own service_<interface>.cpp.
 #pragma once
+
+#include "dialogs.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -11,9 +14,6 @@
 #include <QPointer>
 
 namespace uqportal {
-
-class Ctl;
-class Dialogs;
 
 class Service : public QDBusVirtualObject {
     Q_OBJECT
@@ -30,9 +30,16 @@ private:
     void fileChooser(const QDBusMessage &m);
     void chooseApp(const QDBusMessage &m);
     void updateChoices(const QDBusMessage &m);
+    void accessDialog(const QDBusMessage &m);
     void closeRequest(const QDBusMessage &m);
     void properties(const QDBusMessage &m);
     void track(const QString &handle, Ctl *ctl);
+    /// Sends InvalidArgs and returns true when `m`'s arguments aren't `signature`.
+    bool badArgs(const QDBusMessage &m, const char *signature);
+    /// Opens the `type` window for the request at `m`'s first argument (its handle); `m` is
+    /// answered when the window is: (response, answer(window's args) or {}).
+    void ask(const QDBusMessage &m, const QString &type, const QVariantMap &req, Ctl::Answer answer,
+             const QString &parentWindow);
     Dialogs *m_dialogs;
     QDBusConnection m_bus;
     QHash<QString, QPointer<Ctl>> m_requests; // by handle
