@@ -1,3 +1,4 @@
+#include "opener.h"
 #include "terminal.h"
 
 #include <QDir>
@@ -97,6 +98,21 @@ private slots:
     {
         write(list, "-org.kyko.Kyko.desktop\n+org.kyko.Kyko.desktop\n+plain.desktop\n");
         QCOMPARE(find(env())->argv, QStringList({bin + "/xterm"}));
+    }
+    void opensATerminalInAFolder()
+    {
+        const QString out = tmp.path() + "/argv", here = tmp.path() + "/a folder";
+        QDir().mkpath(here);
+        write(bin + "/kyko", QString("#!/bin/sh\n{ pwd; printf '%s\\n' \"$@\"; } > '%1.part' && mv '%1.part' '%1'\n").arg(out), true);
+        qputenv("TERMINAL", (bin + "/kyko").toUtf8());
+        QVERIFY(uqportal::Opener().openTerminal(here));
+        QTRY_VERIFY(QFile::exists(out));
+        QFile f(out);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(f.readAll()), here + "\n--working-directory=" + here + "\n");
+        qputenv("TERMINAL", "");
+        qputenv("PATH", "/nonexistent");
+        QVERIFY(!uqportal::Opener().openTerminal(here));
     }
     void builtInListLast()
     {

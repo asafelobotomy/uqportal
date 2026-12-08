@@ -43,13 +43,17 @@ Item {
         fillOpens();
         menu.popup();
     }
-    /// "Open with" and "Actions" for what is selected now (the file manager's menu only).
+    /// "Open with" and "Actions" for what is selected now (the file manager's menu only); with
+    /// nothing selected, Actions are the folder's own.
     function fillOpens() {
         const sel = host.manager ? rows : [];
         openWith.mime = Logic.sharedMime(sel);
         openWith.entries = openWith.mime === "" ? [] : App.opener.appsFor(openWith.mime);
         always.entries = openWith.entries.length > 1 ? openWith.entries : [];
-        actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
+        const here = !!host.manager && sel.length === 0 && !pane.listed;
+        actions.targets = here ? [pane.folder] : sel.map(i => i.path);
+        actions.entries = here ? App.opener.actionsFor(["inode/directory"], [true])
+                               : sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
         templates.entries = host.manager && mine ? ops.templates() : [];
         const base = Logic.archiveBase(sel);
         packs.entries = mine && base !== "" ? jobs.packFormats().map(f => ({ name: base + "." + f })) : [];
@@ -179,6 +183,10 @@ Item {
         const dirs = rows.filter(i => i.isDir).map(i => i.path);
         report(ops.bookmark(dirs.length === 1 ? dirs[0] : pane.folder));
     }
+    function terminalHere(folder) {
+        if (!App.opener.openTerminal(folder))
+            report("Couldn't open a terminal. Install one, or choose one in uQ Settings › Default apps.");
+    }
     function selectAll() { pane.selectAll(); }
     function undo() { report(jobs.undo()); }
 
@@ -240,9 +248,10 @@ Item {
         }
         AppsMenu {
             id: actions
+            property var targets: []
             title: "Actions"
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
-            onPicked: e => acts.started(App.opener.runAction(e.file, e.id, acts.paths), e.name)
+            onPicked: e => acts.started(App.opener.runAction(e.file, e.id, actions.targets), e.name)
         }
         UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.extract() }
         // One entry per kind of archive, each already named after what is picked.
@@ -250,6 +259,14 @@ Item {
             id: packs
             title: "Compress"
             onPicked: e => acts.compress(e.name)
+        }
+        UqMenuItem {
+            text: "Open terminal here"
+            keys: "Shift+F4"
+            visible: !!acts.host.manager
+            height: visible ? implicitHeight : 0
+            enabled: visible && !!acts.pane && !acts.pane.listed
+            onTriggered: acts.terminalHere(menu.one && acts.rows[0].isDir ? acts.paths[0] : acts.pane.folder)
         }
         MenuSeparator {}
         UqMenuItem {
@@ -300,5 +317,6 @@ Item {
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
+    Shortcut { sequence: "Shift+F4"; enabled: !!acts.host.manager && !!acts.pane && !acts.pane.listed; onActivated: acts.terminalHere(acts.pane.folder) }
     Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: acts.openMenu() }
 }
