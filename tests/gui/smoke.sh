@@ -11,7 +11,7 @@
 #   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
 #      FileChooser to uqportal, and the app's Response carries the picked file; the portals
 #      the other interfaces stand behind are offered (tests/gui/portals.sh);
-#  11.-13. the other interfaces: Access, Email, Account (tests/gui/portals.sh).
+#  11.-14. the other interfaces: Access, Email, Account, DynamicLauncher (tests/gui/portals.sh).
 # Screenshots of each dialog go to OUT (default shots/).
 #
 #   sh tests/gui/smoke.sh BUILD_DIR [OUT]
@@ -377,7 +377,8 @@ if [ -x "$xdp" ] && [ -f "$repo/data/uq.portal" ]; then
     cp "$repo/data/uq.portal" "$work/portals/"
     # With XDG_DESKTOP_PORTAL_DIR set, the frontend reads portals.conf only from there too.
     cp "$XDG_CONFIG_HOME/xdg-desktop-portal/hyprland-portals.conf" "$work/portals/"
-    XDG_DESKTOP_PORTAL_DIR="$work/portals" G_MESSAGES_DEBUG=all "$xdp" -r -v >"$work/xdp.log" 2>&1 &
+    # The frontend checks a launcher's icon in a bubblewrap sandbox, which a CI container can't make.
+    XDP_VALIDATE_ICON_INSECURE=1 XDG_DESKTOP_PORTAL_DIR="$work/portals" G_MESSAGES_DEBUG=all "$xdp" -r -v >"$work/xdp.log" 2>&1 &
     xdpid=$!
     sleep 2
     python3 "$here/portal-client.py" file 'Attach a file' "$HOME/Pictures" > "$work/client.out" &

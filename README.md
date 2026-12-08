@@ -110,6 +110,10 @@ again. On uQ, Settings › Apps › Files has the same switches, and the file ma
 - `org.freedesktop.impl.portal.Account`: an app asking for your name and picture. They come from
   AccountsService (or your account's full name and `~/.face`); you can change the name or leave
   the picture out before sharing.
+- `org.freedesktop.impl.portal.DynamicLauncher` (version 1, application and web app launchers):
+  an app's "Install as app" shows the launcher's icon and name (which you can change) and, for a
+  web app, its address. xdg-desktop-portal writes the launcher itself. GNOME Software and GNOME
+  Web may add launchers without asking, since they ask in their own window; every other app asks.
 
 Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or its
 `widget.use-xdg-desktop-portal.file-picker` is 1); uQ sets that for its session.

@@ -16,6 +16,7 @@ inline const QStringList interfaces = {
     QStringLiteral("org.freedesktop.impl.portal.Access"),
     QStringLiteral("org.freedesktop.impl.portal.Email"),
     QStringLiteral("org.freedesktop.impl.portal.Account"),
+    QStringLiteral("org.freedesktop.impl.portal.DynamicLauncher"),
 };
 
 /// The interfaces whose routing means "uqportal is in use": the ones every `enable` has written.
