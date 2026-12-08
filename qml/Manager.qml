@@ -73,6 +73,10 @@ Window {
             problem = "“" + item.name + "” is in the trash. Restore it first to open it.";
         else if (item.isDir)
             pane.go(item.path);
+        else if (pane.inArchive)
+            problem = "“" + item.name + "” is in an archive. Extract it first to open it.";
+        else if (App.jobs.unpacks(item.path) && Logic.browsesArchive(App.opener.appsFor(item.mime)))
+            pane.go("archive:" + item.path);
         else if (!App.opener.open([item.path], item.mime) && !App.clipboard.openExternally(item.path))
             problem = "Couldn't open “" + item.name + "”. No app is set to open it.";
     }
@@ -80,7 +84,7 @@ Window {
     /// move within a drive and copy to another one, or copy when Ctrl is held.
     function dropped(paths, onto, copy) {
         const target = onto !== "" && paths.indexOf(onto) < 0 ? onto : folder;
-        if (target === "recent:" || paths.length === 0)
+        if (target === "recent:" || target.indexOf("archive:") === 0 || paths.length === 0)
             return false;
         if (target === "trash:") {
             problem = App.jobs.trash(paths);

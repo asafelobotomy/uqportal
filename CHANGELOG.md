@@ -4,6 +4,7 @@
 
 - **Shift+Delete deletes for good**, after asking (Cancel has the keyboard), without the trash. It never deletes the home folder or a folder right under "/", and a link goes without what it points to. **Alt+Home** goes to the home folder, in the file manager and the picker.
 - The README says what the file manager does today and how to make it the default for folders; it no longer says Dolphin shares the GTK bookmarks (Dolphin keeps its own). The AUR package suggests `papers` for PDF thumbnails, and its uQ line names the Files page.
+- **See what is in an archive without unpacking it.** Enter on a zip, 7z, rar, tar (and its compressed kinds), cab or iso shows what it holds like a folder, when no other app opens archives or uQportal's archive entry (`io.github.asafelobotomy.uqportal.archives.desktop`, `uqportal --archive FILE`) is the default; "Show what's inside" on the right-click menu does it either way. Folders in it open, the path bar and Alt+Up go back out, and nothing in the archive can be changed. uQportal now links libarchive and reads archives itself.
 
 ## 0.16.0
 

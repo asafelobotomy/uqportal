@@ -1,4 +1,5 @@
 #include "foldermodel.h"
+#include "archivefs.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -160,7 +161,10 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
 
 void FolderModel::setFolder(const QString &folder)
 {
-    const QString clean = folder.isEmpty() ? QDir::homePath() : QDir::cleanPath(folder);
+    // An archive address keeps its "//" (archivefs.h), which cleanPath would fold.
+    const QString clean = folder.isEmpty()               ? QDir::homePath()
+                        : archivefs::isAddress(folder) ? folder
+                                                         : QDir::cleanPath(folder);
     if (clean == m_folder)
         return;
     if (!m_watch.directories().isEmpty())

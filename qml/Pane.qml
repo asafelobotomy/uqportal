@@ -22,9 +22,11 @@ Item {
     readonly property var actions: host.actions
     readonly property var filter: host.filter
     readonly property bool pickFolder: host.pickFolder
-    /// Recent and the trash are lists, not folders: nothing is made or pasted in them.
+    /// Recent, the trash and the inside of an archive are lists, not folders: nothing is made
+    /// or pasted in them.
     readonly property bool trash: folder === "trash:"
-    readonly property bool listed: folder === "recent:" || trash
+    readonly property bool inArchive: folder.indexOf("archive:") === 0
+    readonly property bool listed: folder === "recent:" || trash || inArchive
     /// The folder changed by go(), back() or forward().
     signal navigated()
     signal said(string problem)
@@ -69,7 +71,9 @@ Item {
     function go(path) {
         const p = fs.resolve(path, folder);
         // A network folder is opened without a look first: the list says if it doesn't answer.
-        if (p !== "recent:" && p !== "trash:" && !fs.isSlow(p) && !fs.isDir(p)) {
+        // Only the file manager looks inside archives: a picker must answer with real files.
+        const archive = p.indexOf("archive:") === 0;
+        if (archive && !host.manager || p !== "recent:" && p !== "trash:" && !fs.isSlow(p) && !fs.isDir(p)) {
             said("“" + path + "” isn't a folder.");
             return;
         }
@@ -101,7 +105,9 @@ Item {
         navigated();
     }
     function up() {
-        if (listed)
+        if (inArchive)
+            go(fs.parentOf(folder));
+        else if (listed)
             go(fs.home);
         else if (folder !== "/")
             go(fs.parentOf(folder));

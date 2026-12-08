@@ -226,3 +226,15 @@ test("renamePlan", () => {
     assert.match(L.renameProblem(L.renamePlan(["a", "b"], {mode: "replace", find: "a", replace: ""}, ["a", "b"])), /without a name/);
     assert.match(L.renameProblem(L.renamePlan([".hidden"], {mode: "number", pattern: "x #", start: 1}, [])), /^$/);
 });
+
+test("inside an archive", () => {
+    assert.deepEqual(L.crumbs("archive:/home/u/a.zip//docs/x", "/home/u"), [
+        {label: "Home", path: "/home/u"}, {label: "a.zip", path: "archive:/home/u/a.zip"},
+        {label: "docs", path: "archive:/home/u/a.zip//docs"}, {label: "x", path: "archive:/home/u/a.zip//docs/x"}]);
+    assert.deepEqual(L.crumbs("archive:/a.zip", "/home/u").map((c) => c.path), ["/", "archive:/a.zip"]);
+    assert.equal(L.tabTitle("archive:/home/u/a.zip", "/home/u"), "a.zip");
+    assert.equal(L.tabTitle("archive:/home/u/a.zip//docs/x", "/home/u"), "x");
+    assert.ok(L.browsesArchive([]));
+    assert.ok(L.browsesArchive([{id: "io.github.asafelobotomy.uqportal.archives.desktop"}, {id: "org.kde.ark"}]));
+    assert.ok(!L.browsesArchive([{id: "org.kde.ark"}, {id: "io.github.asafelobotomy.uqportal.archives"}]));
+});

@@ -447,6 +447,9 @@ echo "ok: Space showed a text file and a picture large; Down went to the next fi
 # 21. Shift+Delete and Alt+Home.
 . "$(dirname "$0")/files-keys.sh"
 
+# 22. Inside an archive.
+. "$(dirname "$0")/files-archive.sh"
+
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
 if "$build/uqportal" statsu 2>"$work/typo.err"; then fail "a typo opened something"; fi

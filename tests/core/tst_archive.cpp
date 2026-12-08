@@ -1,6 +1,6 @@
 // Archives: unpack into the folder, pack into a new one, nothing overwritten, nothing left
 // half-done, hostile archives kept inside, and all of it taken back by undo.
-#include "archive.h"
+#include "packing.h"
 #include "journal.h"
 
 #include <QDir>

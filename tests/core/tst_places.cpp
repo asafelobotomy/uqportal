@@ -2,6 +2,7 @@
 #include "places.h"
 
 #include <QDir>
+#include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -43,6 +44,22 @@ private slots:
         QCOMPARE(fs.resolve("c", "/x"), QString("/x/c"));
         QCOMPARE(fs.resolve("/usr/", "/x"), QString("/usr/"));
         QCOMPARE(fs.resolve("", "/x"), QString());
+    }
+
+    void archiveAddresses()
+    {
+        QTemporaryDir d;
+        Fs fs;
+        const QString zip = d.path() + "/a.zip";
+        QFile f(zip);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.close();
+        QCOMPARE(fs.resolve("archive:" + zip + "//docs/", "/x"), "archive:" + zip + "//docs");
+        QCOMPARE(fs.resolve("b.txt", "archive:" + zip + "//docs"), d.path() + "/b.txt");
+        QVERIFY(fs.isDir("archive:" + zip + "//docs"));
+        QVERIFY(!fs.isDir("archive:" + d.path() + "/gone.zip"));
+        QCOMPARE(fs.parentOf("archive:" + zip + "//docs/sub"), "archive:" + zip + "//docs");
+        QCOMPARE(fs.parentOf("archive:" + zip), d.path());
     }
 
     void completeAndMake()
