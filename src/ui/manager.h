@@ -2,7 +2,8 @@
 // time: it holds the bus name below, and a second `uqportal ~/Music` hands its folders to the
 // first and leaves. The same object answers org.freedesktop.FileManager1, the call browsers and
 // other apps make for "Show in folder"; the well-known name of that interface is taken too when
-// no other file manager has it.
+// no other file manager has it. With no uqportal running, D-Bus starts `uqportal --daemon` for
+// that name (data/io.github.asafelobotomy.uqportal.FileManager1.service).
 #pragma once
 
 #include <QDBusAbstractAdaptor>
@@ -30,6 +31,8 @@ public:
     /// Takes the bus name and offers FileManager1. False when another uqportal already shows
     /// files (hand the paths to it with forward()).
     bool listen(QDBusConnection &bus);
+    /// Whether this process holds org.freedesktop.FileManager1 (after listen()).
+    static bool answersShowInFolder(QDBusConnection &bus);
     /// Asks the uqportal that is running to show `paths`. False when it didn't answer.
     static bool forward(QDBusConnection &bus, const QStringList &paths, bool select = false);
 
@@ -38,6 +41,7 @@ public:
     /// No paths: the home folder.
     /// With `properties`, the Properties of the last one open over it.
     bool show(const QStringList &paths, bool items = false, bool properties = false);
+    bool hasWindow() const { return !m_window.isNull(); }
 
 private:
     bool ensureWindow();

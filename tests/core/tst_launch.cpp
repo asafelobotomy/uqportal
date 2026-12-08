@@ -76,6 +76,8 @@ private slots:
     {
         QCOMPARE(parse({"service"}, "/", "/").kind, Kind::Service);
         QCOMPARE(parse({"service", "--replace"}, "/", "/").kind, Kind::Service);
+        QCOMPARE(parse({"--daemon"}, "/", "/").kind, Kind::Daemon);
+        QVERIFY(parse({"--daemon"}, "/", "/").paths.isEmpty());
         for (const char *c : {"status", "enable", "disable", "config", "--help", "-h", "--version"})
             QCOMPARE(parse({QString::fromLatin1(c)}, "/", "/").kind, Kind::Cli);
     }

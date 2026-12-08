@@ -1,5 +1,6 @@
 // What a `uqportal …` command line asks for: the portal service, a subcommand without a window
-// (cli.h), or the file manager with the folders and files to show. Qt Core only.
+// (cli.h), or the file manager: with the folders and files to show, or waiting for "Show in
+// folder" on the bus. Qt Core only.
 #pragma once
 
 #include <QString>
@@ -10,6 +11,7 @@ namespace uqportal::launch {
 enum class Kind {
     Files,   // the file manager: `uqportal`, `uqportal ~/Music`, `uqportal open file:///tmp`
     Service, // `uqportal service`
+    Daemon,  // `uqportal --daemon`: D-Bus started it for FileManager1; no window until asked
     Cli,     // status, enable, disable, config, --help, --version
     Unknown, // a word that is neither a command nor a path
 };

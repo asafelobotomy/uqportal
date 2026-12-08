@@ -45,6 +45,11 @@ bool Manager::listen(QDBusConnection &bus)
     return true;
 }
 
+bool Manager::answersShowInFolder(QDBusConnection &bus)
+{
+    return bus.interface()->serviceOwner(QString::fromLatin1(sharedName)).value() == bus.baseService();
+}
+
 bool Manager::forward(QDBusConnection &bus, const QStringList &paths, bool select)
 {
     QStringList folders, items;

@@ -1,5 +1,5 @@
-// uqportal: `uqportal [folder…]` is the file manager, `uqportal service` the portal backend D-Bus
-// starts, and every other subcommand (status, enable, disable, config) runs without a window
+// uqportal: `uqportal [folder…]` is the file manager, `uqportal --daemon` the same started by D-Bus
+// for "Show in folder", `uqportal service` the portal backend D-Bus starts, and every other subcommand (status, enable, disable, config) runs without a window
 // (cli.cpp). launch.h tells them apart.
 #include "uqwheel.h"
 #include "cli.h"
@@ -18,6 +18,7 @@
 #include <QGuiApplication>
 #include <QQuickStyle>
 #include <QTextStream>
+#include <QTimer>
 
 #include <unistd.h>
 
@@ -76,11 +77,13 @@ void setUpGui(const char *appId)
 }
 
 /// The file manager: this window, or the paths handed to the uqportal that already shows files.
-int showFiles(int argc, char **argv, const QStringList &paths, bool select)
+/// As `daemon` (D-Bus started it for FileManager1) it opens no window until a call asks for one.
+int showFiles(int argc, char **argv, const QStringList &paths, bool select, bool daemon)
 {
+    const int quietExit = daemon ? 0 : 1;
     if (noDisplay())
-        return 1;
-    noScreenExit = 1;
+        return quietExit;
+    noScreenExit = quietExit;
     QGuiApplication gui(argc, argv);
     noScreenExit = -1;
     // Its own app id: uQ floats the picker's (…uqportal), and a file manager window is tiled.
@@ -89,6 +92,17 @@ int showFiles(int argc, char **argv, const QStringList &paths, bool select)
     QDBusConnection bus = QDBusConnection::sessionBus();
     uqportal::Dialogs dialogs;
     uqportal::Manager manager(&dialogs);
+    if (daemon) {
+        // Another uqportal (or file manager) already answers: the waiting call goes to it.
+        if (!bus.isConnected() || !manager.listen(bus) || !manager.answersShowInFolder(bus))
+            return 0;
+        // The call that started it comes at once; without one there is nothing to wait for.
+        QTimer::singleShot(30000, &gui, [&manager] {
+            if (!manager.hasWindow())
+                QCoreApplication::quit();
+        });
+        return QGuiApplication::exec();
+    }
     // Without a session bus there is one window per run and no "Show in folder".
     if (bus.isConnected() && !manager.listen(bus))
         return uqportal::Manager::forward(bus, paths, select) ? 0 : 1;
@@ -157,8 +171,8 @@ int main(int argc, char **argv)
 
     using uqportal::launch::Kind;
     const auto launch = uqportal::launch::parse(args, QDir::currentPath(), QDir::homePath());
-    if (launch.kind == Kind::Files)
-        return showFiles(argc, argv, launch.paths, launch.select);
+    if (launch.kind == Kind::Files || launch.kind == Kind::Daemon)
+        return showFiles(argc, argv, launch.paths, launch.select, launch.kind == Kind::Daemon);
     if (launch.kind == Kind::Service)
         return serve(argc, argv, args.contains(QStringLiteral("--replace")));
 
