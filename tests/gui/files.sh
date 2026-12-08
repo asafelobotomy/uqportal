@@ -21,7 +21,8 @@
 #  15. settings changed from outside reach the open window: Delete asks first (confirm_trash),
 #      and one click opens a folder (single_click);
 #  16. Space shows the picked file large (quick look); Down goes to the next, Enter opens it.
-#  19. with nothing selected, Shift+F4 opens a terminal in the folder and Actions are the folder's.
+#  19. with nothing selected, Shift+F4 opens a terminal in the folder and Actions are the folder's;
+#  20. with no uqportal running, "Show in folder" starts one through D-Bus.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -454,4 +455,7 @@ xdotool key ctrl+q
 for _ in $(seq 25); do kill -0 $app 2>/dev/null || break; sleep 0.2; done
 kill -0 $app 2>/dev/null && fail "Ctrl+Q didn't end uqportal"
 [ "$(cat "$XDG_STATE_HOME/uqportal/window-files" 2>/dev/null)" = 1120x690 ] || fail "the window's size wasn't remembered"
+
+# 20. D-Bus starts uqportal for "Show in folder".
+. "$(dirname "$0")/files-activation.sh"
 echo "all file manager checks passed"

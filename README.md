@@ -6,7 +6,8 @@ uQ's file manager, file picker and Open with dialog.
 
 `uqportal` (uQportal in the launcher) opens the file manager: tabs, a list with a Type column or
 a grid of thumbnails, search as you type, drives you can mount and eject, drag onto a folder to
-move, safe copies with progress and Undo, and "Show in folder" for other apps. It is new and
+move, safe copies with progress and Undo, and "Show in folder" for other apps (D-Bus starts
+uQportal for it when it isn't open). It is new and
 still gaining what Dolphin has (Open with, apps' right-click entries, network places), so
 Dolphin stays uQ's default for now.
 

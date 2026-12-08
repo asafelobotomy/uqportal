@@ -48,6 +48,10 @@ Launch parse(const QStringList &args, const QString &cwd, const QString &home)
         l.kind = Kind::Service;
         return l;
     }
+    if (first == QLatin1String("--daemon")) {
+        l.kind = Kind::Daemon;
+        return l;
+    }
     if (isCliCommand(args)) {
         l.kind = Kind::Cli;
         return l;
