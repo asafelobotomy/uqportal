@@ -19,7 +19,7 @@ chmod +x "$XDG_DATA_HOME/kio/servicemenus/stub-here.desktop"
 rm -f "$work/scanned"
 xdotool mousemove 600 450 click 3 # empty space: nothing is selected
 sleep 0.6
-xdotool key Down Right # Actions, the first entry that is on with nothing selected
+xdotool key Down Down Right # Open with (empty), Actions
 sleep 0.5
 shot 57-folder-actions
 xdotool key Return
