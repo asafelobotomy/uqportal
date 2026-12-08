@@ -99,6 +99,11 @@ if(UQPORTAL_TESTS)
         add_test(NAME ${t} COMMAND tst_${t})
         set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endforeach()
+    # Runs the uqportal binary itself against a compositor that has gone.
+    add_executable(tst_noscreen tests/core/tst_noscreen.cpp)
+    target_link_libraries(tst_noscreen PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME noscreen COMMAND tst_noscreen)
+    set_tests_properties(noscreen PROPERTIES ENVIRONMENT "UQPORTAL_BIN=$<TARGET_FILE:uqportal>")
 endif()
 
 include(GNUInstallDirs)

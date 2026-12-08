@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **No crash record when the compositor is still closing at logout.** 0.11.1 checked that the screen's socket takes a connection, but at logout it can still take one for a moment while Hyprland closes. Qt then failed to set up its window system and aborted, and uQ recorded a crash. A window system that doesn't start is now logged ("the window system didn't start …; not starting") and the service leaves with exit 0; the file manager window leaves with exit 1.
+
 ## 0.11.2
 
 - uQ's shared kits at 1.2.0. uq-theme 1.2.0 reads uQ's theme from the host's `~/.local/state/uq` when an app runs inside a Flatpak; uQportal has no Flatpak build, so its colours follow uQ's theme exactly as before. uq-consts 1.2.0 only changes the version line of its QML files here. CI's shared uQ workflows are pinned at uQ 0.3.85.

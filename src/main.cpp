@@ -18,6 +18,10 @@
 #include <QQuickStyle>
 #include <QTextStream>
 
+#include <unistd.h>
+
+#include <cstdio>
+
 namespace {
 
 /// At the end of a session the compositor is gone but WAYLAND_DISPLAY is still set, and
@@ -38,6 +42,26 @@ bool noDisplay()
     return true;
 }
 
+/// uqdiag's handler, which every message still goes through.
+QtMessageHandler diagHandler = nullptr;
+/// While QGuiApplication starts its window system, the code to leave with when it can't (-1: not
+/// starting). The socket can still take a connection while the compositor is closing at logout;
+/// Qt then fails to set up its platform plugin and calls qFatal.
+int noScreenExit = -1;
+
+void onMessage(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+    if (type == QtFatalMsg && noScreenExit >= 0) {
+        diagHandler(QtInfoMsg, context,
+                    QStringLiteral("the window system didn't start (%1); not starting")
+                        .arg(message.section(QLatin1Char('\n'), 0, 0)));
+        std::fflush(stderr);
+        // Not exit(): this runs inside QGuiApplication's constructor, with Qt half set up.
+        ::_exit(noScreenExit);
+    }
+    diagHandler(type, context, message);
+}
+
 void setUpGui(const char *appId)
 {
     // The mouse wheel only scrolls: it never changes a drop-down box, slider or number box the
@@ -55,7 +79,9 @@ int showFiles(int argc, char **argv, const QStringList &paths, bool select)
 {
     if (noDisplay())
         return 1;
+    noScreenExit = 1;
     QGuiApplication gui(argc, argv);
+    noScreenExit = -1;
     // Its own app id: uQ floats the picker's (…uqportal), and a file manager window is tiled.
     setUpGui("io.github.asafelobotomy.uqportal.files");
     QGuiApplication::setApplicationDisplayName(QStringLiteral("uQportal"));
@@ -77,7 +103,9 @@ int serve(int argc, char **argv, bool replace)
     qputenv("QT_NO_XDG_DESKTOP_PORTAL", "1");
     if (noDisplay())
         return 0;
+    noScreenExit = 0;
     QGuiApplication gui(argc, argv);
+    noScreenExit = -1;
     // The Wayland app id, which uQ's window rules float and centre.
     setUpGui("io.github.asafelobotomy.uqportal");
     QGuiApplication::setApplicationDisplayName(QStringLiteral("uQ"));
@@ -120,6 +148,7 @@ int main(int argc, char **argv)
 {
     // uQ's log format and crash records (uQ's native/uq-diag).
     uqdiag::init("uqportal", UQPORTAL_VERSION);
+    diagHandler = qInstallMessageHandler(onMessage);
     QStringList args;
     for (int i = 1; i < argc; ++i)
         args.append(QString::fromLocal8Bit(argv[i]));
