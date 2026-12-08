@@ -143,6 +143,34 @@ private slots:
         QVERIFY(!jobs.trash({d.filePath("gone")}).isEmpty());
     }
 
+    void removeForGoodDeletesLinksNotWhatTheyPointTo()
+    {
+        QTemporaryDir d;
+        QDir(d.path()).mkpath("folder/inner");
+        touch(d.filePath("folder/inner/a"));
+        touch(d.filePath("file"));
+        QDir(d.path()).mkdir("kept");
+        touch(d.filePath("kept/b"));
+        QVERIFY(QFile::link(d.filePath("kept"), d.filePath("link")));
+        Jobs jobs;
+        QCOMPARE(jobs.removeForGood({d.filePath("folder"), d.filePath("file"), d.filePath("link")}), QString());
+        QVERIFY(!QFileInfo::exists(d.filePath("folder")));
+        QVERIFY(!QFileInfo::exists(d.filePath("file")));
+        QVERIFY(!QFileInfo(d.filePath("link")).isSymLink());
+        QVERIFY(QFile::exists(d.filePath("kept/b")));
+        QCOMPARE(jobs.undoLabel(), QString()); // nothing to undo
+    }
+    void removeForGoodRefusesTheHomeFolderAndTopFolders()
+    {
+        QTemporaryDir d;
+        touch(d.filePath("file"));
+        Jobs jobs;
+        for (const QString &p : {m_home.path(), m_home.path() + "/", QString("/usr"), QString("/"), QString("rel")}) {
+            QVERIFY2(!jobs.removeForGood({d.filePath("file"), p}).isEmpty(), qPrintable(p));
+            QVERIFY(QFile::exists(d.filePath("file"))); // nothing goes when one is refused
+        }
+        QVERIFY(QFileInfo::exists(m_home.path()));
+    }
     void closingWithAJobWaitingDoesNotHang()
     {
         QTemporaryDir d;

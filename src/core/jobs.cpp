@@ -3,7 +3,6 @@
 #include "archive.h"
 #include "fileops.h"
 #include "journal.h"
-#include "mounts.h"
 #include "places.h"
 #include "trash.h"
 
@@ -320,11 +319,15 @@ QString Jobs::emptyTrash()
 
 QString Jobs::removeForGood(const QStringList &paths)
 {
+    const QString home = QDir::cleanPath(QDir::homePath());
+    for (const QString &p : paths) {
+        const QString clean = QDir::cleanPath(p);
+        if (!QDir::isAbsolutePath(clean) || clean == home || clean.lastIndexOf(QLatin1Char('/')) == 0)
+            return QStringLiteral("uQportal doesn't delete “%1” for good.").arg(clean);
+    }
     QStringList failed;
     for (const QString &p : paths) {
         const QFileInfo fi(p);
-        if (!mounts::isSlow(p))
-            return QStringLiteral("“%1” isn't on a network folder: it goes to the trash instead.").arg(fi.fileName());
         const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(p).removeRecursively() : QFile::remove(p);
         if (!ok)
             failed << fi.fileName();

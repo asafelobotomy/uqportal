@@ -135,6 +135,17 @@ Item {
         }
         confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)), "Delete", () => report(jobs.erase(gone)));
     }
+    /// Shift+Delete: for good, after asking, instead of to the trash.
+    function deleteForGood() {
+        if (paths.length === 0)
+            return;
+        if (inTrash || asAdmin || App.fs.isSlow(pane.folder)) {
+            trash(); // there Delete already deletes for good, after asking
+            return;
+        }
+        const gone = paths;
+        confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)), "Delete", () => report(jobs.removeForGood(gone)));
+    }
     /// Properties of what is selected, or of this folder when nothing is.
     function properties() {
         if (rows.length > 0)
@@ -319,6 +330,7 @@ Item {
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
     Shortcut { sequence: "F2"; enabled: acts.canChange && !acts.pane.listed; onActivated: acts.rename() }
     Shortcut { sequences: [StandardKey.Delete]; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.trash() }
+    Shortcut { sequence: "Shift+Del"; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.deleteForGood() }
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
