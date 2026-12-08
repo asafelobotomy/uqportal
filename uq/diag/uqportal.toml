@@ -30,3 +30,10 @@ severity = "warn"
 title = "No mail app opened for an app's Send by email"
 means = "An app asked the desktop portal to write an email, but no mail app is set to open mailto: links, or the one that is couldn't be started."
 fix = "Install a mail app (Thunderbird, Evolution, Geary…) and make it the default for email links, for example with `xdg-mime default org.mozilla.Thunderbird.desktop x-scheme-handler/mailto`."
+
+[[code]]
+id = "UQPORTAL-005"
+severity = "warn"
+title = "A print job didn't reach the printer"
+means = "An app printed through the desktop portal, but CUPS didn't take the job (the printer was removed, CUPS isn't running, or it refused the document), or Print to file couldn't write the file. The app was told the print failed."
+fix = "Check the printer in your printer settings or at http://localhost:631 and that the cups service runs (`systemctl status cups`). For Print to file, pick a folder you can write to. The logged line says what CUPS answered."

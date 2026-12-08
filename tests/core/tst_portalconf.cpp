@@ -28,7 +28,7 @@ private slots:
         QVERIFY(conf::isEnabled(t));
         QVERIFY(conf::notRouted(t).isEmpty());
         QVERIFY(!conf::isEnabled(kHypr));
-        QCOMPARE(conf::notRouted(kHypr), QStringList({"FileChooser", "AppChooser", "Access", "Email", "Account", "DynamicLauncher"}));
+        QCOMPARE(conf::notRouted(kHypr), QStringList({"FileChooser", "AppChooser", "Access", "Email", "Account", "DynamicLauncher", "Print"}));
     }
 
     void anOlderEnableStillCountsAsOn()
@@ -37,7 +37,7 @@ private slots:
         const QString old = conf::header + "\n[preferred]\norg.freedesktop.impl.portal.FileChooser=uq\n"
                                            "org.freedesktop.impl.portal.AppChooser=uq\ndefault=hyprland;gtk\n";
         QVERIFY(conf::isEnabled(old));
-        QCOMPARE(conf::notRouted(old), QStringList({"Access", "Email", "Account", "DynamicLauncher"}));
+        QCOMPARE(conf::notRouted(old), QStringList({"Access", "Email", "Account", "DynamicLauncher", "Print"}));
         const QString now = conf::enable(old, kHypr);
         QVERIFY(conf::notRouted(now).isEmpty());
         QCOMPARE(now.count("FileChooser="), 1);

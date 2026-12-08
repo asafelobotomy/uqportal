@@ -1,12 +1,14 @@
 // The portal backend on the session bus: org.freedesktop.impl.portal.desktop.uq at
 // /org/freedesktop/portal/desktop, answering FileChooser (OpenFile, SaveFile, SaveFiles),
 // AppChooser (ChooseApplication, UpdateChoices), Access (AccessDialog), Email (ComposeEmail),
-// Account (GetUserInformation) and DynamicLauncher (PrepareInstall, RequestInstallToken), with a
+// Account (GetUserInformation), DynamicLauncher (PrepareInstall, RequestInstallToken) and Print
+// (PreparePrint, Print), with a
 // Request object at each call's handle so the app can close it. Replies wait until the user
 // answers the window. Each interface past the first two has its own service_<interface>.cpp.
 #pragma once
 
 #include "dialogs.h"
+#include "printsettings.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -36,6 +38,12 @@ private:
     void getUserInformation(const QDBusMessage &m);
     void prepareInstall(const QDBusMessage &m);
     void requestInstallToken(const QDBusMessage &m);
+    void preparePrint(const QDBusMessage &m);
+    void print(const QDBusMessage &m);
+    /// Lists the printers off this thread, then opens the print window for the request at `m`
+    /// starting from `settings` and `pageSetup`; `done` gets its answer as the PreparePrint results.
+    void printWindow(const QDBusMessage &m, const QString &title, const QVariantMap &settings,
+                     const QVariantMap &pageSetup, const QVariantMap &options, Ctl::Done done);
     void closeRequest(const QDBusMessage &m);
     void properties(const QDBusMessage &m);
     void track(const QString &handle, Ctl *ctl);
@@ -48,6 +56,7 @@ private:
     Dialogs *m_dialogs;
     QDBusConnection m_bus;
     QHash<QString, QPointer<Ctl>> m_requests; // by handle
+    printing::Tokens m_printTokens;
 };
 
 } // namespace uqportal
