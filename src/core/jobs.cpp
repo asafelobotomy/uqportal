@@ -1,5 +1,6 @@
 #include "jobs.h"
 
+#include "archivefs.h"
 #include "packing.h"
 #include "fileops.h"
 #include "journal.h"
@@ -9,7 +10,9 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QMimeDatabase>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace uqportal {
@@ -28,13 +31,13 @@ QString countOf(qsizetype n, const QString &one)
 /// "Copying ", and for the undo list "Copy of ".
 QString doing(int kind)
 {
-    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing "};
+    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing ", "Opening "};
     return QString::fromLatin1(verbs[kind]);
 }
 
 QString didIt(int kind)
 {
-    static const char *const nouns[] = {"Copy of ", "Move of ", "Unpacking of ", "Packing of "};
+    static const char *const nouns[] = {"Copy of ", "Move of ", "Unpacking of ", "Packing of ", "Opening of "};
     return QString::fromLatin1(nouns[kind]);
 }
 
@@ -52,19 +55,44 @@ Jobs::~Jobs()
 void Jobs::transfer(const QStringList &paths, const QString &folder, bool move)
 {
     if (!paths.isEmpty())
-        add({paths, folder, move ? Plan::Move : Plan::Copy, {}});
+        add({paths, folder, move ? Plan::Move : Plan::Copy, {}, {}});
 }
 
 void Jobs::extract(const QStringList &paths, const QString &folder)
 {
     for (const QString &p : paths)
-        add({{p}, folder, Plan::Extract, {}});
+        add({{p}, folder, Plan::Extract, {}, {}});
+}
+
+void Jobs::extractPicked(const QStringList &picked, const QString &folder)
+{
+    std::optional<archivefs::Address> first = archivefs::parse(picked.value(0));
+    if (!first)
+        return;
+    Plan plan{{first->archive}, folder, Plan::Extract, {}, {}};
+    for (const QString &p : picked) {
+        const std::optional<archivefs::Address> a = archivefs::parse(p);
+        if (a && a->archive == first->archive && !a->inner.isEmpty())
+            plan.picked << a->inner;
+        else if (a && a->archive == first->archive) {
+            plan.picked.clear(); // the top: all of it
+            break;
+        }
+    }
+    add(plan);
+}
+
+void Jobs::openFromArchive(const QString &address)
+{
+    const std::optional<archivefs::Address> a = archivefs::parse(address);
+    if (a && !a->inner.isEmpty())
+        add({{a->archive}, address, Plan::Open, {}, {a->inner}});
 }
 
 void Jobs::pack(const QStringList &paths, const QString &folder, const QString &name)
 {
     if (!paths.isEmpty())
-        add({paths, folder, Plan::Pack, name});
+        add({paths, folder, Plan::Pack, name, {}});
 }
 
 bool Jobs::unpacks(const QString &path) const { return archive::handles(path); }
@@ -94,6 +122,7 @@ void Jobs::startNext()
     m_cancel = false;
     m_progress = -1;
     m_label = doing(plan.kind) + (plan.kind == Plan::Pack ? QStringLiteral("“%1”").arg(plan.name)
+                                  : plan.kind == Plan::Open ? QStringLiteral("“%1”").arg(plan.picked.first().section(QLatin1Char('/'), -1))
                                       : countOf(plan.paths.size(), QFileInfo(plan.paths.first()).fileName()));
     emit busyChanged();
     emit progressChanged();
@@ -117,10 +146,28 @@ void Jobs::startNext()
                 emit progressChanged();
             }, Qt::QueuedConnection);
         };
-        const transfer::Result r = plan.kind == Plan::Extract ? archive::extract(plan.paths.first(), plan.folder, hooks)
-            : plan.kind == Plan::Pack ? archive::pack(plan.paths, plan.folder, plan.name, hooks)
-                                      : transfer::run(plan.paths, plan.folder, plan.kind == Plan::Move, hooks);
-        QMetaObject::invokeMethod(this, [this, r, plan] {
+        transfer::Result r;
+        QString opened;
+        if (plan.kind == Plan::Open) {
+            QTemporaryDir tmp(QDir::tempPath() + QStringLiteral("/uqportal-XXXXXX"));
+            tmp.setAutoRemove(false);
+            r = tmp.isValid() ? archivefs::unpack(plan.paths.first(), plan.picked, tmp.path(), hooks)
+                              : transfer::Result{QStringLiteral("Couldn't make a folder in %1 to open it from.").arg(QDir::tempPath()), {}, false, 0};
+            if (!r.steps.isEmpty())
+                opened = r.steps.first().to;
+            else if (tmp.isValid())
+                QDir(tmp.path()).removeRecursively();
+            r.steps.clear();
+        } else if (plan.kind == Plan::Extract) {
+            r = archivefs::unpack(plan.paths.first(), plan.picked, plan.folder, hooks);
+        } else if (plan.kind == Plan::Pack) {
+            r = archive::pack(plan.paths, plan.folder, plan.name, hooks);
+        } else {
+            r = transfer::run(plan.paths, plan.folder, plan.kind == Plan::Move, hooks);
+        }
+        QMetaObject::invokeMethod(this, [this, r, plan, opened] {
+            if (!opened.isEmpty())
+                emit unpackedToOpen(plan.folder, opened, QMimeDatabase().mimeTypeForFile(opened).name());
             if (!r.steps.isEmpty()) {
                 qsizetype made = 0;
                 QString first;

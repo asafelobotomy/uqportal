@@ -74,7 +74,7 @@ Window {
         else if (item.isDir)
             pane.go(item.path);
         else if (pane.inArchive)
-            problem = "“" + item.name + "” is in an archive. Extract it first to open it.";
+            actions.openFromArchive(item);
         else if (App.jobs.unpacks(item.path) && Logic.browsesArchive(App.opener.appsFor(item.mime)))
             pane.go("archive:" + item.path);
         else if (!App.opener.open([item.path], item.mime) && !App.clipboard.openExternally(item.path))

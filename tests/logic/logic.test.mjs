@@ -238,3 +238,9 @@ test("inside an archive", () => {
     assert.ok(L.browsesArchive([{id: "io.github.asafelobotomy.uqportal.archives.desktop"}, {id: "org.kde.ark"}]));
     assert.ok(!L.browsesArchive([{id: "org.kde.ark"}, {id: "io.github.asafelobotomy.uqportal.archives"}]));
 });
+
+test("the folder an archive is taken out into", () => {
+    assert.equal(L.archiveStem("archive:/a/photos.tar.gz"), "photos");
+    assert.equal(L.archiveStem("archive:/a/v1.2.zip"), "v1.2");
+    assert.equal(L.archiveStem("archive:/a/.zip"), ".zip");
+});

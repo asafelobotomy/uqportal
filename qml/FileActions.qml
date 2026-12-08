@@ -29,6 +29,7 @@ Item {
     readonly property bool inTrash: !!pane && pane.trash
     /// Inside an archive (archivefs.h): what is in it is only looked at, not changed.
     readonly property bool inArchive: !!pane && pane.inArchive
+    readonly property bool archiveWritable: inArchive && App.fs.isWritableDir(archiveFolder())
 
     function report(err) { host.problem = err; }
     function sudo(verb, args) {
@@ -211,11 +212,59 @@ Item {
     function selectAll() { pane.selectAll(); }
     /// The archive picked, shown as a folder.
     function browse() { pane.go("archive:" + paths[0]); }
+    /// What "Extract" takes out of an archive: the things picked in it, else the folder on show
+    /// in it (all of it at its top); outside one, each archive picked, whole.
+    function extractTargets() {
+        if (!inArchive)
+            return paths.filter(p => jobs.unpacks(p)).map(p => "archive:" + p);
+        return paths.length > 0 ? paths : [pane.folder];
+    }
+    /// The folder the archive on show is in.
+    function archiveFolder() {
+        const a = pane.folder.slice(8);
+        const cut = a.indexOf("//");
+        return App.fs.parentOf(cut < 0 ? a : a.slice(0, cut));
+    }
+    function extractNextTo() { jobs.extractPicked(extractTargets(), archiveFolder()); }
+    /// Asks where to, then takes them out there (the folder is made when it isn't there).
+    function extractTo() {
+        const what = extractTargets();
+        if (what.length === 0)
+            return;
+        const from = inArchive ? archiveFolder() : pane.folder;
+        // All of one archive goes into a new folder named after it; picked things go in as they are.
+        const whole = what.length === 1 && what[0].indexOf("//") < 0;
+        const start = Logic.tilde(from, App.fs.home) + (whole ? "/" + Logic.archiveStem(what[0]) : "");
+        names.ask("Extract to", "Extract", start, typed => {
+            const to = App.fs.resolve(typed, from);
+            if (to === "" || App.fs.exists(to) && !App.fs.isDir(to))
+                return "“" + typed + "” isn't a folder.";
+            if (inArchive)
+                jobs.extractPicked(what, to);
+            else
+                what.forEach(a => jobs.extractPicked([a], to));
+            return "";
+        });
+    }
+    /// A file in an archive: taken out to /tmp first, then opened (onUnpackedToOpen).
+    property var opening: []
+    function openFromArchive(item) {
+        opening = opening.concat([item.path]);
+        jobs.openFromArchive(item.path);
+    }
     function undo() { report(jobs.undo()); }
 
     Connections {
         target: acts.jobs
         function onFinished(error, folder, note) { acts.report(error); }
+        function onUnpackedToOpen(address, path, mime) {
+            const i = acts.opening.indexOf(address);
+            if (i < 0)
+                return;
+            acts.opening = acts.opening.filter((a, n) => n !== i);
+            if (!App.opener.open([path], mime) && !acts.clip.openExternally(path))
+                acts.report("Couldn't open “" + path.slice(path.lastIndexOf("/") + 1) + "”. No app is set to open it.");
+        }
     }
     Connections {
         target: App.admin
@@ -240,10 +289,13 @@ Item {
     UqMenu {
         id: archiveMenu
         UqMenuItem {
-            text: "Open folder"
-            enabled: acts.rows.length === 1 && acts.rows[0].isDir
-            onTriggered: acts.pane.go(acts.paths[0])
+            text: acts.rows.length === 1 && acts.rows[0].isDir ? "Open folder" : "Open"
+            enabled: acts.rows.length === 1
+            onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0])
         }
+        MenuSeparator {}
+        UqMenuItem { text: "Extract next to the archive"; enabled: acts.archiveWritable; onTriggered: acts.extractNextTo() }
+        UqMenuItem { text: "Extract to…"; onTriggered: acts.extractTo() }
         MenuSeparator {}
         UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
     }
@@ -289,6 +341,7 @@ Item {
         }
         UqMenuItem { text: "Show what's inside"; visible: menu.archives && menu.one; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.browse() }
         UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.extract() }
+        UqMenuItem { text: "Extract to…"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.extractTo() }
         // One entry per kind of archive, each already named after what is picked.
         AppsMenu {
             id: packs

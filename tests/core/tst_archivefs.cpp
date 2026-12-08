@@ -1,5 +1,5 @@
 // The inside of an archive as folders: addresses, listings with the folders the archive only
-// implies, hostile paths left out, and the folder model showing one.
+// implies, hostile paths left out, the folder model showing one, and taking things out of it.
 #include "archivefs.h"
 #include "foldermodel.h"
 
@@ -111,6 +111,73 @@ private slots:
         const archivefs::Listing l = archivefs::list(d.filePath(QStringLiteral("locked.zip")));
         QCOMPARE(l.entries.size(), 1);
         QVERIFY(l.entries[0].encrypted);
+    }
+
+    void unpacksWhatIsPicked()
+    {
+        QTemporaryDir d;
+        touch(d.filePath(QStringLiteral("src/docs/sub/x.txt")), "hello");
+        touch(d.filePath(QStringLiteral("src/run.sh")), "#!/bin/sh\n");
+        QFile::setPermissions(d.filePath(QStringLiteral("src/run.sh")), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        touch(d.filePath(QStringLiteral("src/top.txt")), "top");
+        QVERIFY(bsdtar({QStringLiteral("--format"), QStringLiteral("zip"), QStringLiteral("-cf"), d.filePath(QStringLiteral("a.zip")),
+                        QStringLiteral("top.txt"), QStringLiteral("run.sh"), QStringLiteral("docs")},
+                       d.filePath(QStringLiteral("src"))));
+        const QString zip = d.filePath(QStringLiteral("a.zip"));
+        const QString out = d.filePath(QStringLiteral("out"));
+        QDir().mkpath(out);
+        touch(out + QStringLiteral("/top.txt"), "mine");
+
+        // A folder deep inside comes out under its own name; a taken name gets a free one.
+        transfer::Result r = archivefs::unpack(zip, {QStringLiteral("docs/sub"), QStringLiteral("top.txt")}, out);
+        QCOMPARE(r.error, QString());
+        QCOMPARE(r.steps.size(), 2);
+        QFile x(out + QStringLiteral("/sub/x.txt"));
+        QVERIFY(x.open(QIODevice::ReadOnly));
+        QCOMPARE(x.readAll(), QByteArray("hello"));
+        QFile mine(out + QStringLiteral("/top.txt"));
+        QVERIFY(mine.open(QIODevice::ReadOnly));
+        QCOMPARE(mine.readAll(), QByteArray("mine"));
+        QVERIFY(QFileInfo::exists(out + QStringLiteral("/top (copy).txt")));
+        QVERIFY(QDir(out).entryList(QDir::Hidden | QDir::AllEntries | QDir::NoDotAndDotDot).filter(QStringLiteral("uqpart")).isEmpty());
+
+        // The executable bit comes along.
+        r = archivefs::unpack(zip, {QStringLiteral("run.sh")}, out);
+        QCOMPARE(r.error, QString());
+        QVERIFY(QFileInfo(out + QStringLiteral("/run.sh")).isExecutable());
+
+        // All of it into a folder that isn't there yet: it is made, and the things go right in it.
+        const QString fresh = d.filePath(QStringLiteral("new/place"));
+        r = archivefs::unpack(zip, {}, fresh);
+        QCOMPARE(r.error, QString());
+        QCOMPARE(r.steps.size(), 1);
+        QCOMPARE(r.steps.first().to, fresh);
+        QVERIFY(QFileInfo::exists(fresh + QStringLiteral("/docs/sub/x.txt")));
+        QVERIFY(QFileInfo::exists(fresh + QStringLiteral("/top.txt")));
+
+        QVERIFY(!archivefs::unpack(zip, {QStringLiteral("nothere")}, out).error.isEmpty());
+        QVERIFY(!archivefs::unpack(zip, {QStringLiteral("../x")}, out).error.isEmpty());
+    }
+
+    void neverWritesThroughALink()
+    {
+        QTemporaryDir d;
+        const QString src = d.filePath(QStringLiteral("src"));
+        QDir().mkpath(src);
+        QDir().mkpath(d.filePath(QStringLiteral("outside")));
+        // "link" points out of the folder, then "link/evil.txt" would land through it.
+        QVERIFY(QFile::link(d.filePath(QStringLiteral("outside")), src + QStringLiteral("/link")));
+        touch(d.filePath(QStringLiteral("evil.txt")), "evil");
+        QVERIFY(bsdtar({QStringLiteral("-cf"), d.filePath(QStringLiteral("bad.tar")), QStringLiteral("-s"),
+                        QStringLiteral(",^evil.txt,link/evil.txt,"), QStringLiteral("-C"), src, QStringLiteral("link"),
+                        QStringLiteral("-C"), d.path(), QStringLiteral("evil.txt")},
+                       d.path()));
+        const QString dest = d.filePath(QStringLiteral("dest"));
+        QDir().mkpath(dest);
+        const transfer::Result r = archivefs::unpack(d.filePath(QStringLiteral("bad.tar")), {}, dest);
+        QVERIFY(!r.error.isEmpty());
+        QVERIFY2(!QFileInfo::exists(d.filePath(QStringLiteral("outside/evil.txt"))), "a file was written through a link");
+        QCOMPARE(QDir(dest).entryList(QDir::Hidden | QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System), QStringList());
     }
 
     void folderModelShowsOne()

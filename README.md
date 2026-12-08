@@ -77,7 +77,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   side list go into it. F3 shows two folders side by side (F6 switches sides). F2 with several
   things picked renames them together (swap text, or number them). Enter on an archive (or
   "Show what's inside") shows what it holds like a folder, without unpacking it, when no other
-  app is set to open archives. Extract here unpacks an archive beside it; Compress packs what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z.
+  app is set to open archives; Enter on a file in it opens it, and "Extract to…" takes out what
+  is picked. Extract here unpacks an archive beside it; Compress packs what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z.
   Network folders: type sftp://name@computer/folder or smb://computer/share in the location bar,
   or use "Connect to…" in the side list (`gvfs-smb` is needed for shares).
 - **Quick look**: Space shows the picked file large (pictures, text, thumbnails of videos and
