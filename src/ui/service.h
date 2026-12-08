@@ -1,6 +1,7 @@
 // The portal backend on the session bus: org.freedesktop.impl.portal.desktop.uq at
 // /org/freedesktop/portal/desktop, answering FileChooser (OpenFile, SaveFile, SaveFiles),
-// AppChooser (ChooseApplication, UpdateChoices) and Access (AccessDialog), with a Request object
+// AppChooser (ChooseApplication, UpdateChoices), Access (AccessDialog), Email (ComposeEmail) and
+// Account (GetUserInformation), with a Request object
 // at each call's handle so the app can close it. Replies wait until the user answers the window.
 // Each interface past the first two has its own service_<interface>.cpp.
 #pragma once
@@ -31,6 +32,8 @@ private:
     void chooseApp(const QDBusMessage &m);
     void updateChoices(const QDBusMessage &m);
     void accessDialog(const QDBusMessage &m);
+    void composeEmail(const QDBusMessage &m);
+    void getUserInformation(const QDBusMessage &m);
     void closeRequest(const QDBusMessage &m);
     void properties(const QDBusMessage &m);
     void track(const QString &handle, Ctl *ctl);

@@ -23,3 +23,10 @@ severity = "error"
 title = "A file picker window couldn't open"
 means = "uQportal got a request but couldn't build its window, so the app was told the dialog was closed."
 fix = "Update uQportal and Qt together (bindleup). The logged line names what was missing."
+
+[[code]]
+id = "UQPORTAL-004"
+severity = "warn"
+title = "No mail app opened for an app's Send by email"
+means = "An app asked the desktop portal to write an email, but no mail app is set to open mailto: links, or the one that is couldn't be started."
+fix = "Install a mail app (Thunderbird, Evolution, Geary…) and make it the default for email links, for example with `xdg-mime default org.mozilla.Thunderbird.desktop x-scheme-handler/mailto`."

@@ -11,7 +11,7 @@
 #   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
 #      FileChooser to uqportal, and the app's Response carries the picked file; the portals
 #      the other interfaces stand behind are offered (tests/gui/portals.sh);
-#  11. the other dialogs: Access (tests/gui/portals.sh).
+#  11.-13. the other interfaces: Access, Email, Account (tests/gui/portals.sh).
 # Screenshots of each dialog go to OUT (default shots/).
 #
 #   sh tests/gui/smoke.sh BUILD_DIR [OUT]

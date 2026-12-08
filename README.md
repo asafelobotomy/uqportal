@@ -104,6 +104,12 @@ again. On uQ, Settings › Apps › Files has the same switches, and the file ma
 - `org.freedesktop.impl.portal.AppChooser` (version 2): Open with.
 - `org.freedesktop.impl.portal.Access`: permission questions, such as an app asking for the
   camera or the location. Deny holds the keyboard, so Enter never grants by accident.
+- `org.freedesktop.impl.portal.Email`: "Send by email" opens your default mail app (the one for
+  `mailto:` links) with the message and its attachments filled in. Thunderbird gets them through
+  `-compose`; other apps through a `mailto:` link with `attach=`.
+- `org.freedesktop.impl.portal.Account`: an app asking for your name and picture. They come from
+  AccountsService (or your account's full name and `~/.face`); you can change the name or leave
+  the picture out before sharing.
 
 Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or its
 `widget.use-xdg-desktop-portal.file-picker` is 1); uQ sets that for its session.

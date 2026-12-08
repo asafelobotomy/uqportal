@@ -5,6 +5,9 @@ or a Flatpak does. A request stays on the bus until its Request's Response signa
     portal-client.py file TITLE FOLDER   FileChooser.OpenFile: prints the response and the URIs
     portal-client.py exports IFACE...    prints each org.freedesktop.portal.IFACE the frontend
                                          offers (it offers one only when a backend serves it)
+    portal-client.py email TO SUBJECT    Email.ComposeEmail: prints the response
+    portal-client.py account REASON      Account.GetUserInformation: prints the response, the id
+                                         and the name
 """
 import sys
 
@@ -52,5 +55,14 @@ if mode == "file":
     print(code, " ".join(results.get("uris", [])), flush=True)
 elif mode == "exports":
     exports(rest)
+elif mode == "email":
+    to, subject = rest
+    code, _ = request("Email", "ComposeEmail", "(sa{sv})",
+                      ["", {"address": GLib.Variant("s", to), "subject": GLib.Variant("s", subject)}])
+    print(code, flush=True)
+elif mode == "account":
+    code, results = request("Account", "GetUserInformation", "(sa{sv})",
+                            ["", {"reason": GLib.Variant("s", rest[0])}])
+    print(code, results.get("id", ""), results.get("name", ""), flush=True)
 else:
     sys.exit(f"portal-client.py: unknown mode {mode}")
