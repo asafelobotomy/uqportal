@@ -90,12 +90,35 @@ got=$(gdbus call --session --dest org.freedesktop.impl.portal.desktop.uq --objec
     --method org.freedesktop.DBus.Properties.Get org.freedesktop.impl.portal.DynamicLauncher SupportedLauncherTypes)
 [ "$got" = "(<uint32 3>,)" ] || fail "SupportedLauncherTypes is $got"
 echo "ok: RequestInstallToken only for GNOME Web and Software; SupportedLauncherTypes 3"
+
+# 15. Print: with no printers it prints to a file; Esc cancels, and Return answers the app's own
+#     settings for the file in Documents, with a token for the Print that follows.
+print_call() { # token
+    call org.freedesktop.impl.portal.Print.PreparePrint "/org/freedesktop/portal/desktop/request/1_1/$1" \
+        org.example.Editor '' 'Smoke' "{'n-copies': <'2'>}" "{'Name': <'na_letter'>}" '{}'
+}
+print_call p1 > "$work/print1.out" &
+caller=$!
+window 'Print.*Smoke' 27-print
+xdotool key Escape
+wait $caller || fail "PreparePrint call failed"
+grep -q "^(uint32 1, " "$work/print1.out" || fail "Esc on the print window answered $(cut -c1-200 "$work/print1.out")"
+print_call p2 > "$work/print2.out" &
+caller=$!
+window 'Print.*Smoke' 28-print-to-file
+xdotool key Return
+wait $caller || fail "PreparePrint call failed"
+for want in "^(uint32 0, " "'printer': <'Print to File'>" "'n-copies': <'2'>" "'paper-format': <'na_letter'>" \
+    "'output-uri': <'file://$HOME/Documents/Smoke.pdf'>" "'token': <uint32 [1-9]"; do
+    grep -q "$want" "$work/print2.out" || fail "PreparePrint answered no $want: $(cut -c1-600 "$work/print2.out")"
+done
+echo "ok: PreparePrint: Esc cancels; Return answers the app's settings, to a file, with a token"
 }
 
 portals_through_xdp() {
-    got=$(python3 "$here/portal-client.py" exports Camera Location Email Account DynamicLauncher | tr '\n' ' ')
+    got=$(python3 "$here/portal-client.py" exports Camera Location Email Account DynamicLauncher Print | tr '\n' ' ')
     case "$got" in
-    *Camera*Email*Account*DynamicLauncher*) echo "ok: xdg-desktop-portal offers $got through uqportal" ;;
+    *Camera*Email*Account*DynamicLauncher*Print*) echo "ok: xdg-desktop-portal offers $got through uqportal" ;;
     *) fail "xdg-desktop-portal offers only: $got" ;;
     esac
     fake_mailer
@@ -119,4 +142,13 @@ portals_through_xdp() {
     find "$XDG_DATA_HOME/xdg-desktop-portal/applications" -name '*smoke-maps.desktop' | grep -q . \
         || fail "xdg-desktop-portal wrote no launcher: $(ls -R "$XDG_DATA_HOME/xdg-desktop-portal" 2>&1)"
     echo "ok: DynamicLauncher through xdg-desktop-portal: confirmed here, installed by the portal"
+    printf '%%PDF-1.4 smoke\n' > "$work/doc.pdf"
+    python3 "$here/portal-client.py" print "$work/doc.pdf" Letter > "$work/print3.out" &
+    client=$!
+    window 'Print.*Letter' 29-print-through-portal
+    xdotool key Return
+    wait $client || true
+    grep -q "^0 0 Print to File" "$work/print3.out" || fail "Print through the portal answered $(cat "$work/print3.out")"
+    cmp -s "$work/doc.pdf" "$HOME/Documents/Letter.pdf" || fail "Print to file wrote: $(ls -l "$HOME/Documents")"
+    echo "ok: Print through xdg-desktop-portal: prepared here, the app's document written to the file"
 }

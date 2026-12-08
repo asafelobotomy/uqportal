@@ -14,6 +14,9 @@ qt_standard_project_setup(REQUIRES 6.5)
 # GIO talks to gvfs for network folders (src/core/network.cpp); Qt already needs GLib.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
+# libcups lists printers and sends print jobs (src/core/cupsprint.cpp). Not pkg-config: Arch
+# ships cups.pc with the CUPS server, not with libcups.
+find_package(Cups REQUIRED)
 
 # Everything without a window: the request and results vardicts, the folder model, places,
 # desktop entries, settings, portals.conf and the CLI. The tests use only this.
@@ -23,6 +26,8 @@ add_library(uqportal_core STATIC
     src/core/email.cpp src/core/email.h
     src/core/account.cpp src/core/account.h
     src/core/launcher.cpp src/core/launcher.h
+    src/core/printsettings.cpp src/core/printsettings.h
+    src/core/cupsprint.cpp src/core/cupsprint.h
     src/core/portalconf.cpp src/core/portalconf.h
     src/core/config.cpp src/core/config.h
     src/core/apps.cpp src/core/apps.h
@@ -58,13 +63,14 @@ add_library(uqportal_core STATIC
 )
 target_include_directories(uqportal_core PUBLIC src/core)
 target_compile_definitions(uqportal_core PUBLIC UQPORTAL_VERSION="${PROJECT_VERSION}")
-target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE PkgConfig::GIO)
+target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE PkgConfig::GIO Cups::Cups)
 
 qt_add_executable(uqportal
     src/main.cpp
     src/uqwheel_quick.cpp src/uqwheel.h
     src/ui/service.cpp src/ui/service.h
     src/ui/service_access.cpp src/ui/service_email.cpp src/ui/service_account.cpp src/ui/service_launcher.cpp
+    src/ui/service_print.cpp
     src/ui/dialogs.cpp src/ui/dialogs.h
     src/ui/manager.cpp src/ui/manager.h
     src/ui/iconprovider.h src/ui/thumbprovider.h
@@ -89,7 +95,7 @@ qt_add_qml_module(uqportal
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
         qml/Sidebar.qml qml/DriveMenu.qml qml/FormatPopup.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
-        qml/AppDialog.qml qml/AccessDialog.qml qml/AccountDialog.qml qml/LauncherDialog.qml
+        qml/AppDialog.qml qml/AccessDialog.qml qml/AccountDialog.qml qml/LauncherDialog.qml qml/PrintDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
         qml/AppsMenu.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml
 )
@@ -99,7 +105,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request access email account launcher portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive jobs drives network admin scan insidesearch)
+    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive jobs drives network admin scan insidesearch)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

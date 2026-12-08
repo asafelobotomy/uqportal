@@ -115,13 +115,17 @@ again. On uQ, Settings › Apps › Files has the same switches, and the file ma
   an app's "Install as app" shows the launcher's icon and name (which you can change) and, for a
   web app, its address. xdg-desktop-portal writes the launcher itself. GNOME Software and GNOME
   Web may add launchers without asking, since they ask in their own window; every other app asks.
+- `org.freedesktop.impl.portal.Print`: the print window for apps that print through the portal
+  (Flatpak apps, and GTK apps that use it): the printers CUPS has, or a PDF, PostScript or SVG
+  file, with copies, pages, pages per sheet, paper, orientation, two-sided and colour where the
+  printer offers them. The app lays the pages out; uQportal hands the job to CUPS.
 
 Firefox outside Flatpak only asks the portal when `GTK_USE_PORTAL=1` is set (or its
 `widget.use-xdg-desktop-portal.file-picker` is 1); uQ sets that for its session.
 
 ## Build
 
-Qt 6.9 or newer (Core, Gui, DBus, Qml, Quick, QuickControls2).
+Qt 6.9 or newer (Core, Gui, DBus, Qml, Quick, QuickControls2), GLib (GIO) and libcups.
 
 ```sh
 cmake -B build -G Ninja && cmake --build build && ctest --test-dir build
