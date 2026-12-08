@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
 
 - **Printing from portal apps in uQ's look.** uQportal answers the portal's Print interface: a Flatpak app's Print (or a GTK app's, through the portal) opens a window with the printers CUPS has and Print to file (PDF, PostScript or SVG), copies, collation, pages and page ranges, odd or even pages, pages per sheet, paper, orientation, and two-sided and colour where the printer offers them. The job goes to CUPS through libcups. A job CUPS doesn't take is logged as UQPORTAL-005 and the app is told it failed. uQportal now needs libcups.
 - **"Install as app" asks in uQ's look.** uQportal answers the portal's DynamicLauncher interface: a browser's "Install as app" (or any app adding a launcher) shows the icon and the name, which you can change, and a web app's address, with Install or Cancel. GNOME Software and GNOME Web may add launchers without this window, as they ask in their own; every other app asks.
