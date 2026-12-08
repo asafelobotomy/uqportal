@@ -17,6 +17,8 @@ namespace {
 const QString kFile = QStringLiteral("org.freedesktop.impl.portal.FileChooser");
 const QString kApp = QStringLiteral("org.freedesktop.impl.portal.AppChooser");
 const QString kAccess = QStringLiteral("org.freedesktop.impl.portal.Access");
+const QString kEmail = QStringLiteral("org.freedesktop.impl.portal.Email");
+const QString kAccount = QStringLiteral("org.freedesktop.impl.portal.Account");
 const QString kRequest = QStringLiteral("org.freedesktop.impl.portal.Request");
 const QString kProps = QStringLiteral("org.freedesktop.DBus.Properties");
 
@@ -35,6 +37,12 @@ const char *kXml = R"(
     <method name="ChooseApplication"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
     <method name="UpdateChoices"><arg type="o" direction="in"/><arg type="as" direction="in"/></method>
     <property name="version" type="u" access="read"/>
+  </interface>
+  <interface name="org.freedesktop.impl.portal.Email">
+    <method name="ComposeEmail"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
+  </interface>
+  <interface name="org.freedesktop.impl.portal.Account">
+    <method name="GetUserInformation"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
   </interface>
   <interface name="org.freedesktop.impl.portal.Access">
     <method name="AccessDialog"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
@@ -118,6 +126,14 @@ bool Service::handleMessage(const QDBusMessage &m, const QDBusConnection &)
     }
     if (iface == kAccess && member == QLatin1String("AccessDialog")) {
         accessDialog(m);
+        return true;
+    }
+    if (iface == kEmail && member == QLatin1String("ComposeEmail")) {
+        composeEmail(m);
+        return true;
+    }
+    if (iface == kAccount && member == QLatin1String("GetUserInformation")) {
+        getUserInformation(m);
         return true;
     }
     if (iface == kProps) {
