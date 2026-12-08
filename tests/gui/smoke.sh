@@ -11,7 +11,7 @@
 #   5. through xdg-desktop-portal itself (when installed): `uqportal enable` sends its
 #      FileChooser to uqportal, and the app's Response carries the picked file; the portals
 #      the other interfaces stand behind are offered (tests/gui/portals.sh);
-#  11.-14. the other interfaces: Access, Email, Account, DynamicLauncher (tests/gui/portals.sh).
+#  11.-15. the other interfaces: Access, Email, Account, DynamicLauncher, Print (tests/gui/portals.sh).
 # Screenshots of each dialog go to OUT (default shots/).
 #
 #   sh tests/gui/smoke.sh BUILD_DIR [OUT]
@@ -39,6 +39,8 @@ export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$w
 export XDG_DATA_HOME="$work/home/.local/share" XDG_CURRENT_DESKTOP=Hyprland
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1 UQPORTAL_SLOW_COPY_MS=400
 export UQPORTAL_UQ_TOKENS="$here/tokens.json"
+# No CUPS: the print window offers only Print to file, whatever this machine has.
+export CUPS_SERVER="$work/no-cups.sock"
 mkdir -p "$HOME/Documents/Reports" "$HOME/Pictures" "$HOME/Downloads" "$XDG_CONFIG_HOME/gtk-3.0"
 printf 'Q3 numbers\n' > "$HOME/Documents/budget-2026.ods"
 printf 'notes\n' > "$HOME/Documents/meeting notes.txt"

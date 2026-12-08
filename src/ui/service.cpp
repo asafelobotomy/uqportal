@@ -21,6 +21,7 @@ const QString kAccess = QStringLiteral("org.freedesktop.impl.portal.Access");
 const QString kEmail = QStringLiteral("org.freedesktop.impl.portal.Email");
 const QString kAccount = QStringLiteral("org.freedesktop.impl.portal.Account");
 const QString kLauncher = QStringLiteral("org.freedesktop.impl.portal.DynamicLauncher");
+const QString kPrint = QStringLiteral("org.freedesktop.impl.portal.Print");
 const QString kRequest = QStringLiteral("org.freedesktop.impl.portal.Request");
 const QString kProps = QStringLiteral("org.freedesktop.DBus.Properties");
 
@@ -59,6 +60,10 @@ const char *kXml = R"(
     <method name="RequestInstallToken"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/></method>
     <property name="SupportedLauncherTypes" type="u" access="read"/>
     <property name="version" type="u" access="read"/>
+  </interface>
+  <interface name="org.freedesktop.impl.portal.Print">
+    <method name="PreparePrint"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="a{sv}" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
+    <method name="Print"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="h" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
   </interface>
   <interface name="org.freedesktop.impl.portal.Access">
     <method name="AccessDialog"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="u" direction="out"/><arg type="a{sv}" direction="out"/></method>
@@ -158,6 +163,14 @@ bool Service::handleMessage(const QDBusMessage &m, const QDBusConnection &)
     }
     if (iface == kLauncher && member == QLatin1String("RequestInstallToken")) {
         requestInstallToken(m);
+        return true;
+    }
+    if (iface == kPrint && member == QLatin1String("PreparePrint")) {
+        preparePrint(m);
+        return true;
+    }
+    if (iface == kPrint && member == QLatin1String("Print")) {
+        print(m);
         return true;
     }
     if (iface == kProps) {

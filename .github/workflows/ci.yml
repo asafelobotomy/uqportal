@@ -28,7 +28,7 @@ jobs:
       - name: Install Qt 6, the portal and the test tools
         run: |
           pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative \
-            qt6-svg qt6-tools xdg-desktop-portal xorg-server-xvfb xorg-xauth dbus glib2 \
+            qt6-svg qt6-tools xdg-desktop-portal xorg-server-xvfb xorg-xauth dbus glib2 libcups \
             python-gobject xdotool imagemagick ttf-dejavu inter-font papirus-icon-theme \
             ffmpeg ffmpegthumbnailer xdg-utils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
