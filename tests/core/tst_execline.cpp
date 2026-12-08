@@ -20,6 +20,21 @@ private slots:
         QVERIFY(split("broken \"quote").isEmpty());
         QVERIFY(split("   ").isEmpty());
     }
+    void splitsLikeKde()
+    {
+        // uQ's "Set as wallpaper" service menu.
+        QCOMPARE(split("sh -c 'msg=$(uqctl wallpaper set -- \"$1\" 2>&1) || notify-send \"$msg\"' uq-set-wallpaper %f"),
+                 QStringList({"sh", "-c", "msg=$(uqctl wallpaper set -- \"$1\" 2>&1) || notify-send \"$msg\"",
+                              "uq-set-wallpaper", "%f"}));
+        QCOMPARE(split("echo 'a\\b' \"c\\d\" \"\\$x\" e\\ f"), QStringList({"echo", "a\\b", "c\\d", "$x", "e f"}));
+        QCOMPARE(split("a'b c'\"d\"e"), QStringList({"ab cde"}));
+        QCOMPARE(split("x ''"), QStringList({"x", ""}));
+        QVERIFY(split("sh -c 'open").isEmpty());
+    }
+    void singleQuotedCodesStillTakeTheFile()
+    {
+        QCOMPARE(commands("sh -c 'echo \"$1\"' x %f", {"/a b'c"}), Cmds({{"sh", "-c", "echo \"$1\"", "x", "/a b'c"}}));
+    }
     void listCodesTakeEveryFile()
     {
         QCOMPARE(commands("gimp %F", {"/a b.png", "/c.png"}), Cmds({{"gimp", "/a b.png", "/c.png"}}));
@@ -56,19 +71,6 @@ private slots:
         QVERIFY(commands("", {"/a"}).isEmpty());
         QVERIFY(commands("%f", {"/a"}).isEmpty());
         QVERIFY(commands("\"unterminated %f", {"/a"}).isEmpty());
-    }
-    void findsATerminal()
-    {
-        QTemporaryDir dir;
-        for (const char *n : {"kitty", "xterm"}) {
-            QFile f(dir.path() + "/" + n);
-            QVERIFY(f.open(QIODevice::WriteOnly));
-            f.setPermissions(QFile::ReadOwner | QFile::ExeOwner);
-        }
-        QCOMPARE(terminalPrefix(dir.path(), ""), QStringList({dir.path() + "/kitty", "-e"}));
-        QCOMPARE(terminalPrefix(dir.path(), "xterm"), QStringList({dir.path() + "/xterm", "-e"}));
-        QCOMPARE(terminalPrefix(dir.path(), "not-installed"), QStringList({dir.path() + "/kitty", "-e"}));
-        QVERIFY(terminalPrefix("/nonexistent", "").isEmpty());
     }
     void startsDetached()
     {

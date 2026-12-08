@@ -1,7 +1,8 @@
 #include "execline.h"
 
+#include "terminal.h"
+
 #include <QDir>
-#include <QFileInfo>
 #include <QProcess>
 #include <QUrl>
 
@@ -11,18 +12,29 @@ QStringList split(const QString &exec)
 {
     QStringList out;
     QString cur;
-    bool quoted = false, any = false;
+    QChar quote; // '"', '\'' or none
+    bool any = false;
     for (qsizetype i = 0; i < exec.size(); ++i) {
         const QChar c = exec[i];
-        if (quoted) {
-            if (c == QLatin1Char('\\') && i + 1 < exec.size())
-                cur += exec[++i];
-            else if (c == QLatin1Char('"'))
-                quoted = false;
+        if (quote == QLatin1Char('\'')) {
+            if (c == QLatin1Char('\''))
+                quote = QChar();
             else
                 cur += c;
-        } else if (c == QLatin1Char('"')) {
-            quoted = any = true;
+        } else if (quote == QLatin1Char('"')) {
+            if (c == QLatin1Char('\\') && i + 1 < exec.size()
+                && QStringView(u"\"`$\\").contains(exec[i + 1]))
+                cur += exec[++i];
+            else if (c == QLatin1Char('"'))
+                quote = QChar();
+            else
+                cur += c;
+        } else if (c == QLatin1Char('"') || c == QLatin1Char('\'')) {
+            quote = c;
+            any = true;
+        } else if (c == QLatin1Char('\\') && i + 1 < exec.size()) {
+            cur += exec[++i];
+            any = true;
         } else if (c.isSpace()) {
             if (any)
                 out << cur;
@@ -33,7 +45,7 @@ QStringList split(const QString &exec)
             any = true;
         }
     }
-    if (quoted)
+    if (!quote.isNull())
         return {};
     if (any)
         out << cur;
@@ -110,42 +122,16 @@ QList<QStringList> commands(const QString &exec, const QStringList &paths, const
     return out;
 }
 
-QStringList terminalPrefix(const QString &path, const QString &terminalEnv)
-{
-    const auto find = [&](const QString &name) {
-        if (name.contains(QLatin1Char('/')))
-            return QFileInfo(name).isExecutable() ? name : QString();
-        for (const QString &d : path.split(QLatin1Char(':'), Qt::SkipEmptyParts))
-            if (QFileInfo(d + QLatin1Char('/') + name).isExecutable())
-                return d + QLatin1Char('/') + name;
-        return QString();
-    };
-    QStringList names;
-    if (!terminalEnv.isEmpty())
-        names << terminalEnv;
-    names << QStringLiteral("kyko") << QStringLiteral("kitty") << QStringLiteral("foot") << QStringLiteral("konsole")
-          << QStringLiteral("alacritty") << QStringLiteral("xterm");
-    for (const QString &n : names) {
-        const QString bin = find(n);
-        if (!bin.isEmpty())
-            return {bin, QStringLiteral("-e")};
-    }
-    return {};
-}
-
-bool start(const QList<QStringList> &commands, bool terminal, const QString &workDir)
+bool start(const QList<QStringList> &commands, bool inTerminal, const QString &workDir)
 {
     if (commands.isEmpty())
         return false;
-    QStringList prefix;
-    if (terminal) {
-        prefix = terminalPrefix(qEnvironmentVariable("PATH"), qEnvironmentVariable("TERMINAL"));
-        if (prefix.isEmpty())
-            return false;
-    }
+    std::optional<terminal::Terminal> term;
+    if (inTerminal && !(term = terminal::find()))
+        return false;
     bool ok = true;
     for (const QStringList &c : commands) {
-        QStringList argv = prefix + c;
+        QStringList argv = term && !c.isEmpty() ? terminal::running(*term, c) : c;
         if (argv.isEmpty()) {
             ok = false;
             continue;

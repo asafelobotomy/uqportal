@@ -16,6 +16,7 @@ struct Action {
     QString icon;
     QString exec;
     QString submenu; // X-KDE-Submenu: the heading these entries sit under ("" for none)
+    bool terminal = false; // Terminal=true, on the menu or on this action: runs in a terminal window
 };
 
 struct Menu {

@@ -1,3 +1,4 @@
+#include "opener.h"
 #include "servicemenus.h"
 
 #include <QDir>
@@ -28,6 +29,40 @@ private slots:
         const Menu de = parse("/x/scan.desktop", kScan, "de_DE");
         QCOMPARE(de.actions.first().name, QString("Auf Bedrohungen prüfen"));
         QCOMPARE(de.actions.first().submenu, QString("AusternAV"));
+    }
+    void terminalOnTheMenuOrTheAction()
+    {
+        const QString text = "[Desktop Entry]\nType=Service\nMimeType=all/all;\nTerminal=true\nActions=a;b\n"
+                             "[Desktop Action a]\nName=A\nExec=a %f\n"
+                             "[Desktop Action b]\nName=B\nExec=b %f\nTerminal=false\n";
+        const Menu m = parse("f", text, "C");
+        QVERIFY(m.actions.at(0).terminal);
+        QVERIFY(!m.actions.at(1).terminal);
+        QVERIFY(!parse("/x/scan.desktop", kScan, "C").actions.first().terminal);
+    }
+    void aTerminalEntryRunsInTheTerminal()
+    {
+        QTemporaryDir dir;
+        const QString menus = dir.path() + "/share/kio/servicemenus", out = dir.path() + "/argv";
+        QDir().mkpath(menus);
+        QFile menu(menus + "/crumbs-uninstall.desktop");
+        QVERIFY(menu.open(QIODevice::WriteOnly));
+        menu.write("[Desktop Entry]\nType=Service\nMimeType=all/allfiles;\nTerminal=true\nActions=uninstall\n"
+                   "[Desktop Action uninstall]\nName=Uninstall with crumbs…\nExec=crumbs uninstall --file %f\n");
+        menu.close();
+        QFile term(dir.path() + "/term");
+        QVERIFY(term.open(QIODevice::WriteOnly));
+        term.write(QString("#!/bin/sh\nprintf '%s\\n' \"$@\" > '%1.part' && mv '%1.part' '%1'\n").arg(out).toUtf8());
+        term.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        term.close();
+        qputenv("XDG_DATA_HOME", (dir.path() + "/home").toUtf8());
+        qputenv("XDG_DATA_DIRS", (dir.path() + "/share").toUtf8());
+        qputenv("TERMINAL", term.fileName().toUtf8());
+        QVERIFY(uqportal::Opener().runAction(menu.fileName(), "uninstall", {"/apps/My App.AppImage"}));
+        QTRY_VERIFY(QFile::exists(out));
+        QFile f(out);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(f.readAll()), QString("-e\ncrumbs\nuninstall\n--file\n/apps/My App.AppImage\n"));
     }
     void onlyServices()
     {
