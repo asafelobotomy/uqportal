@@ -29,6 +29,9 @@ public:
     Q_INVOKABLE QVariantList actionsFor(const QStringList &mimes, const QVariantList &dirs) const;
     /// Runs one of them on `paths`.
     Q_INVOKABLE bool runAction(const QString &file, const QString &id, const QStringList &paths) const;
+
+    /// Opens a terminal (terminal::find) in `folder`. False when none is installed or it didn't start.
+    Q_INVOKABLE bool openTerminal(const QString &folder) const;
 };
 
 } // namespace uqportal

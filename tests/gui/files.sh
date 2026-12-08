@@ -21,6 +21,7 @@
 #  15. settings changed from outside reach the open window: Delete asks first (confirm_trash),
 #      and one click opens a folder (single_click);
 #  16. Space shows the picked file large (quick look); Down goes to the next, Enter opens it.
+#  19. with nothing selected, Shift+F4 opens a terminal in the folder and Actions are the folder's.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -436,6 +437,9 @@ echo "ok: Space showed a text file and a picture large; Down went to the next fi
 
 # 18. Searching inside files.
 . "$(dirname "$0")/files-search.sh"
+
+# 19. A terminal here, and the folder's own Actions.
+. "$(dirname "$0")/files-terminal.sh"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

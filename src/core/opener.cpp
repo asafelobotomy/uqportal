@@ -3,8 +3,10 @@
 #include "execline.h"
 #include "mimeapps.h"
 #include "servicemenus.h"
+#include "terminal.h"
 
 #include <QFileInfo>
+#include <QProcess>
 
 namespace uqportal {
 
@@ -70,6 +72,16 @@ bool Opener::runAction(const QString &file, const QString &id, const QStringList
             if (a.file == file && a.id == id)
                 return execline::start(execline::commands(a.exec, paths, {a.name, a.icon, a.file}), a.terminal, folderOf(paths));
     return false;
+}
+
+bool Opener::openTerminal(const QString &folder) const
+{
+    const auto t = terminal::find();
+    if (!t || folder.isEmpty())
+        return false;
+    QStringList argv = terminal::openingIn(*t, folder);
+    const QString program = argv.takeFirst();
+    return QProcess::startDetached(program, argv, folder);
 }
 
 } // namespace uqportal

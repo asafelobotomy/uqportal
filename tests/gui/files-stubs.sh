@@ -43,6 +43,13 @@ Name=Scan with Stub
 Exec=$work/bin/stub-scan %F
 EOF
 chmod +x "$XDG_DATA_HOME/kio/servicemenus/stub-scan.desktop"
+# The terminal: it writes down the folder it was started in and what it was given.
+cat > "$work/bin/stub-term" <<EOF
+#!/bin/sh
+{ pwd; printf '%s\n' "\$@"; } > "$work/terminal"
+EOF
+chmod +x "$work/bin/stub-term"
+export TERMINAL="$work/bin/stub-term"
 export PATH="$work/bin:$PATH"
 # oysterAV's command, as uQportal asks it about a folder: Incoming holds one flagged file, was
 # scanned yesterday and is watched; every other folder is clean and was never scanned.
