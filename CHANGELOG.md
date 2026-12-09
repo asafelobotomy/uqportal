@@ -9,6 +9,7 @@ The look, from the 2026-12-09 audit.
 - **The file picker is for choosing.** Its menu no longer offers Cut, Move to trash, Open in default app or Open with, and Delete and Ctrl+X do nothing there. Rename, New folder, Copy, Paste and Copy path stay.
 - **An "Empty trash…" button** at the top of the Trash, with a line saying things can be restored until then. It still asks first.
 - **Menus are as wide as their entries**, so "Undo move to trash of “a long name”" isn't cut short.
+- An empty "Open with" (no app for that kind of file) is left out of the menu instead of opening onto nothing.
 - The Delete key no longer slips into the search box as an invisible character when nothing takes it.
 
 ## 0.13.0
