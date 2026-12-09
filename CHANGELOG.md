@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Shift+Delete deletes for good**, after asking (Cancel has the keyboard), without the trash. It never deletes the home folder or a folder right under "/", and a link goes without what it points to. **Alt+Home** goes to the home folder, in the file manager and the picker.
+- The README says what the file manager does today and how to make it the default for folders; it no longer says Dolphin shares the GTK bookmarks (Dolphin keeps its own). The AUR package suggests `papers` for PDF thumbnails, and its uQ line names the Files page.
 
 ## 0.16.0
 
