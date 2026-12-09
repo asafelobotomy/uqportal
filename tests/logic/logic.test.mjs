@@ -244,3 +244,8 @@ test("the folder an archive is taken out into", () => {
     assert.equal(L.archiveStem("archive:/a/v1.2.zip"), "v1.2");
     assert.equal(L.archiveStem("archive:/a/.zip"), ".zip");
 });
+
+test("the archive an address is in", () => {
+    assert.equal(L.archiveOf("archive:/a/b.zip//x/y"), "/a/b.zip");
+    assert.equal(L.archiveOf("archive:/a/b.zip"), "/a/b.zip");
+});

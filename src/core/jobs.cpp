@@ -89,6 +89,25 @@ void Jobs::openFromArchive(const QString &address)
         add({{a->archive}, address, Plan::Open, {}, {a->inner}});
 }
 
+void Jobs::unlock(const QString &archive, const QString &password)
+{
+    archivefs::setPassword(archive, password);
+    const QList<Plan> waiting = std::exchange(m_locked, {});
+    for (const Plan &p : waiting) {
+        if (p.paths.value(0) == archive)
+            add(p);
+        else
+            m_locked << p;
+    }
+}
+
+void Jobs::dropLocked(const QString &archive)
+{
+    m_locked.removeIf([&](const Plan &p) { return p.paths.value(0) == archive; });
+}
+
+bool Jobs::triedPassword(const QString &archive) const { return archivefs::hasPassword(archive); }
+
 void Jobs::pack(const QStringList &paths, const QString &folder, const QString &name)
 {
     if (!paths.isEmpty())
@@ -148,10 +167,11 @@ void Jobs::startNext()
         };
         transfer::Result r;
         QString opened;
+        bool locked = false;
         if (plan.kind == Plan::Open) {
             QTemporaryDir tmp(QDir::tempPath() + QStringLiteral("/uqportal-XXXXXX"));
             tmp.setAutoRemove(false);
-            r = tmp.isValid() ? archivefs::unpack(plan.paths.first(), plan.picked, tmp.path(), hooks)
+            r = tmp.isValid() ? archivefs::unpack(plan.paths.first(), plan.picked, tmp.path(), hooks, &locked)
                               : transfer::Result{QStringLiteral("Couldn't make a folder in %1 to open it from.").arg(QDir::tempPath()), {}, false, 0};
             if (!r.steps.isEmpty())
                 opened = r.steps.first().to;
@@ -159,13 +179,20 @@ void Jobs::startNext()
                 QDir(tmp.path()).removeRecursively();
             r.steps.clear();
         } else if (plan.kind == Plan::Extract) {
-            r = archivefs::unpack(plan.paths.first(), plan.picked, plan.folder, hooks);
+            r = archivefs::unpack(plan.paths.first(), plan.picked, plan.folder, hooks, &locked);
         } else if (plan.kind == Plan::Pack) {
             r = archive::pack(plan.paths, plan.folder, plan.name, hooks);
         } else {
             r = transfer::run(plan.paths, plan.folder, plan.kind == Plan::Move, hooks);
         }
-        QMetaObject::invokeMethod(this, [this, r, plan, opened] {
+        QMetaObject::invokeMethod(this, [this, r, plan, opened, locked] {
+            if (locked) {
+                m_locked << plan;
+                emit needsPassword(plan.paths.first(), archivefs::hasPassword(plan.paths.first()));
+                emit finished(QString(), plan.folder, QString());
+                startNext();
+                return;
+            }
             if (!opened.isEmpty())
                 emit unpackedToOpen(plan.folder, opened, QMimeDatabase().mimeTypeForFile(opened).name());
             if (!r.steps.isEmpty()) {

@@ -220,11 +220,7 @@ Item {
         return paths.length > 0 ? paths : [pane.folder];
     }
     /// The folder the archive on show is in.
-    function archiveFolder() {
-        const a = pane.folder.slice(8);
-        const cut = a.indexOf("//");
-        return App.fs.parentOf(cut < 0 ? a : a.slice(0, cut));
-    }
+    function archiveFolder() { return App.fs.parentOf(Logic.archiveOf(pane.folder)); }
     function extractNextTo() { jobs.extractPicked(extractTargets(), archiveFolder()); }
     /// Asks where to, then takes them out there (the folder is made when it isn't there).
     function extractTo() {
@@ -257,6 +253,13 @@ Item {
     Connections {
         target: acts.jobs
         function onFinished(error, folder, note) { acts.report(error); }
+        // Jobs serve every window: the file manager's asks.
+        function onNeedsPassword(archive, wrong) {
+            if (!acts.host.manager)
+                return;
+            pass.askArchive(archive.slice(archive.lastIndexOf("/") + 1), wrong, pw => acts.jobs.unlock(archive, pw),
+                            () => acts.jobs.dropLocked(archive));
+        }
         function onUnpackedToOpen(address, path, mime) {
             const i = acts.opening.indexOf(address);
             if (i < 0)
@@ -274,6 +277,7 @@ Item {
     NamePopup { id: names }
     RenamePopup { id: many }
     ConfirmPopup { id: confirm }
+    PassPopup { id: pass }
     PropsPopup { id: props }
     UqMenu {
         id: trashMenu
@@ -285,6 +289,21 @@ Item {
         MenuSeparator {}
         UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; enabled: acts.rows.length > 0; onTriggered: acts.properties() }
+    }
+    // An archive that can't even be listed without its password asks for it when it is shown.
+    Connections {
+        target: acts.folderModel
+        function onLoaded() {
+            if (!acts.inArchive || !acts.folderModel.locked || !acts.host.manager)
+                return;
+            const folder = acts.pane.folder;
+            const archive = Logic.archiveOf(folder);
+            pass.askArchive(archive.slice(archive.lastIndexOf("/") + 1), acts.jobs.triedPassword(archive), pw => {
+                acts.jobs.unlock(archive, pw);
+                if (acts.pane.folder === folder)
+                    acts.folderModel.reload();
+            }, null);
+        }
     }
     UqMenu {
         id: archiveMenu

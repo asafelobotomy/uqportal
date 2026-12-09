@@ -33,6 +33,7 @@ struct FolderBatch {
     bool done = false;
     QString error;
     bool writable = false; // whether files can be made in the folder (set on the last batch)
+    bool locked = false;   // an archive that can't be listed without its password (archivefs.h)
 };
 
 /// Starts reading `folder` (or recent::kPlace, the recently used files) on a thread of its own pool. The first batch comes after `firstMs` or

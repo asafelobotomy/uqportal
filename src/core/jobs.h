@@ -53,6 +53,13 @@ public:
     /// Takes the file at `address` (in an archive) out into a folder of its own in /tmp, and
     /// then says so with unpackedToOpen(). Nothing to undo.
     Q_INVOKABLE void openFromArchive(const QString &address);
+    /// The password for `archive` (needsPassword): what waited for it is queued again. The
+    /// password stays in memory for this run only (archivefs::setPassword).
+    Q_INVOKABLE void unlock(const QString &archive, const QString &password);
+    /// What waited for the password of `archive` is dropped (the question was closed).
+    Q_INVOKABLE void dropLocked(const QString &archive);
+    /// Whether a password was given for `archive` already (so a "locked" means a wrong one).
+    Q_INVOKABLE bool triedPassword(const QString &archive) const;
     /// Queues the packing of `paths` into a new archive `name` ("x.zip", "x.tar.gz", …) in `folder`.
     Q_INVOKABLE void pack(const QStringList &paths, const QString &folder, const QString &name);
     /// Whether `path` is named like an archive extract() can unpack.
@@ -97,6 +104,9 @@ signals:
     /// `error` is "" when everything was copied or moved; `note` says what was skipped or that
     /// it was cancelled.
     void finished(const QString &error, const QString &folder, const QString &note);
+    /// Unpacking `archive` stopped at its password; unlock() goes on, dropLocked() gives up.
+    /// `wrong` when the one given didn't open it.
+    void needsPassword(const QString &archive, bool wrong);
     /// openFromArchive(`address`)'s file is ready at `path`.
     void unpackedToOpen(const QString &address, const QString &path, const QString &mime);
 
@@ -119,6 +129,7 @@ private:
     transfer::Choice ask(const transfer::Conflict &c);
 
     QList<Plan> m_queue;
+    QList<Plan> m_locked; // waiting for a password
     QList<Done> m_undo;
     QFuture<void> m_future;
     bool m_running = false;

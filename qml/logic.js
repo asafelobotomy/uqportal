@@ -282,6 +282,13 @@ function browsesArchive(apps) {
     return apps.length === 0 || apps[0].id.replace(/\.desktop$/, "") === "io.github.asafelobotomy.uqportal.archives";
 }
 
+/// The archive file an address in one is in: "archive:/a/b.zip//x" is "/a/b.zip".
+function archiveOf(address) {
+    var a = address.slice(8);
+    var cut = a.indexOf("//");
+    return cut < 0 ? a : a.slice(0, cut);
+}
+
 /// An archive's name without its ending, for the folder it is taken out into:
 /// "archive:/a/photos.tar.gz" is "photos".
 function archiveStem(address) {

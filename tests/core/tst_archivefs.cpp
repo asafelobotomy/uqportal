@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -178,6 +179,65 @@ private slots:
         QVERIFY(!r.error.isEmpty());
         QVERIFY2(!QFileInfo::exists(d.filePath(QStringLiteral("outside/evil.txt"))), "a file was written through a link");
         QCOMPARE(QDir(dest).entryList(QDir::Hidden | QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System), QStringList());
+    }
+
+    void passwords()
+    {
+        QTemporaryDir d;
+        touch(d.filePath(QStringLiteral("secret.txt")), "hush");
+        QVERIFY(bsdtar({QStringLiteral("--format"), QStringLiteral("zip"), QStringLiteral("--options"),
+                        QStringLiteral("zip:encryption=aes256"), QStringLiteral("--passphrase"), QStringLiteral("right one"),
+                        QStringLiteral("-cf"), QStringLiteral("locked.zip"), QStringLiteral("secret.txt")},
+                       d.path()));
+        const QString zip = d.filePath(QStringLiteral("locked.zip"));
+        const QString out = d.filePath(QStringLiteral("out"));
+        bool locked = false;
+        QVERIFY(!archivefs::unpack(zip, {}, out, {}, &locked).error.isEmpty());
+        QVERIFY(locked);
+        QVERIFY(!QFileInfo::exists(out));
+        QVERIFY(!archivefs::hasPassword(zip));
+
+        archivefs::setPassword(zip, QStringLiteral("wrong"));
+        locked = false;
+        QVERIFY(!archivefs::unpack(zip, {}, out, {}, &locked).error.isEmpty());
+        QVERIFY(locked);
+        QVERIFY(archivefs::hasPassword(zip));
+
+        archivefs::setPassword(zip, QStringLiteral("right one"));
+        locked = false;
+        const transfer::Result r = archivefs::unpack(zip, {QStringLiteral("secret.txt")}, out, {}, &locked);
+        QCOMPARE(r.error, QString());
+        QVERIFY(!locked);
+        QFile f(out + QStringLiteral("/secret.txt"));
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("hush"));
+    }
+
+    void sevenZipPasswordsSayWhatToDo()
+    {
+        // libarchive decrypts zip only: a 7z with a password is not "locked" (asking again would
+        // never open it); it says to use 7-Zip or Ark instead.
+        const QString sevenZip = QStandardPaths::findExecutable(QStringLiteral("7z"));
+        if (sevenZip.isEmpty())
+            QSKIP("7z isn't installed");
+        QTemporaryDir d;
+        touch(d.filePath(QStringLiteral("hidden.txt")), "x");
+        QProcess p;
+        p.setWorkingDirectory(d.path());
+        p.start(sevenZip, {QStringLiteral("a"), QStringLiteral("-mhe=on"), QStringLiteral("-pseven"), QStringLiteral("n.7z"), QStringLiteral("hidden.txt")});
+        QVERIFY(p.waitForFinished(20000) && p.exitCode() == 0);
+        const archivefs::Listing names = archivefs::list(d.filePath(QStringLiteral("n.7z")));
+        QVERIFY(!names.locked);
+        QVERIFY2(names.error.contains(QStringLiteral("7-Zip or Ark")), qPrintable(names.error));
+
+        p.start(sevenZip, {QStringLiteral("a"), QStringLiteral("-pseven"), QStringLiteral("c.7z"), QStringLiteral("hidden.txt")});
+        QVERIFY(p.waitForFinished(20000) && p.exitCode() == 0);
+        const QString contents = d.filePath(QStringLiteral("c.7z"));
+        archivefs::setPassword(contents, QStringLiteral("seven"));
+        bool locked = false;
+        const transfer::Result r = archivefs::unpack(contents, {}, d.filePath(QStringLiteral("out")), {}, &locked);
+        QVERIFY(!locked);
+        QVERIFY2(r.error.contains(QStringLiteral("7-Zip or Ark")), qPrintable(r.error));
     }
 
     void folderModelShowsOne()

@@ -33,6 +33,8 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool slow READ slow NOTIFY loadingChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY loadingChanged)
+    /// An archive that needs its password before it can be listed.
+    Q_PROPERTY(bool locked READ locked NOTIFY loadingChanged)
     // Searching below the folder too (the search box with two or more letters).
     Q_PROPERTY(bool searchBelow MEMBER m_searchBelow WRITE setSearchBelow NOTIFY optionsChanged)
     // Searching inside text files too (three or more letters).
@@ -70,6 +72,7 @@ public:
     void setSearchBelow(bool v);
     /// Whether files can be made in the folder, once it has loaded.
     bool writable() const { return m_writable; }
+    bool locked() const { return m_locked; }
 
     /// The row of `name`, or -1.
     Q_INVOKABLE int indexOf(const QString &name) const;
@@ -116,6 +119,7 @@ private:
     bool m_loading = false;
     bool m_slow = false;
     bool m_writable = false;
+    bool m_locked = false;
     QFutureWatcher<FolderBatch> m_load;
     bool m_searchBelow = true;
     QList<Item> m_deep; // finds below the folder, shown after the folder's own

@@ -268,6 +268,7 @@ void FolderModel::startLoad(bool keepRows)
         m_all.clear();
         m_error.clear();
         m_writable = false;
+        m_locked = false;
         refilter();
     }
     m_slowTimer.start();
@@ -285,6 +286,7 @@ void FolderModel::takeBatches(int from, int to)
             done = true;
             m_error = b.error;
             m_writable = b.writable;
+            m_locked = b.locked;
         }
     }
     if (done && m_keepRows)

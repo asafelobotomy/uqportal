@@ -101,7 +101,8 @@ void readArchive(QPromise<FolderBatch> &promise, const QString &folder)
     else if (!QFileInfo(at->archive).isFile())
         batch.error = QStringLiteral("This archive doesn't exist any more.");
     else if (listing.locked)
-        batch.error = QStringLiteral("%1 is locked with a password.").arg(name);
+        batch.error = archivefs::hasPassword(at->archive) ? QStringLiteral("That password didn't open %1.").arg(name)
+                                                          : QStringLiteral("%1 is locked with a password.").arg(name);
     else if (!listing.error.isEmpty() && listing.entries.isEmpty())
         batch.error = QStringLiteral("%1 isn't an archive uQportal can read, or it is damaged.").arg(name);
     const QList<archivefs::Entry> here = at ? archivefs::childrenOf(listing.entries, at->inner) : QList<archivefs::Entry>();
@@ -109,6 +110,7 @@ void readArchive(QPromise<FolderBatch> &promise, const QString &folder)
         && std::none_of(listing.entries.cbegin(), listing.entries.cend(),
                         [&](const archivefs::Entry &e) { return e.dir && e.path == at->inner; }))
         batch.error = QStringLiteral("This folder isn't in %1.").arg(name);
+    batch.locked = listing.locked;
     if (!batch.error.isEmpty()) {
         promise.addResult(batch);
         return;

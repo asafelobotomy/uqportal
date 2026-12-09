@@ -44,20 +44,49 @@ QString nameOf(archive_entry *e)
     return raw ? QFile::decodeName(raw) : QString();
 }
 
+namespace {
+// Passwords given for archives, for as long as uQportal runs. Only libarchive gets them.
+QMutex passwordLock;
+QHash<QString, QByteArray> passwords;
+} // namespace
+
 Reader::Reader(const QString &path)
 {
     archive_read_support_filter_all(a);
     archive_read_support_format_all(a);
+    {
+        QMutexLocker lock(&passwordLock);
+        const auto it = passwords.constFind(path);
+        if (it != passwords.constEnd())
+            archive_read_add_passphrase(a, it->constData());
+    }
     ok = archive_read_open_filename(a, QFile::encodeName(path).constData(), 64 * 1024) == ARCHIVE_OK;
+}
+
+// libarchive decrypts zip files only; a 7z or rar with a password says "encrypted, but
+// currently not supported". Asking for the password again would never open those.
+bool unsupportedLock(const QString &error)
+{
+    return error.contains(QLatin1String("ncrypt"), Qt::CaseInsensitive)
+        && error.contains(QLatin1String("not supported"), Qt::CaseInsensitive);
 }
 
 bool saysLocked(const QString &error)
 {
+    if (unsupportedLock(error))
+        return false;
     return error.contains(QLatin1String("assphrase"), Qt::CaseInsensitive)
         || error.contains(QLatin1String("ncrypt"), Qt::CaseInsensitive);
 }
 
 QString quoted(const QString &name) { return QStringLiteral("“%1”").arg(name); }
+
+QString explained(const QString &error)
+{
+    static const QString kUnsupportedLock = QStringLiteral(
+        "it is locked with a password of a kind uQportal can't open (only zip passwords are supported). Open it with 7-Zip or Ark.");
+    return unsupportedLock(error) ? kUnsupportedLock : error;
+}
 
 } // namespace detail
 
@@ -80,7 +109,7 @@ Listing read(const QString &path, const std::function<bool()> &cancelled)
     Listing out;
     Reader r(path);
     if (!r.ok) {
-        out.error = r.error();
+        out.error = explained(r.error());
         out.locked = saysLocked(out.error);
         return out;
     }
@@ -123,7 +152,7 @@ Listing read(const QString &path, const std::function<bool()> &cancelled)
         put(item);
     }
     if (got != ARCHIVE_EOF) {
-        out.error = r.error();
+        out.error = explained(r.error());
         out.locked = saysLocked(out.error);
     }
     return out;
@@ -132,6 +161,18 @@ Listing read(const QString &path, const std::function<bool()> &cancelled)
 } // namespace
 
 bool isAddress(const QString &folder) { return folder.startsWith(kScheme); }
+
+void setPassword(const QString &archive, const QString &password)
+{
+    QMutexLocker lock(&passwordLock);
+    passwords.insert(archive, password.toUtf8());
+}
+
+bool hasPassword(const QString &archive)
+{
+    QMutexLocker lock(&passwordLock);
+    return passwords.contains(archive);
+}
 
 std::optional<Address> parse(const QString &folder)
 {
