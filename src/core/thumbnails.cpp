@@ -1,4 +1,5 @@
 #include "thumbnails.h"
+#include "execline.h"
 #include "mounts.h"
 
 #include <QCryptographicHash>
@@ -108,15 +109,13 @@ QImage fromThumbnailer(const Thumbnailer &t, const QString &path, int px)
     if (!tmp.isValid())
         return {};
     const QString outFile = tmp.filePath(QStringLiteral("t.png"));
-    QStringList args = QProcess::splitCommand(t.exec);
+    QStringList args = execline::fillCodes(QProcess::splitCommand(t.exec),
+                                           {{QLatin1Char('i'), path}, {QLatin1Char('u'), uriOf(path)},
+                                            {QLatin1Char('o'), outFile}, {QLatin1Char('s'), QString::number(px)}});
     if (args.isEmpty())
         return {};
-    for (QString &a : args) {
-        a.replace(QLatin1String("%i"), path).replace(QLatin1String("%u"), uriOf(path));
-        a.replace(QLatin1String("%o"), outFile).replace(QLatin1String("%s"), QString::number(px));
-        a.replace(QLatin1String("%%"), QLatin1String("%"));
-    }
     QProcess p;
+    p.setProcessEnvironment(execline::environment());
     p.setStandardOutputFile(QProcess::nullDevice());
     p.setStandardErrorFile(QProcess::nullDevice());
     p.start(args.takeFirst(), args);

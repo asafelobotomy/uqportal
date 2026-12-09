@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -249,20 +250,22 @@ QString outputPath(const Choice &c)
     return f.dir().filePath(base + ext);
 }
 
-uint Tokens::add(const Choice &c, const QDateTime &now)
+uint Tokens::add(const Choice &c, const QString &appId, const QDateTime &now)
 {
     for (auto it = m_entries.begin(); it != m_entries.end();)
         it = it->until < now ? m_entries.erase(it) : std::next(it);
-    if (++m_next == 0)
-        ++m_next;
-    m_entries.insert(m_next, {c, now.addSecs(3600)});
-    return m_next;
+    uint token = 0;
+    while (token == 0 || m_entries.contains(token))
+        token = QRandomGenerator::system()->generate();
+    m_entries.insert(token, {c, appId, now.addSecs(kSeconds)});
+    return token;
 }
 
-bool Tokens::take(uint token, const QDateTime &now, Choice *out)
+bool Tokens::take(uint token, const QString &appId, const QDateTime &now, Choice *out)
 {
     const auto it = m_entries.constFind(token);
-    if (it == m_entries.cend())
+    // Another app's token is as good as none, and stays for its own app.
+    if (it == m_entries.cend() || it->appId != appId)
         return false;
     const Entry e = *it;
     m_entries.erase(it);

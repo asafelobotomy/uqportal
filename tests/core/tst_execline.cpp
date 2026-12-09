@@ -50,7 +50,57 @@ private slots:
         // A name with spaces, quotes, a percent sign or a leading dash stays one argument.
         const QString odd = "/tmp/50% off \"sale\" $(rm -rf ~).txt";
         QCOMPARE(commands("view %f", {odd}), Cmds({{"view", odd}}));
-        QCOMPARE(commands("sh -c \"echo %f\"", {odd}), Cmds({{"sh", "-c", "echo " + odd}}));
+        // Inside a shell script the name is quoted for where it lands (as KDE does).
+        QCOMPARE(commands("sh -c \"echo %f\"", {"/a b'c"}), Cmds({{"sh", "-c", "echo '/a b'\\''c'"}}));
+        QCOMPARE(commands("sh -c \"echo '%f'\"", {"/a b'c"}), Cmds({{"sh", "-c", "echo '/a b'\\''c'"}}));
+        QCOMPARE(commands("bash -c 'echo \"%f\"'", {"/a\"$b"}), Cmds({{"bash", "-c", "echo \"/a\\\"\\$b\""}}));
+    }
+    void aScriptGetsTheNameBackAndRunsNothing()
+    {
+        // The shell reads the name back as it is, whichever quotes the script put around %f, and
+        // never runs what is in it.
+        QTemporaryDir dir;
+        const QString odd = dir.path() + "/50% off \"sale\" `touch x` $(touch y) 'q'.txt";
+        const QString out = dir.path() + "/out";
+        // The output is written whole and then renamed, so it is never read half done.
+        const QString to = QStringLiteral(" > ") + out + QStringLiteral(".part && mv ") + out + QStringLiteral(".part ") + out;
+        for (const QString &script : {QStringLiteral("printf %%s %f") + to, QStringLiteral("printf %%s '%f'") + to,
+                                      QStringLiteral("printf %%s \"%f\"") + to}) {
+            QFile::remove(out);
+            const Cmds c = commands("sh -c \"" + QString(script).replace("\"", "\\\"") + "\"", {odd});
+            QCOMPARE(c.size(), 1);
+            QVERIFY(start(c, false, dir.path()));
+            QTRY_VERIFY(QFile::exists(out));
+            QFile f(out);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QCOMPARE(QString::fromUtf8(f.readAll()), odd);
+        }
+        QVERIFY(!QFile::exists(dir.path() + "/x"));
+        QVERIFY(!QFile::exists(dir.path() + "/y"));
+    }
+    void thumbnailerCodes()
+    {
+        QCOMPARE(fillCodes({"thumb", "-s", "%s", "%i", "%o", "100%%"}, {{'i', "/a b"}, {'o', "/t.png"}, {'s', "128"}}),
+                 QStringList({"thumb", "-s", "128", "/a b", "/t.png", "100%"}));
+        QCOMPARE(fillCodes({"sh", "-c", "conv %i %o"}, {{'i', "/a $(b)"}, {'o', "/t.png"}}),
+                 QStringList({"sh", "-c", "conv '/a $(b)' '/t.png'"}));
+    }
+    void startedAppsDontInheritWhatIsOursOnly()
+    {
+        qputenv("UQPORTAL_TEST_OWN", "1");
+        keepToSelf("UQPORTAL_TEST_OWN");
+        const QProcessEnvironment env = environment({{"XDG_ACTIVATION_TOKEN", "t"}});
+        QVERIFY(!env.contains("UQPORTAL_TEST_OWN"));
+        QCOMPARE(env.value("XDG_ACTIVATION_TOKEN"), QString("t"));
+        QVERIFY(env.contains("PATH"));
+        QTemporaryDir dir;
+        const QString out = dir.path() + "/env";
+        QVERIFY(detach({"/bin/sh", "-c", "env > \"$1\"", "sh", out}, dir.path()));
+        QTRY_VERIFY(QFile::exists(out));
+        QFile f(out);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QTRY_VERIFY(f.size() > 0);
+        QVERIFY(!f.readAll().contains("UQPORTAL_TEST_OWN"));
     }
     void noFileCodeMeansNoFiles()
     {

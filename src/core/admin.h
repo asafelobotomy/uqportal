@@ -20,6 +20,11 @@ namespace admin {
 /// "delete": the paths, for good. Every path must be whole ("/a/b", no ".." or "//").
 QString perform(const QString &verb, const QStringList &args);
 
+/// Why `path` can't be deleted, renamed or moved away here, or "" when it can: "/", the folders
+/// right under it, the first three levels of folders in /usr, /etc, /boot, /efi, /var, /opt, /srv
+/// and /root (/usr/lib, /etc/pam.d, /boot/EFI/Linux), and the home folders in /home.
+QString staysPut(const QString &path);
+
 /// Where uqportal-admin is: installed under lib/uqportal, or beside a fresh build. "" when
 /// it is missing.
 QString helper();

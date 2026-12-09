@@ -27,12 +27,31 @@ bool tooHigh(const QString &path)
     return path.count(QLatin1Char('/')) < 2;
 }
 
+/// A folder the system is built from: the first three levels of /usr, /etc, /boot, /efi, /var,
+/// /opt, /srv and /root (/usr/lib, /etc/pam.d, /boot/EFI/Linux), and everyone's home folder.
+/// One password must not be able to take one of them away. Files in them can still go.
+bool systemFolder(const QString &path)
+{
+    static const QStringList tops{QStringLiteral("usr"), QStringLiteral("etc"), QStringLiteral("boot"),
+                                  QStringLiteral("efi"), QStringLiteral("var"), QStringLiteral("opt"),
+                                  QStringLiteral("srv"), QStringLiteral("root")};
+    const QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (parts.isEmpty())
+        return true;
+    const QFileInfo fi(path);
+    if (!fi.isDir() || fi.isSymLink())
+        return false;
+    if (parts.first() == QLatin1String("home"))
+        return parts.size() <= 2;
+    return tops.contains(parts.first()) && parts.size() <= 3;
+}
+
 QString remove(const QStringList &paths)
 {
     for (const QString &p : paths) {
         const QFileInfo fi(p);
-        if (tooHigh(p))
-            return QStringLiteral("“%1” is part of the system and stays.").arg(p);
+        if (const QString why = staysPut(p); !why.isEmpty())
+            return why;
         if (!fi.exists() && !fi.isSymLink())
             return QStringLiteral("“%1” is no longer there.").arg(fi.fileName());
         const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(p).removeRecursively() : QFile::remove(p);
@@ -43,6 +62,13 @@ QString remove(const QStringList &paths)
 }
 
 } // namespace
+
+QString staysPut(const QString &path)
+{
+    if (tooHigh(path) || systemFolder(path))
+        return QStringLiteral("“%1” is part of the system and stays.").arg(path);
+    return {};
+}
 
 QString perform(const QString &verb, const QStringList &args)
 {
@@ -58,6 +84,10 @@ QString perform(const QString &verb, const QStringList &args)
     if (verb == QLatin1String("copy") || verb == QLatin1String("move")) {
         if (args.size() < 2)
             return bad;
+        // Moving a system folder away takes it away just the same.
+        for (qsizetype i = 1; verb == QLatin1String("move") && i < args.size(); ++i)
+            if (const QString why = staysPut(args.at(i)); !why.isEmpty())
+                return why;
         return transfer::run(args.mid(1), args.first(), verb == QLatin1String("move")).error;
     }
     if (verb == QLatin1String("folder"))
@@ -65,8 +95,8 @@ QString perform(const QString &verb, const QStringList &args)
     if (verb == QLatin1String("file"))
         return FileOps().newFile(args.at(0), args.at(1));
     if (verb == QLatin1String("rename"))
-        return tooHigh(args.at(0)) ? QStringLiteral("“%1” is part of the system and keeps its name.").arg(args.at(0))
-                                   : FileOps().rename(args.at(0), args.at(1));
+        return !staysPut(args.at(0)).isEmpty() ? QStringLiteral("“%1” is part of the system and keeps its name.").arg(args.at(0))
+                                               : FileOps().rename(args.at(0), args.at(1));
     if (verb == QLatin1String("delete"))
         return remove(args);
     return bad;

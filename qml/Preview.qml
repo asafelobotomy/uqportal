@@ -12,9 +12,12 @@ Rectangle {
     required property var folderModel
     readonly property var rows: dialog ? dialog.selectedRows() : []
     readonly property var item: rows.length === 1 && folderModel ? folderModel.get(rows[0]) : null
-    readonly property string text: item && !item.isDir && !item.isImage && visible ? App.fs.textPreview(item.path) : ""
+    readonly property string text: item && !item.isDir && !item.isImage && wanted ? App.fs.textPreview(item.path) : ""
 
-    visible: App.config.preview !== "false" && item !== null && !!item.name
+    /// Whether there is something to show. A window that also hides the preview for its own
+    /// reasons combines with this (`visible: wanted && …`) instead of replacing it.
+    readonly property bool wanted: App.config.preview !== "false" && item !== null && !!item.name
+    visible: wanted
     color: Theme.surface
 
     Rectangle {

@@ -4,6 +4,7 @@
 #include "uqwheel.h"
 #include "cli.h"
 #include "dialogs.h"
+#include "execline.h"
 #include "launch.h"
 #include "launcher.h"
 #include "manager.h"
@@ -115,6 +116,9 @@ int serve(int argc, char **argv, bool replace)
 {
     // The backend must not ask the portal frontend about itself (Qt's app registration would
     // start xdg-desktop-portal from inside one of its own backends).
+    // Only for itself: the apps it starts (Open with, Actions, the mail app) keep their portals.
+    if (!qEnvironmentVariableIsSet("QT_NO_XDG_DESKTOP_PORTAL"))
+        uqportal::execline::keepToSelf(QStringLiteral("QT_NO_XDG_DESKTOP_PORTAL"));
     qputenv("QT_NO_XDG_DESKTOP_PORTAL", "1");
     if (noDisplay())
         return 0;

@@ -206,10 +206,12 @@ double Fs::freeBytes(const QString &path) const
 
 QString Fs::textPreview(const QString &path, int bytes, int lines) const
 {
-    if (mounts::isSlow(path))
+    // Only a plain file: opening a named pipe waits for a writer forever, and a device may never
+    // end, either of which would hold the window (and, in the picker, every app's dialog).
+    if (mounts::isSlow(path) || !QFileInfo(path).isFile())
         return QString();
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Unbuffered))
         return QString();
     const QByteArray head = f.read(bytes);
     if (head.contains('\0'))
@@ -229,6 +231,14 @@ QString nameProblem(const QString &name)
         return QStringLiteral("A name can't contain “/”.");
     if (name == QLatin1String(".") || name == QLatin1String(".."))
         return QStringLiteral("“%1” can't be used as a name.").arg(name);
+    // Line breaks, tabs and other control characters, and the marks that turn text around
+    // (U+202A-202E, U+2066-2069): a name with them reads as something it isn't, in this list and
+    // in the administrator question, and breaks "Copy path" (one path per line).
+    for (const QChar c : name) {
+        const char16_t u = c.unicode();
+        if (c.category() == QChar::Other_Control || (u >= 0x202A && u <= 0x202E) || (u >= 0x2066 && u <= 0x2069))
+            return QStringLiteral("A name can't contain line breaks, tabs or other hidden characters.");
+    }
     return QString();
 }
 
