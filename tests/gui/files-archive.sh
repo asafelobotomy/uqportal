@@ -20,10 +20,12 @@ took=${took#file://} # a stub whose Exec takes URLs gets one
 [ -n "$took" ] || fail "Enter on a file in the archive didn't open it"
 [ "$(cat "$took")" = hi ] || fail "the file opened from the archive isn't what is in it: $took"
 case "$took" in "$work"/*) fail "the file opened from the archive was taken out next to it" ;; esac
-xdotool key Down # readme.txt again: the list is read afresh after a file is taken out to open
-sleep 0.3
+xdotool mousemove 400 155 click 1 # readme.txt again: the list is read afresh after a file is taken out to open
+sleep 0.4
 xdotool key shift+F10
 sleep 0.6
+xdotool mousemove 600 600 # off the menu, still in the window
+sleep 0.3
 shot 62-archive-menu
 xdotool key Down Down Return # Open, Extract next to the archive
 [ "$(waitfile "$work/packed/readme.txt")" = hi ] || fail "Extract next to the archive didn't take readme.txt out"
