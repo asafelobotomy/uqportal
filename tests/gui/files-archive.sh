@@ -16,6 +16,7 @@ rm -f "$work/opened" "$work/viewed"
 xdotool key Down Return # readme.txt, opened by whichever stub opens text now
 for _ in $(seq 25); do cat "$work/opened" "$work/viewed" 2>/dev/null | grep -q '/readme.txt$' && break; sleep 0.2; done
 took=$(cat "$work/opened" "$work/viewed" 2>/dev/null | grep '/readme.txt$' | head -n1)
+took=${took#file://} # a stub whose Exec takes URLs gets one
 [ -n "$took" ] || fail "Enter on a file in the archive didn't open it"
 [ "$(cat "$took")" = hi ] || fail "the file opened from the archive isn't what is in it: $took"
 case "$took" in "$work"/*) fail "the file opened from the archive was taken out next to it" ;; esac
