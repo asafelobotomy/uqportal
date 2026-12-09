@@ -135,6 +135,17 @@ Item {
         }
         confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)), "Delete", () => report(jobs.erase(gone)));
     }
+    /// Shift+Delete: for good, after asking, instead of to the trash.
+    function deleteForGood() {
+        if (paths.length === 0)
+            return;
+        if (inTrash || asAdmin || App.fs.isSlow(pane.folder)) {
+            trash(); // there Delete already deletes for good, after asking
+            return;
+        }
+        const gone = paths;
+        confirm.ask("Delete for good?", Logic.eraseText(rows.map(i => i.name)), "Delete", () => report(jobs.removeForGood(gone)));
+    }
     /// Properties of what is selected, or of this folder when nothing is.
     function properties() {
         if (rows.length > 0)
@@ -312,14 +323,22 @@ Item {
 
     // Window-wide keys. A focused text field takes Ctrl+C/X/V/A and Delete first.
     Shortcut { sequences: [StandardKey.Copy]; onActivated: acts.copy(false) }
-    // In the picker nothing is cut or thrown away: it is for choosing a file.
-    Shortcut { sequences: [StandardKey.Cut]; enabled: acts.mine && !!acts.host.manager; onActivated: acts.copy(true) }
+    // In the picker nothing is cut or thrown away: it is for choosing a file. Not StandardKey.Cut:
+    // on Linux it also holds Shift+Del, which deletes for good here (as in Dolphin).
+    Shortcut { sequences: ["Ctrl+X"]; enabled: acts.mine && !!acts.host.manager; onActivated: acts.copy(true) }
     Shortcut { sequences: [StandardKey.Paste]; enabled: acts.canChange; onActivated: acts.paste() }
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
     Shortcut { sequence: "F2"; enabled: acts.canChange && !acts.pane.listed; onActivated: acts.rename() }
     Shortcut { sequences: [StandardKey.Delete]; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.trash() }
-    Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
+    Shortcut { sequence: "Shift+Del"; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.deleteForGood() }
+    // Qt (6.12 under X11, at least) reports Ctrl+D here as ambiguous with no other Ctrl+D in the app,
+    // so both signals add the bookmark; adding one twice changes nothing.
+    Shortcut {
+        sequence: "Ctrl+D"
+        onActivated: acts.bookmark()
+        onActivatedAmbiguously: acts.bookmark()
+    }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
     Shortcut { sequence: "Shift+F4"; enabled: !!acts.host.manager && !!acts.pane && !acts.pane.listed; onActivated: acts.terminalHere(acts.pane.folder) }

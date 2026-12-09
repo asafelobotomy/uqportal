@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Shift+Delete deletes for good**, after asking (Cancel has the keyboard), without the trash. It never deletes the home folder or a folder right under "/", and a link goes without what it points to. **Alt+Home** goes to the home folder, in the file manager and the picker.
+
 ## 0.16.0
 
 Privacy, from the 2026-12-09 audit.

@@ -61,7 +61,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   (an encrypted drive asks for its passphrase), and each has an eject button.
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
   sort order, folders first and previews are remembered for every app.
-- Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Ctrl+L (location).
+- Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Alt+Home (home),
+  Ctrl+L (location), Shift+Delete (delete for good, after asking).
 - **In the file manager too**: tabs (Ctrl+T, Ctrl+W, Ctrl+Tab, middle click a folder), forward
   (Alt+Right), reload (F5), drag onto a folder to move or copy, a Type column, and a status line
   with the selection's size and the drive's free space. Trash is a place with Restore, Delete

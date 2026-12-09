@@ -219,6 +219,7 @@ Window {
     Shortcut { sequences: [StandardKey.Find]; onActivated: top.focusSearch() }
     Shortcut { sequence: "Ctrl+H"; onActivated: App.setConfig("show_hidden", App.config.show_hidden === "true" ? "false" : "true") }
     Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
+    Shortcut { sequence: "Alt+Home"; onActivated: win.go(fs.home) }
     Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
     Shortcut { sequence: "Alt+Right"; onActivated: win.forward() }
     Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }

@@ -22,7 +22,8 @@
 #      and one click opens a folder (single_click);
 #  16. Space shows the picked file large (quick look); Down goes to the next, Enter opens it.
 #  19. with nothing selected, Shift+F4 opens a terminal in the folder and Actions are the folder's;
-#  20. with no uqportal running, "Show in folder" starts one through D-Bus.
+#  20. with no uqportal running, "Show in folder" starts one through D-Bus;
+#  21. Shift+Delete deletes for good after asking; a bookmark is renamed and removed; Alt+Home goes home.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -442,6 +443,9 @@ echo "ok: Space showed a text file and a picture large; Down went to the next fi
 
 # 19. A terminal here, and the folder's own Actions.
 . "$(dirname "$0")/files-terminal.sh"
+
+# 21. Shift+Delete and Alt+Home.
+. "$(dirname "$0")/files-keys.sh"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
