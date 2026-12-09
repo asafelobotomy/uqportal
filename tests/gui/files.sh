@@ -380,6 +380,8 @@ gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/free
 sleep 1
 xdotool mousemove 800 600 key Menu
 sleep 0.6
+xdotool mousemove 300 600 # off the menu (moved up to fit), still in the window, so keys pick
+sleep 0.3
 shot 52-extract
 xdotool key Down Down Down Return # Open, Show what's inside, Extract here (no app opens a zip here, so no Open with)
 for _ in $(seq 25); do [ -f "$D/notes (copy).txt" ] && break; sleep 0.2; done
