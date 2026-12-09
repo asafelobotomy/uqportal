@@ -12,6 +12,8 @@ namespace uqportal::archivefs::detail {
 QString cleaned(const QString &path, bool *bad = nullptr);
 QString nameOf(archive_entry *e);
 bool saysLocked(const QString &error);
+/// libarchive's error, or what to do when it is a password uQportal can't use.
+QString explained(const QString &error);
 QString quoted(const QString &name);
 
 /// An archive open for reading, every kind libarchive knows, with its password if one was given.

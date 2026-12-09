@@ -222,7 +222,7 @@ transfer::Result unpack(const QString &archive, const QStringList &picked, const
             }
             if (full == ENOSPC)
                 return giveUp(QStringLiteral("There isn't enough room here for %1.").arg(quoted(name)));
-            return giveUp(QStringLiteral("Couldn't unpack %1: %2").arg(quoted(name), why.isEmpty() ? QStringLiteral("it is damaged.") : why));
+            return giveUp(QStringLiteral("Couldn't unpack %1: %2").arg(quoted(name), why.isEmpty() ? QStringLiteral("it is damaged.") : explained(why)));
         }
         if (archive_entry_mtime_is_set(e))
             setTime(to, archive_entry_mtime(e));
@@ -233,7 +233,7 @@ transfer::Result unpack(const QString &archive, const QStringList &picked, const
         if (saysLocked(why) && locked)
             *locked = true;
         return giveUp(saysLocked(why) ? QStringLiteral("%1 is locked with a password.").arg(quoted(name))
-                                      : QStringLiteral("Couldn't unpack %1: %2").arg(quoted(name), why));
+                                      : QStringLiteral("Couldn't unpack %1: %2").arg(quoted(name), explained(why)));
     }
     for (auto it = dirs.crbegin(); it != dirs.crend(); ++it) {
         if (archive_entry_mtime_is_set(it->second))
