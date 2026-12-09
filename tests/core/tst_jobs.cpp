@@ -94,6 +94,48 @@ private slots:
         QDir(QFileInfo(path).absolutePath()).removeRecursively();
     }
 
+    void aPasswordIsAskedForThenUsed()
+    {
+        QTemporaryDir d;
+        touch(d.filePath("s.txt"), "hush");
+        QProcess tar;
+        tar.setWorkingDirectory(d.path());
+        tar.start("bsdtar", {"--format", "zip", "--options", "zip:encryption=zipcrypt", "--passphrase", "pw", "-cf", "s.zip", "s.txt"});
+        QVERIFY(tar.waitForFinished() && tar.exitCode() == 0);
+        QFile::remove(d.filePath("s.txt"));
+        const QString zip = d.filePath("s.zip");
+        Jobs jobs;
+        QSignalSpy asked(&jobs, &Jobs::needsPassword);
+        QSignalSpy done(&jobs, &Jobs::finished);
+        jobs.extract({zip}, d.path());
+        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 1, 5000);
+        QCOMPARE(asked.at(0).at(0).toString(), zip);
+        QVERIFY(!asked.at(0).at(1).toBool());
+        QVERIFY(!jobs.triedPassword(zip));
+        jobs.unlock(zip, "nope");
+        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 2, 5000);
+        QVERIFY(asked.at(1).at(1).toBool()); // wrong
+        jobs.unlock(zip, "pw");
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 3, 5000);
+        QCOMPARE(done.at(2).at(0).toString(), QString());
+        QCOMPARE(slurp(d.filePath("s.txt")), QByteArray("hush"));
+        // The password is kept for the next job.
+        jobs.extract({zip}, d.filePath("again"));
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 4, 5000);
+        QCOMPARE(slurp(d.filePath("again/s.txt")), QByteArray("hush"));
+        QCOMPARE(asked.size(), 2);
+        // Closing the question drops what waited: a later password doesn't start it.
+        const QString other = d.filePath("t.zip");
+        QFile::copy(zip, other);
+        jobs.extract({other}, d.filePath("dropped"));
+        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 3, 5000);
+        jobs.dropLocked(other);
+        jobs.unlock(other, "pw");
+        QTest::qWait(300);
+        QVERIFY(!jobs.busy());
+        QVERIFY(!QFileInfo::exists(d.filePath("dropped")));
+    }
+
     void aClashWaitsForItsAnswer()
     {
         QTemporaryDir d;

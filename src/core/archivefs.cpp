@@ -44,10 +44,22 @@ QString nameOf(archive_entry *e)
     return raw ? QFile::decodeName(raw) : QString();
 }
 
+namespace {
+// Passwords given for archives, for as long as uQportal runs. Only libarchive gets them.
+QMutex passwordLock;
+QHash<QString, QByteArray> passwords;
+} // namespace
+
 Reader::Reader(const QString &path)
 {
     archive_read_support_filter_all(a);
     archive_read_support_format_all(a);
+    {
+        QMutexLocker lock(&passwordLock);
+        const auto it = passwords.constFind(path);
+        if (it != passwords.constEnd())
+            archive_read_add_passphrase(a, it->constData());
+    }
     ok = archive_read_open_filename(a, QFile::encodeName(path).constData(), 64 * 1024) == ARCHIVE_OK;
 }
 
@@ -132,6 +144,18 @@ Listing read(const QString &path, const std::function<bool()> &cancelled)
 } // namespace
 
 bool isAddress(const QString &folder) { return folder.startsWith(kScheme); }
+
+void setPassword(const QString &archive, const QString &password)
+{
+    QMutexLocker lock(&passwordLock);
+    passwords.insert(archive, password.toUtf8());
+}
+
+bool hasPassword(const QString &archive)
+{
+    QMutexLocker lock(&passwordLock);
+    return passwords.contains(archive);
+}
 
 std::optional<Address> parse(const QString &folder)
 {

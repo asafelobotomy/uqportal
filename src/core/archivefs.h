@@ -53,6 +53,12 @@ struct Listing {
     bool climbsOut = false;
 };
 
+/// The password for `archive`, used from now on to list and unpack it. Kept in memory only, and
+/// only handed to libarchive: never to another program, never written anywhere.
+void setPassword(const QString &archive, const QString &password);
+/// Whether a password was given for `archive` (a "locked" after one means it was wrong).
+bool hasPassword(const QString &archive);
+
 /// Reads what `archive` holds. The last few listings are kept while the file stays the same,
 /// so going from folder to folder in it doesn't read it again.
 Listing list(const QString &archive, const std::function<bool()> &cancelled = {});

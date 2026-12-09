@@ -14,7 +14,7 @@ QString nameOf(archive_entry *e);
 bool saysLocked(const QString &error);
 QString quoted(const QString &name);
 
-/// An archive open for reading, every kind libarchive knows.
+/// An archive open for reading, every kind libarchive knows, with its password if one was given.
 struct Reader {
     ::archive *a = archive_read_new();
     bool ok = false;
