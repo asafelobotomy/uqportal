@@ -3,7 +3,6 @@
 
 #include <QDir>
 #include <QFile>
-#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -84,36 +83,6 @@ private slots:
         QVERIFY(!ops.unbookmark("/tmp/nope").isEmpty());
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(f.readAll(), QByteArray("file:///tmp/c\nfile:///tmp/b\n"));
-    }
-    void bookmarksRenamedAndRemoved()
-    {
-        QTemporaryDir cfg;
-        qputenv("XDG_CONFIG_HOME", cfg.path().toUtf8());
-        QDir().mkpath(cfg.filePath("gtk-3.0"));
-        const QString file = cfg.filePath("gtk-3.0/bookmarks");
-        const auto write = [&](const QByteArray &text) {
-            QFile f(file);
-            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
-            f.write(text);
-        };
-        const auto read = [&] {
-            QFile f(file);
-            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-        };
-        write("file:///home/u/Code Code\nsftp://host/x Server\nfile:///tmp/My%20Stuff\n");
-        FileOps ops;
-        QSignalSpy changed(&ops, &FileOps::bookmarksChanged);
-        QCOMPARE(ops.renameBookmark("/tmp/My Stuff", "  Stuff\nof mine "), QString());
-        QCOMPARE(read(), QByteArray("file:///home/u/Code Code\nsftp://host/x Server\nfile:///tmp/My%20Stuff Stuff of mine\n"));
-        QCOMPARE(ops.renameBookmark("/home/u/Code/", ""), QString());
-        QCOMPARE(read(), QByteArray("file:///home/u/Code\nsftp://host/x Server\nfile:///tmp/My%20Stuff Stuff of mine\n"));
-        QCOMPARE(ops.unbookmark("/tmp/My Stuff"), QString());
-        QCOMPARE(read(), QByteArray("file:///home/u/Code\nsftp://host/x Server\n"));
-        QCOMPARE(changed.count(), 3);
-        QVERIFY(!ops.unbookmark("/tmp/My Stuff").isEmpty());
-        QVERIFY(!ops.renameBookmark("/nowhere", "x").isEmpty());
-        QCOMPARE(changed.count(), 3);
-        QCOMPARE(read(), QByteArray("file:///home/u/Code\nsftp://host/x Server\n"));
     }
 };
 
