@@ -2,7 +2,7 @@
 // (transfer.h) with progress, a question for every name clash and Cancel; rename, new file, new
 // folder and trash; and Undo for the lot (journal.h). One Jobs serves every window, so a copy
 // started in one dialog shows its progress in the next. Unpacking and packing archives
-// (archive.h) wait in the same line. Qt Core and Concurrent only.
+// (packing.h) wait in the same line. Qt Core and Concurrent only.
 #pragma once
 
 #include "transfer.h"
@@ -44,7 +44,7 @@ public:
     /// Queues a copy (or, with `move`, a move) of `paths` into `folder`; `finished` says how
     /// it went.
     Q_INVOKABLE void transfer(const QStringList &paths, const QString &folder, bool move);
-    /// Queues the unpacking of each archive in `paths` into `folder` (archive.h).
+    /// Queues the unpacking of each archive in `paths` into `folder` (packing.h).
     Q_INVOKABLE void extract(const QStringList &paths, const QString &folder);
     /// Queues the packing of `paths` into a new archive `name` ("x.zip", "x.tar.gz", …) in `folder`.
     Q_INVOKABLE void pack(const QStringList &paths, const QString &folder, const QString &name);

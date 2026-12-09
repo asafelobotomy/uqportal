@@ -1,5 +1,6 @@
 #include "launch.h"
 
+#include "archivefs.h"
 #include "cli.h"
 
 #include <QDir>
@@ -18,6 +19,10 @@ namespace uqportal::launch {
 QString toPath(const QString &arg, const QString &cwd, const QString &home)
 {
     QString p = arg;
+    if (archivefs::isAddress(p)) {
+        const std::optional<archivefs::Address> a = archivefs::parse(p);
+        return a ? archivefs::address(a->archive, a->inner) : QString();
+    }
     if (p.startsWith(QLatin1String("file:"))) {
         p = QUrl(p).toLocalFile();
     } else if (p == QLatin1String("~")) {
@@ -60,9 +65,12 @@ Launch parse(const QStringList &args, const QString &cwd, const QString &home)
     const bool open = first == QLatin1String("open");
     if (open)
         rest.removeFirst();
+    bool inside = false;
     for (const QString &a : rest) {
         if (a == QLatin1String("--select"))
             l.select = true;
+        if (a == QLatin1String("--archive"))
+            inside = true;
         if (a.startsWith(QLatin1String("--")))
             continue; // a launcher's own flags
         const QString p = toPath(a, cwd, home);
@@ -72,7 +80,7 @@ Launch parse(const QStringList &args, const QString &cwd, const QString &home)
             return l;
         }
         if (!p.isEmpty())
-            l.paths << p;
+            l.paths << (inside && QFileInfo(p).isFile() ? archivefs::address(p) : p);
     }
     return l;
 }

@@ -41,6 +41,20 @@ function formatDate(ms, nowMs) {
 function crumbs(path, home, net) {
     if (path === "recent:" || path === "trash:")
         return [{ label: path === "trash:" ? "Trash" : "Recent", path: path }];
+    if (path.indexOf("archive:") === 0) {
+        // The archive's folder, the archive, then the folders in it ("archive:/a/b.zip//x/y").
+        var cut = path.indexOf("//", 8);
+        var file = cut < 0 ? path.slice(8) : path.slice(8, cut);
+        var at = crumbs(file.slice(0, file.lastIndexOf("/")) || "/", home, net);
+        var inside = "archive:" + file;
+        at.push({ label: file.slice(file.lastIndexOf("/") + 1), path: inside });
+        var names = cut < 0 ? [] : path.slice(cut + 2).split("/").filter(function (p) { return p !== ""; });
+        for (var n = 0; n < names.length; n++) {
+            inside += (n === 0 ? "//" : "/") + names[n];
+            at.push({ label: names[n], path: inside });
+        }
+        return at;
+    }
     var out = [];
     var rest = path;
     var base = "";
@@ -260,6 +274,12 @@ function archiveBase(rows) {
     const name = rows[0].name;
     const dot = name.lastIndexOf(".");
     return rows[0].isDir || dot <= 0 ? name : name.slice(0, dot);
+}
+
+/// Whether Enter on an archive shows what is in it here: no app opens it, or uQportal's own
+/// archive entry is the default. `apps` is App.opener.appsFor(its type).
+function browsesArchive(apps) {
+    return apps.length === 0 || apps[0].id.replace(/\.desktop$/, "") === "io.github.asafelobotomy.uqportal.archives";
 }
 
 /// What a tab (and the window) is called for `folder`. `net` is {top, name} for a folder on

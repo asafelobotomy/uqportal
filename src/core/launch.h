@@ -9,7 +9,8 @@
 namespace uqportal::launch {
 
 enum class Kind {
-    Files,   // the file manager: `uqportal`, `uqportal ~/Music`, `uqportal open file:///tmp`
+    Files,   // the file manager: `uqportal`, `uqportal ~/Music`, `uqportal open file:///tmp`,
+             // `uqportal --archive x.zip` (what is in it, archivefs.h)
     Service, // `uqportal service`
     Daemon,  // `uqportal --daemon`: D-Bus started it for FileManager1; no window until asked
     Cli,     // status, enable, disable, config, --help, --version
@@ -18,11 +19,12 @@ enum class Kind {
 
 struct Launch {
     Kind kind = Kind::Files;
-    QStringList paths; // Files: absolute paths, in the order given
+    QStringList paths; // Files: absolute paths (archive addresses after --archive), in the order given
     bool select = false; // Files: `--select`, show each path picked in the folder it is in
 };
 
 /// "file:///a%20b" → "/a b", "~/x" → home + "/x", "x" → cwd + "/x"; cleaned ("/a/../b" → "/b").
+/// An archive address ("archive:/a/b.zip//x") stays one.
 QString toPath(const QString &arg, const QString &cwd, const QString &home);
 
 /// Whether `arg` reads as a place rather than a command: a file:// URI, or it starts with "/",

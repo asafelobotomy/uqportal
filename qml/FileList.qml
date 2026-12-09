@@ -341,6 +341,7 @@ Rectangle {
                 id: dragger
                 target: null
                 acceptedButtons: Qt.LeftButton
+                enabled: !pane.dialog.inArchive
                 onActiveChanged: {
                     if (!active)
                         return;

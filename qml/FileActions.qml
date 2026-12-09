@@ -27,6 +27,8 @@ Item {
                                     && !pane.listed && App.admin.available && !App.fs.isSlow(pane.folder)
     readonly property bool canChange: mine || asAdmin
     readonly property bool inTrash: !!pane && pane.trash
+    /// Inside an archive (archivefs.h): what is in it is only looked at, not changed.
+    readonly property bool inArchive: !!pane && pane.inArchive
 
     function report(err) { host.problem = err; }
     function sudo(verb, args) {
@@ -38,6 +40,10 @@ Item {
     function openMenu() {
         if (inTrash) {
             trashMenu.popup();
+            return;
+        }
+        if (inArchive) {
+            archiveMenu.popup();
             return;
         }
         fillOpens();
@@ -68,7 +74,7 @@ Item {
     }
 
     function copy(cut) {
-        if (paths.length > 0)
+        if (paths.length > 0 && !inArchive)
             clip.copyFiles(paths, cut);
     }
     function paste() {
@@ -148,6 +154,8 @@ Item {
     }
     /// Properties of what is selected, or of this folder when nothing is.
     function properties() {
+        if (inArchive)
+            return;
         if (rows.length > 0)
             props.show(rows);
         else if (pane && !pane.listed)
@@ -191,6 +199,8 @@ Item {
     function compress(name) { jobs.pack(paths, pane.folder, name); }
     function copyPath() { clip.copyText((paths.length > 0 ? paths : [pane.folder]).join("\n")); }
     function bookmark() {
+        if (inArchive)
+            return;
         const dirs = rows.filter(i => i.isDir).map(i => i.path);
         report(ops.bookmark(dirs.length === 1 ? dirs[0] : pane.folder));
     }
@@ -199,6 +209,8 @@ Item {
             report("Couldn't open a terminal. Install one, or choose one in uQ Settings › Default apps.");
     }
     function selectAll() { pane.selectAll(); }
+    /// The archive picked, shown as a folder.
+    function browse() { pane.go("archive:" + paths[0]); }
     function undo() { report(jobs.undo()); }
 
     Connections {
@@ -224,6 +236,16 @@ Item {
         MenuSeparator {}
         UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; enabled: acts.rows.length > 0; onTriggered: acts.properties() }
+    }
+    UqMenu {
+        id: archiveMenu
+        UqMenuItem {
+            text: "Open folder"
+            enabled: acts.rows.length === 1 && acts.rows[0].isDir
+            onTriggered: acts.pane.go(acts.paths[0])
+        }
+        MenuSeparator {}
+        UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
     }
     ConflictPopup {}
 
@@ -265,6 +287,7 @@ Item {
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, actions.targets), e.name)
         }
+        UqMenuItem { text: "Show what's inside"; visible: menu.archives && menu.one; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.browse() }
         UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.extract() }
         // One entry per kind of archive, each already named after what is picked.
         AppsMenu {

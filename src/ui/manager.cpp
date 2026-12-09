@@ -1,5 +1,6 @@
 #include "manager.h"
 
+#include "archivefs.h"
 #include "config.h"
 #include "dialogs.h"
 #include "launch.h"
@@ -53,8 +54,12 @@ bool Manager::answersShowInFolder(QDBusConnection &bus)
 bool Manager::forward(QDBusConnection &bus, const QStringList &paths, bool select)
 {
     QStringList folders, items;
-    for (const QString &p : paths)
-        (QFileInfo(p).isDir() && !select ? folders : items) << QUrl::fromLocalFile(p).toString();
+    for (const QString &p : paths) {
+        if (archivefs::isAddress(p))
+            folders << p;
+        else
+            (QFileInfo(p).isDir() && !select ? folders : items) << QUrl::fromLocalFile(p).toString();
+    }
     if (paths.isEmpty())
         folders << QUrl::fromLocalFile(QDir::homePath()).toString();
     bool ok = true;
@@ -104,7 +109,7 @@ bool Manager::show(const QStringList &paths, bool items, bool properties)
         list << QDir::homePath();
     for (const QString &p : list) {
         const QFileInfo fi(p);
-        const bool folder = fi.isDir() && !items;
+        const bool folder = archivefs::isAddress(p) || (fi.isDir() && !items);
         QMetaObject::invokeMethod(m_window, "openTab", Q_ARG(QVariant, folder ? p : fi.absolutePath()),
                                   Q_ARG(QVariant, folder ? QString() : p));
     }

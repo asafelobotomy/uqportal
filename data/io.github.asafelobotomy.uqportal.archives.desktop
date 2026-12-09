@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=uQportal archives
+GenericName=Archive viewer
+Comment=See what is in an archive and take out what you need
+Icon=io.github.asafelobotomy.uqportal
+Exec=/usr/bin/uqportal --archive %f
+MimeType=application/zip;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/x-tar;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-lz4-compressed-tar;application/x-lzip-compressed-tar;application/vnd.ms-cab-compressed;application/x-cd-image;application/x-cpio;application/java-archive;application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cb7;application/x-xar;
+Categories=Utility;Archiving;
+NoDisplay=true
+StartupWMClass=io.github.asafelobotomy.uqportal.files
+Terminal=false

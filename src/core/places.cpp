@@ -1,4 +1,5 @@
 #include "places.h"
+#include "archivefs.h"
 #include "mounts.h"
 #include "recent.h"
 #include "trash.h"
@@ -113,8 +114,14 @@ QString Fs::resolve(const QString &typed, const QString &base) const
         return QString();
     if (typed == recent::kPlace || typed == trash::kPlace)
         return typed;
+    if (archivefs::isAddress(typed)) {
+        const std::optional<archivefs::Address> a = archivefs::parse(typed);
+        return a ? archivefs::address(a->archive, a->inner) : typed;
+    }
     QString p = typed;
-    const QString from = base == recent::kPlace || base == trash::kPlace ? home() : base;
+    QString from = base == recent::kPlace || base == trash::kPlace ? home() : base;
+    if (const std::optional<archivefs::Address> a = archivefs::parse(base))
+        from = QFileInfo(a->archive).absolutePath();
     if (p == QLatin1String("~"))
         p = home();
     else if (p.startsWith(QLatin1String("~/")))
@@ -153,7 +160,16 @@ QStringList Fs::complete(const QString &typed, const QString &base, bool dirsOnl
 }
 
 // These run on the window's thread: on a network mount they wait at most 1.5 s.
-bool Fs::isDir(const QString &path) const { return mounts::probe(path, 1500).dir; }
+// An address in an archive counts as a folder while the archive is there; the list says
+// if the folder isn't in it.
+bool Fs::isDir(const QString &path) const
+{
+    if (archivefs::isAddress(path)) {
+        const std::optional<archivefs::Address> a = archivefs::parse(path);
+        return a && QFileInfo(a->archive).isFile();
+    }
+    return mounts::probe(path, 1500).dir;
+}
 bool Fs::exists(const QString &path) const { return mounts::probe(path, 1500).exists; }
 bool Fs::isSlow(const QString &path) const { return mounts::isSlow(path); }
 
@@ -176,6 +192,10 @@ QString Fs::parentOf(const QString &path) const
 {
     if (path.isEmpty() || path == QLatin1String("/"))
         return QStringLiteral("/");
+    if (archivefs::isAddress(path)) {
+        const QString up = archivefs::parentOf(path);
+        return up.isEmpty() ? home() : up;
+    }
     const QString p = QDir::cleanPath(path);
     const qsizetype cut = p.lastIndexOf(QLatin1Char('/'));
     return cut <= 0 ? QStringLiteral("/") : p.left(cut);

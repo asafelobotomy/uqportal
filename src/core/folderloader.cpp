@@ -1,4 +1,5 @@
 #include "folderloader.h"
+#include "archivefs.h"
 #include "mounts.h"
 #include "recent.h"
 #include "trash.h"
@@ -12,6 +13,8 @@
 #include <QPromise>
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
+
+#include <algorithm>
 
 namespace uqportal {
 
@@ -80,6 +83,57 @@ void readTrash(QPromise<FolderBatch> &promise)
     promise.addResult(batch);
 }
 
+// A folder inside an archive (archivefs.h). Its names and dates are what the archive says;
+// nothing in it can be made or changed.
+void readArchive(QPromise<FolderBatch> &promise, const QString &folder)
+{
+    static thread_local QMimeDatabase db;
+    FolderBatch batch;
+    batch.done = true;
+    const std::optional<archivefs::Address> at = archivefs::parse(folder);
+    const archivefs::Listing listing =
+        at ? archivefs::list(at->archive, [&] { return promise.isCanceled(); }) : archivefs::Listing{};
+    if (promise.isCanceled())
+        return;
+    const QString name = at ? QStringLiteral("“%1”").arg(QFileInfo(at->archive).fileName()) : QString();
+    if (!at)
+        batch.error = QStringLiteral("This isn't a folder in an archive.");
+    else if (!QFileInfo(at->archive).isFile())
+        batch.error = QStringLiteral("This archive doesn't exist any more.");
+    else if (listing.locked)
+        batch.error = QStringLiteral("%1 is locked with a password.").arg(name);
+    else if (!listing.error.isEmpty() && listing.entries.isEmpty())
+        batch.error = QStringLiteral("%1 isn't an archive uQportal can read, or it is damaged.").arg(name);
+    const QList<archivefs::Entry> here = at ? archivefs::childrenOf(listing.entries, at->inner) : QList<archivefs::Entry>();
+    if (batch.error.isEmpty() && !at->inner.isEmpty() && here.isEmpty()
+        && std::none_of(listing.entries.cbegin(), listing.entries.cend(),
+                        [&](const archivefs::Entry &e) { return e.dir && e.path == at->inner; }))
+        batch.error = QStringLiteral("This folder isn't in %1.").arg(name);
+    if (!batch.error.isEmpty()) {
+        promise.addResult(batch);
+        return;
+    }
+    for (const archivefs::Entry &e : here) {
+        FileItem it;
+        it.name = e.path.mid(e.path.lastIndexOf(QLatin1Char('/')) + 1);
+        it.path = archivefs::address(at->archive, e.path);
+        it.dir = e.dir;
+        it.size = e.size;
+        it.modified = e.modified;
+        it.hidden = it.name.startsWith(QLatin1Char('.'));
+        if (e.dir) {
+            it.icon = QStringLiteral("folder");
+            it.mime = QStringLiteral("inode/directory");
+        } else {
+            const QMimeType t = db.mimeTypeForFile(it.name, QMimeDatabase::MatchExtension);
+            it.mime = t.name();
+            it.icon = t.iconName();
+        }
+        batch.items << it;
+    }
+    promise.addResult(batch);
+}
+
 void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, int firstCount)
 {
     promise.start();
@@ -87,6 +141,8 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
         return readRecent(promise);
     if (folder == trash::kPlace)
         return readTrash(promise);
+    if (archivefs::isAddress(folder))
+        return readArchive(promise, folder);
     const QFileInfo info(folder);
     FolderBatch batch;
     if (!info.isDir())

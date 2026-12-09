@@ -96,6 +96,19 @@ private slots:
         QCOMPARE(l.paths, QStringList({"/tmp/a"}));
         QVERIFY(!parse({"/tmp/a"}, "/cwd", "/home/u").select);
     }
+    void archiveShowsWhatIsInIt()
+    {
+        QTemporaryDir dir;
+        QFile f(dir.filePath("a.zip"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.close();
+        const Launch l = parse({"--archive", "a.zip", dir.path()}, dir.path(), "/home/u");
+        QCOMPARE(l.kind, Kind::Files);
+        QCOMPARE(l.paths, QStringList({"archive:" + dir.filePath("a.zip"), dir.path()}));
+        QCOMPARE(parse({"a.zip"}, dir.path(), "/home/u").paths, QStringList({dir.filePath("a.zip")}));
+        QCOMPARE(toPath("archive:/a/b.zip//x/", "/cwd", "/home/u"), QString("archive:/a/b.zip//x"));
+        QCOMPARE(toPath("archive:b.zip", "/cwd", "/home/u"), QString());
+    }
     void aBareWordIsAPathOnlyWhenItExists()
     {
         QTemporaryDir dir;

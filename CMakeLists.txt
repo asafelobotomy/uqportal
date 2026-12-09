@@ -17,6 +17,8 @@ pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
 # libcups lists printers and sends print jobs (src/core/cupsprint.cpp). Not pkg-config: Arch
 # ships cups.pc with the CUPS server, not with libcups.
 find_package(Cups REQUIRED)
+# libarchive reads archives in this process, to show what is in them (src/core/archivefs.cpp).
+pkg_check_modules(LIBARCHIVE REQUIRED IMPORTED_TARGET libarchive)
 
 # Everything without a window: the request and results vardicts, the folder model, places,
 # desktop entries, settings, portals.conf and the CLI. The tests use only this.
@@ -49,7 +51,8 @@ add_library(uqportal_core STATIC
     src/core/fileops.cpp src/core/fileops.h
     src/core/transfer.cpp src/core/transfer.h
     src/core/journal.cpp src/core/journal.h
-    src/core/archive.cpp src/core/archive.h
+    src/core/packing.cpp src/core/packing.h
+    src/core/archivefs.cpp src/core/archivefs.h
     src/core/trash.cpp src/core/trash.h
     src/core/props.cpp src/core/props.h
     src/core/jobs.cpp src/core/jobs.h
@@ -63,7 +66,7 @@ add_library(uqportal_core STATIC
 )
 target_include_directories(uqportal_core PUBLIC src/core)
 target_compile_definitions(uqportal_core PUBLIC UQPORTAL_VERSION="${PROJECT_VERSION}")
-target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE PkgConfig::GIO Cups::Cups)
+target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE PkgConfig::GIO PkgConfig::LIBARCHIVE Cups::Cups)
 
 qt_add_executable(uqportal
     src/main.cpp
@@ -105,7 +108,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive jobs drives network admin scan insidesearch)
+    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs drives network admin scan insidesearch)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})
@@ -127,7 +130,8 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/io.github.asafelobotomy.uqportal.admin
 install(FILES data/uq.portal DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal/portals)
 install(FILES data/org.freedesktop.impl.portal.desktop.uq.service data/io.github.asafelobotomy.uqportal.FileManager1.service DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services)
 install(FILES data/uqportal.service DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/systemd/user)
-install(FILES data/io.github.asafelobotomy.uqportal.desktop data/io.github.asafelobotomy.uqportal.files.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/io.github.asafelobotomy.uqportal.desktop data/io.github.asafelobotomy.uqportal.files.desktop
+        data/io.github.asafelobotomy.uqportal.archives.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES icons/io.github.asafelobotomy.uqportal.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES uq/diag/uqportal.toml DESTINATION ${CMAKE_INSTALL_DATADIR}/uq/diag)
 install(DIRECTORY uq/pages/uqportal/ DESTINATION ${CMAKE_INSTALL_DATADIR}/uq/settings/pages/uqportal)

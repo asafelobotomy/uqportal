@@ -380,8 +380,10 @@ gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/free
 sleep 1
 xdotool mousemove 800 600 key Menu
 sleep 0.6
+xdotool mousemove 300 600 # off the menu (moved up to fit), still in the window, so keys pick
+sleep 0.3
 shot 52-extract
-xdotool key Down Down Return # Open, Extract here (no app opens a zip here, so no Open with)
+xdotool key Down Down Down Return # Open, Show what's inside, Extract here (no app opens a zip here, so no Open with)
 for _ in $(seq 25); do [ -f "$D/notes (copy).txt" ] && break; sleep 0.2; done
 [ "$(cat "$D/notes (copy).txt" 2>/dev/null)" = "$(cat "$D/notes.txt")" ] || fail "Extract here didn't unpack notes.zip beside it: $(ls -A "$D")"
 ls -A "$D" | grep -q uqpart && fail "unpacking left a part folder behind: $(ls -A "$D")"
@@ -446,6 +448,9 @@ echo "ok: Space showed a text file and a picture large; Down went to the next fi
 
 # 21. Shift+Delete and Alt+Home.
 . "$(dirname "$0")/files-keys.sh"
+
+# 22. Inside an archive.
+. "$(dirname "$0")/files-archive.sh"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"
