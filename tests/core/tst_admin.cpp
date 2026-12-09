@@ -55,6 +55,16 @@ private slots:
         QVERIFY(!admin::perform(QStringLiteral("delete"), {QStringLiteral("/")}).isEmpty());
         QVERIFY(!admin::perform(QStringLiteral("delete"), {QStringLiteral("/etc")}).isEmpty());
         QVERIFY(!admin::perform(QStringLiteral("rename"), {QStringLiteral("/etc"), QStringLiteral("x")}).isEmpty());
+        // The folders the system is built from stay too. Asked of staysPut, not perform: CI runs
+        // as root, where a slip would really delete them.
+        QVERIFY(!admin::staysPut(QStringLiteral("/usr/lib")).isEmpty());
+        QVERIFY(!admin::staysPut(QStringLiteral("/usr/share")).isEmpty());
+        QVERIFY(!admin::staysPut(QStringLiteral("/usr/bin")).isEmpty());
+        QVERIFY(!admin::staysPut(QStringLiteral("/etc")).isEmpty());
+        QVERIFY(!admin::staysPut(QStringLiteral("/")).isEmpty());
+        QVERIFY(admin::staysPut(d).isEmpty());
+        QVERIFY(admin::staysPut(d + QStringLiteral("/a.txt")).isEmpty());
+        QVERIFY(admin::staysPut(QStringLiteral("/etc/os-release")).isEmpty()); // a file, not a folder
         QVERIFY(!admin::perform(QStringLiteral("rename"), {d + QStringLiteral("/a.txt"), QStringLiteral("../b")}).isEmpty());
         QVERIFY(!admin::perform(QStringLiteral("folder"), {d, QStringLiteral("x/y")}).isEmpty());
         QVERIFY(!admin::perform(QStringLiteral("delete"), {d + QStringLiteral("/gone")}).isEmpty());

@@ -6,7 +6,6 @@
 #include "terminal.h"
 
 #include <QFileInfo>
-#include <QProcess>
 
 namespace uqportal {
 
@@ -79,9 +78,7 @@ bool Opener::openTerminal(const QString &folder) const
     const auto t = terminal::find();
     if (!t || folder.isEmpty())
         return false;
-    QStringList argv = terminal::openingIn(*t, folder);
-    const QString program = argv.takeFirst();
-    return QProcess::startDetached(program, argv, folder);
+    return execline::detach(terminal::openingIn(*t, folder), folder);
 }
 
 } // namespace uqportal

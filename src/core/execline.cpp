@@ -56,19 +56,98 @@ namespace {
 
 QString url(const QString &path) { return QString::fromLatin1(QUrl::fromLocalFile(path).toEncoded()); }
 
+bool isShell(const QString &program)
+{
+    static const QStringList shells{QStringLiteral("sh"), QStringLiteral("bash"), QStringLiteral("dash"),
+                                    QStringLiteral("zsh"), QStringLiteral("ksh"), QStringLiteral("mksh"),
+                                    QStringLiteral("fish")};
+    return shells.contains(program.section(QLatin1Char('/'), -1));
+}
+
+bool runsScriptAt(const QStringList &args, qsizetype n)
+{
+    return n > 0 && args.at(n - 1) == QLatin1String("-c") && isShell(args.first());
+}
+
+/// Where a spot in a shell script is: outside quotes, or inside single or double ones.
+enum class Quote { None, Single, Double };
+
+/// `value` written into a shell script at a spot quoted as `q`, so the shell reads it back as
+/// the same one word: a file called `$(rm -rf ~).png` stays a name and never runs.
+QString shellWord(const QString &value, Quote q)
+{
+    QString out;
+    switch (q) {
+    case Quote::Single:
+        return QString(value).replace(QLatin1Char('\''), QLatin1String("'\\''"));
+    case Quote::Double:
+        for (const QChar c : value) {
+            if (c == QLatin1Char('\\') || c == QLatin1Char('"') || c == QLatin1Char('$') || c == QLatin1Char('`'))
+                out += QLatin1Char('\\');
+            out += c;
+        }
+        return out;
+    case Quote::None:
+        break;
+    }
+    return QLatin1Char('\'') + QString(value).replace(QLatin1Char('\''), QLatin1String("'\\''")) + QLatin1Char('\'');
+}
+
+/// `arg` with each %x in `codes` replaced by its values (joined with spaces); an unknown code is
+/// dropped and %% is a %. In a shell script (`script`) each value is quoted for the spot it is
+/// in. `*empty` says a code stood for nothing.
+QString fill(const QString &arg, const QHash<QChar, QStringList> &codes, bool script, bool *empty)
+{
+    Quote q = Quote::None;
+    QString s;
+    for (qsizetype i = 0; i < arg.size(); ++i) {
+        const QChar c = arg[i];
+        if (c != QLatin1Char('%') || i + 1 >= arg.size()) {
+            if (script && c == QLatin1Char('\\') && q != Quote::Single && i + 1 < arg.size()) {
+                s += c;
+                s += arg[++i];
+                continue;
+            }
+            if (script && c == QLatin1Char('\'') && q != Quote::Double)
+                q = q == Quote::Single ? Quote::None : Quote::Single;
+            else if (script && c == QLatin1Char('"') && q != Quote::Single)
+                q = q == Quote::Double ? Quote::None : Quote::Double;
+            s += c;
+            continue;
+        }
+        const QChar code = arg[++i];
+        if (code == QLatin1Char('%')) {
+            s += code;
+            continue;
+        }
+        // %d %D %n %N %v %m are gone from the spec: dropped, like any code not given.
+        const QStringList values = codes.value(code);
+        if (values.isEmpty() && empty)
+            *empty = *empty || codes.contains(code);
+        QStringList words;
+        for (const QString &v : values)
+            words << (script ? shellWord(v, q) : v);
+        s += words.join(QLatin1Char(' '));
+    }
+    return s;
+}
+
 /// One command for `files` (all of them when `many`, else the first; none when empty).
 QStringList build(const QStringList &args, const QStringList &files, const Context &ctx)
 {
     QStringList out;
-    for (const QString &a : args) {
+    QStringList urls;
+    for (const QString &f : files)
+        urls << url(f);
+    for (qsizetype n = 0; n < args.size(); ++n) {
+        const QString &a = args.at(n);
         // A list code stands alone and becomes one argument per file.
         if (a == QLatin1String("%F")) {
             out << files;
             continue;
         }
         if (a == QLatin1String("%U")) {
-            for (const QString &f : files)
-                out << url(f);
+            out << urls;
             continue;
         }
         if (a == QLatin1String("%i")) {
@@ -76,23 +155,18 @@ QStringList build(const QStringList &args, const QStringList &files, const Conte
                 out << QStringLiteral("--icon") << ctx.icon;
             continue;
         }
-        QString s;
+        // The script of `sh -c "…"`: whatever a code stands for is quoted for the shell there,
+        // as KDE does, or a file name would be read as shell code. Elsewhere a list code inside
+        // a longer argument takes the first file.
+        const bool script = runsScriptAt(args, n);
+        const QHash<QChar, QStringList> codes{{QLatin1Char('f'), files.mid(0, 1)},
+                                              {QLatin1Char('F'), script ? files : files.mid(0, 1)},
+                                              {QLatin1Char('u'), urls.mid(0, 1)},
+                                              {QLatin1Char('U'), script ? urls : urls.mid(0, 1)},
+                                              {QLatin1Char('c'), {ctx.name}},
+                                              {QLatin1Char('k'), {ctx.desktopFile}}};
         bool dropped = false;
-        for (qsizetype i = 0; i < a.size(); ++i) {
-            if (a[i] != QLatin1Char('%') || i + 1 >= a.size()) {
-                s += a[i];
-                continue;
-            }
-            const char code = a[++i].toLatin1();
-            switch (code) {
-            case '%': s += QLatin1Char('%'); break;
-            case 'f': case 'F': s += files.value(0); dropped = dropped || files.isEmpty(); break;
-            case 'u': case 'U': s += files.isEmpty() ? QString() : url(files.first()); dropped = dropped || files.isEmpty(); break;
-            case 'c': s += ctx.name; break;
-            case 'k': s += ctx.desktopFile; break;
-            default: break; // %d %D %n %N %v %m are gone from the spec: dropped
-            }
-        }
+        const QString s = fill(a, codes, script, &dropped);
         // "%f" with nothing to open is no argument at all, not an empty one.
         if (!(dropped && s.isEmpty()))
             out << s;
@@ -122,7 +196,57 @@ QList<QStringList> commands(const QString &exec, const QStringList &paths, const
     return out;
 }
 
-bool start(const QList<QStringList> &commands, bool inTerminal, const QString &workDir)
+QStringList fillCodes(const QStringList &args, const QHash<QChar, QString> &codes)
+{
+    QHash<QChar, QStringList> lists;
+    for (auto it = codes.cbegin(); it != codes.cend(); ++it)
+        lists.insert(it.key(), {it.value()});
+    QStringList out;
+    for (qsizetype n = 0; n < args.size(); ++n)
+        out << fill(args.at(n), lists, runsScriptAt(args, n), nullptr);
+    return out;
+}
+
+namespace {
+
+QStringList &ownOnly()
+{
+    static QStringList names;
+    return names;
+}
+
+} // namespace
+
+void keepToSelf(const QString &name)
+{
+    if (!ownOnly().contains(name))
+        ownOnly() << name;
+}
+
+QProcessEnvironment environment(const QHash<QString, QString> &extra)
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    for (const QString &name : ownOnly())
+        env.remove(name);
+    for (auto it = extra.cbegin(); it != extra.cend(); ++it)
+        env.insert(it.key(), it.value());
+    return env;
+}
+
+bool detach(const QStringList &argv, const QString &workDir, const QHash<QString, QString> &extra)
+{
+    if (argv.isEmpty())
+        return false;
+    QProcess p;
+    p.setProgram(argv.first());
+    p.setArguments(argv.mid(1));
+    p.setWorkingDirectory(QDir(workDir).exists() ? workDir : QDir::homePath());
+    p.setProcessEnvironment(environment(extra));
+    return p.startDetached();
+}
+
+bool start(const QList<QStringList> &commands, bool inTerminal, const QString &workDir,
+           const QHash<QString, QString> &extra)
 {
     if (commands.isEmpty())
         return false;
@@ -131,13 +255,8 @@ bool start(const QList<QStringList> &commands, bool inTerminal, const QString &w
         return false;
     bool ok = true;
     for (const QStringList &c : commands) {
-        QStringList argv = term && !c.isEmpty() ? terminal::running(*term, c) : c;
-        if (argv.isEmpty()) {
-            ok = false;
-            continue;
-        }
-        const QString program = argv.takeFirst();
-        ok = QProcess::startDetached(program, argv, QDir(workDir).exists() ? workDir : QDir::homePath()) && ok;
+        const QStringList argv = term && !c.isEmpty() ? terminal::running(*term, c) : c;
+        ok = detach(argv, workDir, extra) && ok;
     }
     return ok;
 }

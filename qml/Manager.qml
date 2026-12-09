@@ -306,7 +306,7 @@ Window {
             }
             // Two lists need the room the preview takes.
             Preview {
-                visible: !win.split
+                visible: wanted && !win.split
                 Layout.preferredWidth: 240
                 Layout.fillHeight: true
                 dialog: win.pane

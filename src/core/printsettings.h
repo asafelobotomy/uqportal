@@ -93,21 +93,25 @@ QList<QPair<QString, QString>> cupsOptions(const Choice &c);
 /// format's. Empty when the URI isn't a local file.
 QString outputPath(const Choice &c);
 
-/// What PreparePrint chose, kept for the Print call that follows with its token.
+/// What PreparePrint chose, kept for the Print call that follows with its token. A token is
+/// random and belongs to the app that prepared it, so no other app can guess one and send its
+/// own document to the printer or file somebody chose for that app.
 class Tokens {
 public:
-    /// A new token for `c` (never 0), valid for an hour after `now`.
-    uint add(const Choice &c, const QDateTime &now);
-    /// The choice for `token` if it is still valid; it can be used once.
-    bool take(uint token, const QDateTime &now, Choice *out);
+    /// How long a token lasts: the app renders its document in between.
+    static constexpr int kSeconds = 15 * 60;
+    /// A new token for `c`, prepared by `appId` (never 0), valid for kSeconds after `now`.
+    uint add(const Choice &c, const QString &appId, const QDateTime &now);
+    /// The choice for `token` if `appId` prepared it and it is still valid; it can be used once.
+    bool take(uint token, const QString &appId, const QDateTime &now, Choice *out);
 
 private:
     struct Entry {
         Choice choice;
+        QString appId;
         QDateTime until;
     };
     QHash<uint, Entry> m_entries;
-    uint m_next = 0;
 };
 
 } // namespace uqportal::printing

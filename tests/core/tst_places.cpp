@@ -5,6 +5,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <sys/stat.h>
+
 using namespace uqportal;
 
 class TstPlaces : public QObject {
@@ -74,6 +76,29 @@ private slots:
         QCOMPARE(fs.textPreview(p).count(QLatin1Char('\n')), 39); // the side pane: 40 lines
         QCOMPARE(fs.textPreview(p, 65536, 2000).count(QLatin1Char('\n')), 300); // quick look: all of it
         QCOMPARE(fs.textPreview(p, 65536, 100).count(QLatin1Char('\n')), 99);
+    }
+    void namesWithHiddenCharactersAreRefused()
+    {
+        QVERIFY(nameProblem("report 2026.txt").isEmpty());
+        QVERIFY(nameProblem("ünïcødé 名前 ✓.txt").isEmpty());
+        QVERIFY(!nameProblem("a\nb").isEmpty());
+        QVERIFY(!nameProblem("a\tb").isEmpty());
+        QVERIFY(!nameProblem(QString("a") + QChar(0x7f)).isEmpty());
+        QVERIFY(!nameProblem(QString("invoice") + QChar(0x202E) + "fdp.exe").isEmpty()); // reads "invoiceexe.pdf"
+        QVERIFY(!nameProblem(QString("x") + QChar(0x2067) + "y").isEmpty());
+        QVERIFY(!nameProblem("a/b").isEmpty());
+        QVERIFY(!nameProblem("..").isEmpty());
+    }
+    void textPreviewNeverOpensAPipe()
+    {
+        // Opening a named pipe waits for a writer: the preview must not even try (it would hold
+        // the window, and in the picker every app's dialog).
+        QTemporaryDir tmp;
+        const QString pipe = tmp.filePath(QStringLiteral("notes.txt"));
+        QCOMPARE(::mkfifo(QFile::encodeName(pipe).constData(), 0600), 0);
+        Fs fs;
+        QCOMPARE(fs.textPreview(pipe), QString());
+        QCOMPARE(fs.textPreview(QStringLiteral("/dev/zero")), QString());
     }
 };
 

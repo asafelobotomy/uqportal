@@ -218,15 +218,18 @@ private slots:
         const QDateTime now = QDateTime::fromSecsSinceEpoch(1'000'000, QTimeZone::UTC);
         Choice c;
         c.printer = "Laser";
-        const uint a = t.add(c, now);
-        const uint b = t.add(c, now);
-        QVERIFY(a != 0 && a != b);
+        const uint a = t.add(c, "org.example.Editor", now);
+        const uint b = t.add(c, "org.example.Editor", now);
+        QVERIFY(a != 0 && b != 0 && a != b);
+        QVERIFY(b != a + 1); // not counted up: a neighbour's token can't be guessed
         Choice out;
-        QVERIFY(!t.take(0, now, &out));
-        QVERIFY(t.take(a, now.addSecs(60), &out));
+        QVERIFY(!t.take(0, "org.example.Editor", now, &out));
+        // Another app can't use it, and trying doesn't spend it.
+        QVERIFY(!t.take(a, "org.example.Other", now.addSecs(60), &out));
+        QVERIFY(t.take(a, "org.example.Editor", now.addSecs(60), &out));
         QCOMPARE(out.printer, QString("Laser"));
-        QVERIFY(!t.take(a, now.addSecs(60), &out));
-        QVERIFY(!t.take(b, now.addSecs(3601), &out));
+        QVERIFY(!t.take(a, "org.example.Editor", now.addSecs(60), &out));
+        QVERIFY(!t.take(b, "org.example.Editor", now.addSecs(printing::Tokens::kSeconds + 1), &out));
     }
 
     void writeFileFromStart()

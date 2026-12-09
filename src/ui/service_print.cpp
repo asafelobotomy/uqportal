@@ -110,12 +110,12 @@ void Service::preparePrint(const QDBusMessage &m)
     const QDBusMessage call = m;
     QDBusConnection bus = m_bus;
     printWindow(m, a[3].toString(), vardict(a[4]), vardict(a[5]), vardict(a[6]),
-                [this, call, bus](uint response, const QVariantMap &res) mutable {
+                [this, call, bus, appId = a[1].toString()](uint response, const QVariantMap &res) mutable {
                     QVariantMap out = res;
                     if (response == 0) {
                         const printing::Choice c = printing::fromSettings(vardict(res.value(QStringLiteral("settings"))),
                                                                           vardict(res.value(QStringLiteral("page-setup"))));
-                        out.insert(QStringLiteral("token"), m_printTokens.add(c, QDateTime::currentDateTimeUtc()));
+                        out.insert(QStringLiteral("token"), m_printTokens.add(c, appId, QDateTime::currentDateTimeUtc()));
                     }
                     bus.send(call.createReply({response, out}));
                 });
@@ -143,7 +143,8 @@ void Service::print(const QDBusMessage &m)
         w->setFuture(send(c, title, fd));
     };
     printing::Choice chosen;
-    if (m_printTokens.take(options.value(QStringLiteral("token")).toUInt(), QDateTime::currentDateTimeUtc(), &chosen)) {
+    if (m_printTokens.take(options.value(QStringLiteral("token")).toUInt(), a[1].toString(), QDateTime::currentDateTimeUtc(),
+                           &chosen)) {
         m.setDelayedReply(true);
         job(chosen);
         return;

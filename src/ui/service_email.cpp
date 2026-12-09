@@ -21,12 +21,12 @@ void Service::composeEmail(const QDBusMessage &m)
     } else {
         const apps::Entry &app = mailers.first();
         const QStringList cmd = email::command(app.id, app.exec, email::parse(o));
-        // The mail app reads its activation token from its environment, which it inherits.
+        // The mail app reads its activation token from its environment.
         const QString token = o.value(QStringLiteral("activation_token")).toString();
+        QHash<QString, QString> extra;
         if (!token.isEmpty())
-            qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
-        const bool ok = !cmd.isEmpty() && execline::start({cmd}, app.terminal, QDir::homePath());
-        qunsetenv("XDG_ACTIVATION_TOKEN");
+            extra.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), token);
+        const bool ok = !cmd.isEmpty() && execline::start({cmd}, app.terminal, QDir::homePath(), extra);
         if (ok)
             response = 0;
         else

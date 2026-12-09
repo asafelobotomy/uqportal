@@ -1,9 +1,13 @@
 #include "clipboard.h"
 
+#include "execline.h"
+
 #include <QClipboard>
 #include <QDesktopServices>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QMimeData>
+#include <QStandardPaths>
 #include <QUrl>
 
 namespace uqportal {
@@ -59,6 +63,15 @@ void Clipboard::clear() { QGuiApplication::clipboard()->clear(); }
 
 void Clipboard::copyText(const QString &text) { QGuiApplication::clipboard()->setText(text); }
 
-bool Clipboard::openExternally(const QString &path) { return QDesktopServices::openUrl(QUrl::fromLocalFile(path)); }
+bool Clipboard::openExternally(const QString &path)
+{
+    // xdg-open, started with execline's environment, so the app it opens doesn't inherit what
+    // uqportal set only for itself (QDesktopServices would hand it our whole environment).
+    const QString xdgOpen = QStandardPaths::findExecutable(QStringLiteral("xdg-open"));
+    if (!xdgOpen.isEmpty())
+        return execline::detach({xdgOpen, QString::fromLatin1(QUrl::fromLocalFile(path).toEncoded())},
+                                QFileInfo(path).absolutePath());
+    return QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
 
 } // namespace uqportal

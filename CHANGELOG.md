@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0
+
+Fixes from the 2026-12-09 interface and security audit.
+
+- **Picking a named pipe no longer freezes the window.** The preview and quick look opened any file that wasn't a folder or a picture to show its first lines. On a named pipe (FIFO) that waits forever for something to write to it, so the window froze. In the file picker that stopped every app's file dialog, since one service draws them all. Only plain files are read now; a pipe or device shows its icon.
+- **A file name can't run as a command through an app's right-click entry.** An entry written as `sh -c "convert %f …"` got the file name pasted into its script as it was, so a name such as `$(…).png` would have run. The name is now quoted for the shell where it lands, inside single quotes, double quotes or none, as KDE does. Thumbnailers get the same treatment.
+- **Apps started from uQportal keep their portals.** The picker service switches Qt's portal use off for itself, and every app it started inherited that: Open with, Open in default app, Actions, Open terminal here and the mail app for "Send by email". A Qt app opened that way (a Flatpak one most of all) then had no portal file picker. They now start with uqportal's own setting left out. The mail app's activation token is handed to it directly instead of through uqportal's own environment.
+- **Print tokens can't be guessed or borrowed.** The token Print uses to skip the print window was a counter (1, 2, 3…) that any app could use for an hour. It is now random, works only for the app that prepared it, and lasts 15 minutes. Another app can no longer send its document to the printer or file someone chose for a different app.
+- **No hidden characters in names.** New, renamed and saved names may no longer contain line breaks, tabs, other control characters, or the marks that turn text around (so a program can't be named to read as `….pdf`). They read as something they aren't, including in the administrator question, and broke Copy path.
+- **The system's own folders stay, even as administrator.** Besides `/` and the folders right under it, the first three levels of folders in /usr, /etc, /boot, /efi, /var, /opt, /srv and /root (`/usr/lib`, `/etc/pam.d`, `/boot/EFI/Linux`) and the home folders can't be deleted, renamed or moved away with one password. Files in them still can.
+- **The preview panel hides again in the file manager** when nothing is picked, and View › Show previews turns it off there too. The split view's rule replaced the panel's own, so it always showed, as an empty box when nothing was picked.
+
 ## 0.12.0
 
 - **The administrator question names the change, and is asked each time.** Changing a file in an administrator's folder showed "change files in this folder" and then kept the permission for about five minutes. The question now shows the change itself (copy, move, rename or delete, and the paths), and each change asks again. (Security audit 2026-12-09.)
