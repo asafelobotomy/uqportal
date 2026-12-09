@@ -21,6 +21,9 @@ Rectangle {
     signal dropped(var paths, string onto, bool copy)
     /// The file manager offers Rename, Format and Check and repair on a drive's right-click menu.
     property bool manageDrives: false
+    /// The file manager offers "Open in new tab" on a place's right-click menu.
+    property bool tabs: false
+    signal pickedTab(string path)
     /// Something to tell the person: an error, or a note such as “can be pulled out now”.
     signal said(string text, bool error)
 
@@ -73,6 +76,11 @@ Rectangle {
         target: App.ops
         function onBookmarksChanged() { side.places = side.read(); }
     }
+    // After a job (into or out of the trash, most of all) the Trash's full or empty bin.
+    Connections {
+        target: side.showTrash ? App.jobs : null
+        function onFinished(error, folder, note) { side.places = side.read(); }
+    }
 
     Connections {
         target: side.drives
@@ -109,7 +117,23 @@ Rectangle {
         onLeaving: d => side.leave(d)
         onOpening: d => side.open(d)
     }
+    PlaceMenu {
+        id: placeMenu
+        tabs: side.tabs
+        onOpening: p => side.open(p)
+        onOpeningTab: path => side.pickedTab(path)
+        onSaid: (text, error) => side.said(text, error)
+    }
     NetPopup { id: netPop }
+    /// The right-click menu that fits the row: a drive's (file manager only) or a place's.
+    function menuFor(place) {
+        if (place.id) {
+            if (manageDrives && !place.network)
+                driveMenu.show(place);
+        } else if (!place.connect && place.path) {
+            placeMenu.show(place);
+        }
+    }
 
     function isCurrent(path) {
         return path !== "" && current === path;
@@ -173,10 +197,10 @@ Rectangle {
             onClicked: side.open(modelData)
             TapHandler {
                 acceptedButtons: Qt.RightButton
-                enabled: side.manageDrives && !!row.modelData.id && !row.modelData.network && !row.busy
-                onTapped: driveMenu.show(row.modelData)
+                enabled: !row.busy
+                onTapped: side.menuFor(row.modelData)
             }
-            Keys.onMenuPressed: if (side.manageDrives && !!modelData.id && !modelData.network) driveMenu.show(modelData)
+            Keys.onMenuPressed: side.menuFor(modelData)
             DropArea {
                 id: dropHere
                 anchors.fill: parent

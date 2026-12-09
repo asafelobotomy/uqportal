@@ -55,7 +55,12 @@ QVariantList Fs::places() const
         if (!p.isEmpty() && p != h && QFileInfo(p).isDir())
             out << place(QFileInfo(p).fileName(), p, QString::fromLatin1(s.icon), QStringLiteral("places"));
     }
-    out << place(QStringLiteral("Trash"), trash::kPlace, QStringLiteral("user-trash"), QStringLiteral("places"));
+    // The full bin when anything is in any trash, as other file managers show it.
+    bool full = false;
+    for (const QString &dir : trash::dirs())
+        full = full || !QDir(dir + QStringLiteral("/files")).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+    out << place(QStringLiteral("Trash"), trash::kPlace, full ? QStringLiteral("user-trash-full") : QStringLiteral("user-trash"),
+                 QStringLiteral("places"));
     QString cfg = qEnvironmentVariable("XDG_CONFIG_HOME");
     if (!QDir::isAbsolutePath(cfg))
         cfg = h + QStringLiteral("/.config");

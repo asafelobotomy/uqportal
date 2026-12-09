@@ -4,13 +4,17 @@ import QtQuick.Layouts
 import UqPortal
 
 // The file manager's tabs, shown once there are two: a click shows a tab, its ✕ or a middle click
-// closes it. Ctrl+T opens one, Ctrl+W closes, Ctrl+Tab steps.
+// closes it, + opens one more. Ctrl+T opens one, Ctrl+W closes, Ctrl+Tab steps, Ctrl+Shift+PgUp
+// and PgDown move the tab. Files let go over a tab go into its folder.
 Rectangle {
     id: strip
     property var titles: []
+    property var icons: []
     property int current: 0
     signal picked(int index)
     signal closed(int index)
+    signal added()
+    signal dropped(int index, var urls, bool copy)
 
     implicitHeight: 38
     color: Theme.surface
@@ -45,7 +49,7 @@ Rectangle {
                     spacing: 6
                     Image {
                         Layout.leftMargin: 8
-                        source: "image://icon/folder"
+                        source: "image://icon/" + (strip.icons[tab.index] || "folder")
                         sourceSize: Qt.size(16, 16)
                     }
                     Txt {
@@ -66,7 +70,29 @@ Rectangle {
                     acceptedButtons: Qt.MiddleButton
                     onTapped: strip.closed(tab.index)
                 }
+                DropArea {
+                    id: dropHere
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    onDropped: drop => {
+                        strip.dropped(tab.index, drop.urls.map(u => u.toString()), drop.proposedAction === Qt.CopyAction);
+                        drop.acceptProposedAction();
+                    }
+                }
+                UqPick {
+                    anchors.fill: parent
+                    visible: dropHere.containsDrag && !tab.shown
+                    hovered: true
+                }
             }
+        }
+        Btn {
+            Layout.alignment: Qt.AlignVCenter
+            implicitHeight: 28
+            iconName: "tab-new"
+            ToolTip.text: "New tab (Ctrl+T)"
+            Accessible.name: "New tab"
+            onClicked: strip.added()
         }
         Item { Layout.fillWidth: true }
     }

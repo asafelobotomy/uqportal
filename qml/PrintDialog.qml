@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import UqPortal
+import "logic.js" as Logic
 
 // An app prints: the printer (or a file), how many copies, which pages, the paper, two-sided and
 // colour, for what the printer offers. Print or Cancel. The answer is ctl.accept([choice]), the
@@ -25,7 +26,15 @@ Window {
         .concat([{ id: "ranges", label: "Pages" }])
     readonly property string pageKind: pageKinds[pagesBox.currentIndex].id
     readonly property bool rangesOk: pageKind !== "ranges" || /^\s*\d+\s*(-\s*\d*\s*)?(,\s*\d+\s*(-\s*\d*\s*)?)*$/.test(ranges.text)
-    readonly property bool fileOk: !fileOut || file.text.trim().startsWith("file:///")
+    // The file is typed as a plain path ("~/" works); the app is handed its file:// address.
+    readonly property string filePath: App.fs.resolve(file.text.trim(), App.fs.home)
+    readonly property string fileProblem: !fileOut ? ""
+        : filePath === "" || filePath.endsWith("/") ? "Type a file name."
+        : App.fs.isDir(filePath) ? "That's a folder. Type a file name."
+        : !App.fs.isWritableDir(App.fs.parentOf(filePath)) ? "Can't write in " + App.fs.parentOf(filePath) + "."
+        : ""
+    readonly property bool fileOk: fileProblem === ""
+    readonly property bool replaces: fileOut && fileOk && App.fs.exists(filePath)
 
     title: req.title ? "Print “" + req.title + "”" : "Print"
     width: 520
@@ -63,7 +72,7 @@ Window {
             landscape: orientation.currentIndex === 1,
             duplex: printer.duplex ? ["simplex", "vertical", "horizontal"][duplex.currentIndex] : "simplex",
             color: printer.color && colour.checked,
-            outputUri: file.text.trim(),
+            outputUri: fileOut ? Logic.fileUri(filePath) : "",
             outputFormat: req.formats[format.currentIndex]
         };
     }
@@ -73,6 +82,10 @@ Window {
             ctl.accept([choice()]);
     }
 
+    /// `path` with the home folder written as "~".
+    function shortPath(path) {
+        return path.startsWith(App.fs.home + "/") ? "~" + path.slice(App.fs.home.length) : path;
+    }
     function fileFor(uri, format) {
         return uri.replace(/\.(pdf|ps|svg)$/, "") + "." + format;
     }
@@ -125,8 +138,18 @@ Window {
                 id: file
                 Layout.fillWidth: true
                 visible: win.fileOut
-                text: win.start.outputUri || win.req.fileUri
+                text: win.shortPath(Logic.pathsFromUris([win.start.outputUri || win.req.fileUri])[0] || "")
                 Accessible.name: "File"
+            }
+            Item { width: 1; height: 1; visible: fileNote.visible }
+            Txt {
+                id: fileNote
+                Layout.fillWidth: true
+                visible: win.fileOut && (!win.fileOk || win.replaces)
+                text: win.fileOk ? "There is a file of that name already. Printing replaces it." : win.fileProblem
+                color: win.fileOk ? Theme.textMuted : Theme.error
+                wrapMode: Text.Wrap
+                small: true
             }
             Key { text: "Format"; visible: win.fileOut && win.req.formats.length > 1 }
             UqCombo {

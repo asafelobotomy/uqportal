@@ -75,7 +75,7 @@ UqMenu {
     }
     MenuSeparator {}
     Repeater {
-        model: [["name", "Sort by name"], ["modified", "Newest first"], ["size", "Largest first"]]
+        model: [["name", "Sort by name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "Sort by type"]]
         delegate: UqMenuItem {
             required property var modelData
             text: modelData[1]
@@ -84,5 +84,11 @@ UqMenu {
             current: checked
             onTriggered: App.setConfig("sort", modelData[0])
         }
+    }
+    UqMenuItem {
+        text: "The other way round"
+        checkable: true
+        checked: menu.cfg.sort_reverse === "true"
+        onTriggered: App.setConfig("sort_reverse", checked ? "true" : "false")
     }
 }

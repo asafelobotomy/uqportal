@@ -37,6 +37,7 @@ Item {
         folder: pane.folder
         showHidden: App.config.show_hidden === "true"
         sortKey: App.config.sort
+        sortReverse: App.config.sort_reverse === "true"
         foldersFirst: App.config.folders_first !== "false"
         dirsOnly: pane.pickFolder
         globs: pane.filter ? pane.filter.globs : []

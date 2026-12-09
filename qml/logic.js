@@ -278,6 +278,40 @@ function tabTitle(folder, home, net) {
     return folder.slice(folder.lastIndexOf("/") + 1);
 }
 
+/// The rows a drag band covers: the band's corners in content coordinates, the cell size, the
+/// columns and the row count. The rows whose cells the band touches, in order.
+function rowsInBand(x0, y0, x1, y1, cellW, cellH, cols, count) {
+    const left = Math.min(x0, x1), right = Math.max(x0, x1);
+    const top = Math.max(0, Math.min(y0, y1)), bottom = Math.max(y0, y1);
+    const c0 = Math.max(0, Math.floor(left / cellW)), c1 = Math.min(cols - 1, Math.floor(right / cellW));
+    const r0 = Math.floor(top / cellH), r1 = Math.floor(bottom / cellH);
+    const out = [];
+    for (let r = r0; r <= r1; r++)
+        for (let c = c0; c <= c1; c++) {
+            const i = r * cols + c;
+            if (i >= 0 && i < count)
+                out.push(i);
+        }
+    return out;
+}
+
+/// The icon of a tab showing `folder`: the same one the side list gives that place.
+function tabIcon(folder, home, net) {
+    if (net && net.top !== undefined)
+        return "folder-network";
+    if (folder === "recent:")
+        return "document-open-recent";
+    if (folder === "trash:")
+        return "user-trash";
+    if (folder === home)
+        return "user-home";
+    if (folder === "/" || folder === "")
+        return "drive-harddisk";
+    if (/^\/run\/media\/[^/]+\/[^/]+$/.test(folder) || /^\/media\/[^/]+$/.test(folder))
+        return "drive-removable-media";
+    return "folder";
+}
+
 /// Properties' Size line from a count {bytes, files, folders, whole, done}: "Counting…" until it
 /// is done, a plain size for one file, else the size and what it is made of.
 function totalText(total, oneFile) {

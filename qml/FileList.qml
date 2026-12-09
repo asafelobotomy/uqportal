@@ -14,10 +14,14 @@ Rectangle {
     id: pane
     required property var dialog
     required property var folderModel
-    readonly property double now: Date.now()
+    /// What "today" and "5 min ago" are measured from: moved on each minute, so dates don't go stale.
+    property double now: Date.now()
+    Timer { interval: 60000; repeat: true; running: true; onTriggered: pane.now = Date.now() }
     readonly property bool grid: App.config.view === "grid"
     readonly property bool recent: dialog.folder === "recent:"
     readonly property bool trash: dialog.folder === "trash:"
+    /// Recent and the trash are lists in their own order (newest first), not sorted by a column.
+    readonly property bool listed: recent || trash
     readonly property bool thumbs: App.config.thumbnails !== "false"
     readonly property bool manager: !!dialog.host.manager
     /// The file manager, when wide enough, says what each file is.
@@ -71,15 +75,31 @@ Rectangle {
         }
     }
 
-    // A column's heading; a click sorts by it.
+    // A column's heading; a click sorts by it, and a second click turns that sort round. The
+    // sorted column carries an arrow: ↓ for its own direction (A to Z, newest, largest), ↑ reversed.
     component Head: Txt {
+        id: head
         property string key
-        muted: true
+        property string label
+        readonly property bool sorted: key !== "" && App.config.sort === key
+        readonly property bool reversed: App.config.sort_reverse === "true"
+        text: label + (sorted ? (reversed ? " ↑" : " ↓") : "")
+        muted: !sorted
         small: true
-        font.weight: key !== "" && App.config.sort === key ? Font.DemiBold : Font.Normal
+        font.weight: sorted ? Font.DemiBold : Font.Normal
+        Accessible.role: Accessible.ColumnHeader
+        Accessible.name: label + (sorted ? (reversed ? ", sorted the other way" : ", sorted") : "")
+        HoverHandler { enabled: head.key !== ""; cursorShape: Qt.PointingHandCursor }
         TapHandler {
-            enabled: parent.key !== ""
-            onTapped: App.setConfig("sort", parent.key)
+            enabled: head.key !== ""
+            onTapped: {
+                if (head.sorted) {
+                    App.setConfig("sort_reverse", head.reversed ? "false" : "true");
+                } else {
+                    App.setConfig("sort", head.key);
+                    App.setConfig("sort_reverse", "false");
+                }
+            }
         }
     }
 
@@ -93,12 +113,13 @@ Rectangle {
         height: pane.grid ? 0 : 30
         visible: !pane.grid
         spacing: Theme.gap
-        Head { Layout.fillWidth: true; text: "Name"; key: "name" }
-        Head { Layout.preferredWidth: 150; visible: pane.showType; text: "Type" }
-        Head { Layout.preferredWidth: 80; text: "Size"; key: "size"; horizontalAlignment: Text.AlignRight }
-        Head { Layout.preferredWidth: 96; text: pane.recent ? "Used" : pane.trash ? "Deleted" : "Modified"; key: pane.recent || pane.trash ? "" : "modified"; horizontalAlignment: Text.AlignRight }
+        Head { Layout.fillWidth: true; label: "Name"; key: pane.listed ? "" : "name" }
+        Head { Layout.preferredWidth: 150; visible: pane.showType; label: "Type"; key: pane.listed ? "" : "type" }
+        Head { Layout.preferredWidth: 80; label: "Size"; key: pane.listed ? "" : "size"; horizontalAlignment: Text.AlignRight }
+        Head { Layout.preferredWidth: 96; label: pane.recent ? "Used" : pane.trash ? "Deleted" : "Modified"; key: pane.listed ? "" : "modified"; horizontalAlignment: Text.AlignRight }
     }
 
+    Band { anchors.fill: view; view: view; pane: pane; over: pane; enabled: !pane.recent }
     GridView {
         id: view
         anchors.top: header.bottom

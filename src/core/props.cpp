@@ -9,6 +9,8 @@
 #include <QFileInfo>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <unistd.h>
+
 namespace uqportal {
 
 namespace props {
@@ -97,7 +99,29 @@ QVariantMap Props::info(const QString &path) const
         {QStringLiteral("owner"), fi.owner()},
         {QStringLiteral("access"), props::accessText(it.dir, fi.isReadable(), fi.isWritable())},
         {QStringLiteral("executable"), !it.dir && fi.isExecutable()},
+        {QStringLiteral("canRun"), !it.dir && !fi.isSymLink() && fi.isFile() && fi.ownerId() == ::getuid()},
     };
+}
+
+QString Props::setExecutable(const QString &path, bool on) const
+{
+    const QFileInfo fi(path);
+    if (!fi.isFile() || fi.isSymLink() || fi.ownerId() != ::getuid())
+        return QStringLiteral("Only a file of yours can be changed.");
+    QFile::Permissions p = fi.permissions();
+    using P = QFileDevice;
+    p &= ~(P::ExeOwner | P::ExeUser | P::ExeGroup | P::ExeOther);
+    // Like chmod +x under the usual umask: whoever may read it may run it.
+    if (on) {
+        p |= P::ExeOwner | P::ExeUser;
+        if (p & P::ReadGroup)
+            p |= P::ExeGroup;
+        if (p & P::ReadOther)
+            p |= P::ExeOther;
+    }
+    if (!QFile::setPermissions(path, p))
+        return QStringLiteral("Couldn't change “%1”.").arg(fi.fileName());
+    return QString();
 }
 
 void Props::measure(const QStringList &paths)

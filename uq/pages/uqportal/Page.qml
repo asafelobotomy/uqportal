@@ -177,6 +177,15 @@ SettingsPage {
                     onActivated: i => page.run("config-set", ["sort", Logic.SORTS[i][0]])
                 }
             }
+            SwitchRow {
+                settingId: "sort_reverse"
+                label: "Sort the other way round"
+                highlight: page.highlight
+                value: page.value("sort_reverse") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["sort_reverse", v ? "true" : "false"])
+                HelpTip { tip: "Z to A, oldest first, smallest first. A click on the sorted column's heading turns it round too." }
+            }
             SettingRow {
                 settingId: "start_in"
                 label: "Start in"

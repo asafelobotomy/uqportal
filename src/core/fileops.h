@@ -6,6 +6,8 @@
 #include <QString>
 #include <QVariantList>
 
+#include <functional>
+
 namespace uqportal {
 
 class FileOps : public QObject {
@@ -27,10 +29,20 @@ public:
     Q_INVOKABLE QString bookmark(const QString &folder);
     /// Whether `folder` is in the bookmarks file.
     Q_INVOKABLE bool isBookmarked(const QString &folder) const;
+    /// Takes `folder` out of the bookmarks. "" on success.
+    Q_INVOKABLE QString unbookmark(const QString &folder);
+    /// The name the side list shows for the bookmark `folder` ("" goes back to its folder's name).
+    Q_INVOKABLE QString renameBookmark(const QString &folder, const QString &label);
+    /// Moves the bookmark `folder` `by` places up (negative) or down in the side list.
+    Q_INVOKABLE QString moveBookmark(const QString &folder, int by);
 
 signals:
-    /// A folder was added to the bookmarks, so the side list reads them again.
+    /// The bookmarks changed, so the side list reads them again.
     void bookmarksChanged();
+
+private:
+    /// Rewrites the bookmarks file with `edit` applied to its lines, `at` being `folder`'s.
+    QString editBookmarks(const QString &folder, const std::function<void(QStringList &, qsizetype)> &edit);
 };
 
 } // namespace uqportal

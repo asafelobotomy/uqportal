@@ -23,6 +23,8 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool showHidden MEMBER m_showHidden WRITE setShowHidden NOTIFY optionsChanged)
     Q_PROPERTY(QString sortKey MEMBER m_sortKey WRITE setSortKey NOTIFY optionsChanged)
     Q_PROPERTY(bool foldersFirst MEMBER m_foldersFirst WRITE setFoldersFirst NOTIFY optionsChanged)
+    // The sort's other way round: Z to A, oldest first, smallest first.
+    Q_PROPERTY(bool sortReverse MEMBER m_sortReverse WRITE setSortReverse NOTIFY optionsChanged)
     Q_PROPERTY(bool dirsOnly MEMBER m_dirsOnly WRITE setDirsOnly NOTIFY optionsChanged)
     Q_PROPERTY(QStringList globs MEMBER m_globs WRITE setGlobs NOTIFY optionsChanged)
     Q_PROPERTY(QString search MEMBER m_search WRITE setSearch NOTIFY optionsChanged)
@@ -55,6 +57,7 @@ public:
     void setShowHidden(bool v);
     void setSortKey(const QString &v);
     void setFoldersFirst(bool v);
+    void setSortReverse(bool v);
     void setDirsOnly(bool v);
     void setGlobs(const QStringList &v);
     void setSearch(const QString &v);
@@ -77,8 +80,10 @@ public:
 
     /// Whether `name` matches any of `globs` (case-insensitive). No globs match everything.
     static bool matches(const QString &name, const QList<QRegularExpression> &globs);
-    /// `items` in the order the options ask for.
-    static void sortItems(QList<Item> &items, const QString &key, bool foldersFirst);
+    /// `items` in the order the options ask for: by "name" (A to Z), "modified" (newest first),
+    /// "size" (largest first) or "type" (by kind, then name); `reverse` turns that round, but
+    /// folders stay first when `foldersFirst`.
+    static void sortItems(QList<Item> &items, const QString &key, bool foldersFirst, bool reverse = false);
 
 signals:
     void folderChanged();
@@ -99,6 +104,7 @@ private:
     bool m_showHidden = false;
     QString m_sortKey = QStringLiteral("name");
     bool m_foldersFirst = true;
+    bool m_sortReverse = false;
     bool m_dirsOnly = false;
     QStringList m_globs;
     QList<QRegularExpression> m_globRes;
