@@ -323,8 +323,9 @@ Item {
 
     // Window-wide keys. A focused text field takes Ctrl+C/X/V/A and Delete first.
     Shortcut { sequences: [StandardKey.Copy]; onActivated: acts.copy(false) }
-    // In the picker nothing is cut or thrown away: it is for choosing a file.
-    Shortcut { sequences: [StandardKey.Cut]; enabled: acts.mine && !!acts.host.manager; onActivated: acts.copy(true) }
+    // In the picker nothing is cut or thrown away: it is for choosing a file. Not StandardKey.Cut:
+    // on Linux it also holds Shift+Del, which deletes for good here (as in Dolphin).
+    Shortcut { sequences: ["Ctrl+X"]; enabled: acts.mine && !!acts.host.manager; onActivated: acts.copy(true) }
     Shortcut { sequences: [StandardKey.Paste]; enabled: acts.canChange; onActivated: acts.paste() }
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
