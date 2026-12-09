@@ -332,7 +332,13 @@ Item {
     Shortcut { sequence: "F2"; enabled: acts.canChange && !acts.pane.listed; onActivated: acts.rename() }
     Shortcut { sequences: [StandardKey.Delete]; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.trash() }
     Shortcut { sequence: "Shift+Del"; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.deleteForGood() }
-    Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
+    // Qt (6.12 under X11, at least) reports Ctrl+D here as ambiguous with no other Ctrl+D in the app,
+    // so both signals add the bookmark; adding one twice changes nothing.
+    Shortcut {
+        sequence: "Ctrl+D"
+        onActivated: acts.bookmark()
+        onActivatedAmbiguously: acts.bookmark()
+    }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
     Shortcut { sequence: "Shift+F4"; enabled: !!acts.host.manager && !!acts.pane && !acts.pane.listed; onActivated: acts.terminalHere(acts.pane.folder) }
