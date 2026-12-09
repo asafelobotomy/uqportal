@@ -192,6 +192,15 @@ void FolderModel::setSortKey(const QString &v)
     emit optionsChanged();
 }
 
+void FolderModel::setSortReverse(bool v)
+{
+    if (v == m_sortReverse)
+        return;
+    m_sortReverse = v;
+    refilter();
+    emit optionsChanged();
+}
+
 void FolderModel::setFoldersFirst(bool v)
 {
     if (v == m_foldersFirst)
@@ -306,16 +315,22 @@ bool FolderModel::matches(const QString &name, const QList<QRegularExpression> &
     return std::any_of(globs.begin(), globs.end(), [&](const QRegularExpression &re) { return re.match(name).hasMatch(); });
 }
 
-void FolderModel::sortItems(QList<Item> &items, const QString &key, bool foldersFirst)
+void FolderModel::sortItems(QList<Item> &items, const QString &key, bool foldersFirst, bool reverse)
 {
-    std::stable_sort(items.begin(), items.end(), [&](const Item &a, const Item &b) {
-        if (foldersFirst && a.dir != b.dir)
-            return a.dir;
+    // Whether `a` goes before `b` in the key's own direction (ties: by name).
+    const auto before = [&](const Item &a, const Item &b) {
         if (key == QLatin1String("modified") && a.modified != b.modified)
             return a.modified > b.modified;
         if (key == QLatin1String("size") && a.size != b.size)
             return a.size > b.size;
+        if (key == QLatin1String("type") && a.mime != b.mime)
+            return a.mime < b.mime;
         return naturalCompare(a.name, b.name) < 0;
+    };
+    std::stable_sort(items.begin(), items.end(), [&](const Item &a, const Item &b) {
+        if (foldersFirst && a.dir != b.dir)
+            return a.dir;
+        return reverse ? before(b, a) : before(a, b);
     });
 }
 
@@ -336,7 +351,7 @@ void FolderModel::refilter()
     if (m_folder == recent::kPlace || m_folder == trash::kPlace) // newest first, whatever the sort
         std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
     else
-        sortItems(shown, m_sortKey, m_foldersFirst);
+        sortItems(shown, m_sortKey, m_foldersFirst, m_sortReverse);
     // Finds below the folder come after its own, nearest folder first, in the order found.
     for (const Item &it : std::as_const(m_deep))
         if ((!m_dirsOnly || it.dir) && (it.dir || matches(it.name, m_globRes)) && !m_search.isEmpty())

@@ -69,6 +69,20 @@ private slots:
         QFile f(cfg.filePath("gtk-3.0/bookmarks"));
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(f.readAll(), QByteArray("file:///tmp/My%20Stuff\n"));
+        f.close();
+        QCOMPARE(ops.bookmark("/tmp/b"), QString());
+        QCOMPARE(ops.bookmark("/tmp/c"), QString());
+        QCOMPARE(ops.renameBookmark("/tmp/b", "  Bee  "), QString());
+        QCOMPARE(ops.moveBookmark("/tmp/c", -5), QString()); // clamps to the top
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("file:///tmp/c\nfile:///tmp/My%20Stuff\nfile:///tmp/b Bee\n"));
+        f.close();
+        QVERIFY(!ops.renameBookmark("/tmp/b", "a\x07" "b").isEmpty());
+        QCOMPARE(ops.renameBookmark("/tmp/b", ""), QString());
+        QCOMPARE(ops.unbookmark("/tmp/My Stuff"), QString());
+        QVERIFY(!ops.unbookmark("/tmp/nope").isEmpty());
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("file:///tmp/c\nfile:///tmp/b\n"));
     }
 };
 

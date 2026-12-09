@@ -42,8 +42,11 @@ public:
     QVariantMap total() const { return m_total; }
 
     /// {name, path, folder, isDir, isLink, linkTarget, mime, type, icon, size, modified, created,
-    /// owner, access, executable}; times in ms, 0 when unknown. {} when nothing is there.
+    /// owner, access, executable, canRun}; times in ms, 0 when unknown. {} when nothing is there.
+    /// `canRun`: a file of yours (not a link), so "Can run as a program" may be changed.
     Q_INVOKABLE QVariantMap info(const QString &path) const;
+    /// Lets `path` run as a program (for whoever may read it), or not. "" when done, else why not.
+    Q_INVOKABLE QString setExecutable(const QString &path, bool on) const;
     /// Starts counting `paths`; `total` follows when it is done. A new call drops the old count.
     Q_INVOKABLE void measure(const QStringList &paths);
     /// Stops a count nobody is waiting for any more (the window closed).

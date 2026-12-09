@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.15.0
+
+The side list, tabs and list catch up with other file managers (2026-12-09 audit).
+
+- **Bookmarks can be changed in place.** Right-click a bookmark in the side list for Rename bookmark…, Move up, Move down and Remove bookmark. They change GTK's bookmarks file, so Dolphin, Nautilus and Thunar see the same. Any other place's right-click menu has Open and, in the file manager, Open in new tab.
+- **A wider or narrower side list.** Drag the line beside it; the width is kept for the next window, picker included. Double-click the line for the usual width.
+- **Pick files by drawing a band.** Drag from empty space in the list or grid: everything the band touches is picked, and Ctrl or Shift adds to what was picked. The list scrolls on near its top and bottom edges.
+- **Sort either way, and by type.** A click on the sorted column's heading turns the sort round (Z to A, oldest first, smallest first), shown by its arrow. Type is now a column to sort by, and View has "Sort by type" and "The other way round"; the uQ Settings page has the switch too (`sort_reverse`). Recent and the Trash keep their own order, so their headings no longer pretend to sort.
+- **Tabs show what they hold.** Home, the Trash, Recent, drives and network folders have their own icons. A + button opens a tab, Ctrl+Shift+PgUp and Ctrl+Shift+PgDown move the shown tab, and files dropped on a tab go into its folder.
+- **The mouse's Back and Forward buttons** go back and forward in the file manager and the picker.
+- **Can run as a program**, in Properties of a file of yours, sets or clears its permission to run (for whoever may read it).
+- **Print to a file shows a plain path** (`~/Documents/report.pdf`) instead of a `file:///` address, says when it would replace a file, and says why when the folder can't be written.
+- The Trash in the side list shows a full bin when anything is in it.
+- Free space at the bottom follows copies, moves and deletes, and "5 min ago" style dates move on while the window is open.
+
 ## 0.14.0
 
 The look, from the 2026-12-09 audit.

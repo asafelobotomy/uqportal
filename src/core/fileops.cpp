@@ -9,6 +9,8 @@
 #include <QStandardPaths>
 #include <QUrl>
 
+#include <algorithm>
+
 namespace uqportal {
 
 namespace {
@@ -102,6 +104,53 @@ QString FileOps::bookmark(const QString &folder)
         return QStringLiteral("Couldn't write %1.").arg(bookmarksFile());
     emit bookmarksChanged();
     return QString();
+}
+
+QString FileOps::editBookmarks(const QString &folder, const std::function<void(QStringList &, qsizetype)> &edit)
+{
+    QStringList lines;
+    for (const QString &line : readAll(bookmarksFile()).split(QLatin1Char('\n')))
+        if (!line.trimmed().isEmpty())
+            lines << line;
+    // Read each line the way the side list does, so network bookmarks match their folder too.
+    qsizetype at = -1;
+    for (qsizetype i = 0; i < lines.size() && at < 0; ++i) {
+        const QVariantList one = Fs::parseBookmarks(lines.at(i));
+        if (!one.isEmpty() && one.first().toMap().value(QStringLiteral("path")).toString() == folder)
+            at = i;
+    }
+    if (at < 0)
+        return QStringLiteral("“%1” isn't among the bookmarks.").arg(QFileInfo(folder).fileName());
+    edit(lines, at);
+    if (!config::writeAtomically(bookmarksFile(), (lines.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8()))
+        return QStringLiteral("Couldn't write %1.").arg(bookmarksFile());
+    emit bookmarksChanged();
+    return QString();
+}
+
+QString FileOps::unbookmark(const QString &folder)
+{
+    return editBookmarks(folder, [](QStringList &lines, qsizetype at) { lines.removeAt(at); });
+}
+
+QString FileOps::renameBookmark(const QString &folder, const QString &label)
+{
+    const QString name = label.simplified();
+    for (const QChar c : name)
+        if (c.category() == QChar::Other_Control)
+            return QStringLiteral("A name can't contain hidden characters.");
+    return editBookmarks(folder, [name](QStringList &lines, qsizetype at) {
+        const QString url = lines.at(at).section(QLatin1Char(' '), 0, 0);
+        lines[at] = name.isEmpty() ? url : url + QLatin1Char(' ') + name;
+    });
+}
+
+QString FileOps::moveBookmark(const QString &folder, int by)
+{
+    return editBookmarks(folder, [by](QStringList &lines, qsizetype at) {
+        const qsizetype to = std::clamp<qsizetype>(at + by, 0, lines.size() - 1);
+        lines.move(at, to);
+    });
 }
 
 } // namespace uqportal

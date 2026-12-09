@@ -96,6 +96,27 @@ test("waitingText", () => {
     assert.equal(L.waitingText(3), "3 more waiting");
 });
 
+test("rowsInBand", () => {
+    // A list: one column, 34 px rows.
+    assert.deepEqual(L.rowsInBand(10, 40, 200, 100, 400, 34, 1, 10), [1, 2]);
+    assert.deepEqual(L.rowsInBand(200, 100, 10, 40, 400, 34, 1, 10), [1, 2]);
+    assert.deepEqual(L.rowsInBand(10, 300, 20, 500, 400, 34, 1, 10), [8, 9]);
+    // A grid: 3 columns of 116 x 132.
+    assert.deepEqual(L.rowsInBand(120, 10, 240, 140, 116, 132, 3, 5), [1, 2, 4]);
+    assert.deepEqual(L.rowsInBand(500, 10, 600, 20, 116, 132, 3, 5), []);
+});
+
+test("tabIcon", () => {
+    assert.equal(L.tabIcon("/home/u", "/home/u"), "user-home");
+    assert.equal(L.tabIcon("trash:", "/home/u"), "user-trash");
+    assert.equal(L.tabIcon("recent:", "/home/u"), "document-open-recent");
+    assert.equal(L.tabIcon("/", "/home/u"), "drive-harddisk");
+    assert.equal(L.tabIcon("/run/media/u/STICK", "/home/u"), "drive-removable-media");
+    assert.equal(L.tabIcon("/run/media/u/STICK/Photos", "/home/u"), "folder");
+    assert.equal(L.tabIcon("/x/y", "/home/u", { top: "/x", name: "srv" }), "folder-network");
+    assert.equal(L.tabIcon("/home/u/Music", "/home/u"), "folder");
+});
+
 test("tabTitle", () => {
     assert.equal(L.tabTitle("/home/u", "/home/u"), "Home");
     assert.equal(L.tabTitle("/home/u/Music", "/home/u"), "Music");

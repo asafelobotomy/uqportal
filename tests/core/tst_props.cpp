@@ -80,6 +80,28 @@ private slots:
         QCOMPARE(p.total().value("files").toInt(), 1);
         QVERIFY(spy.count() >= 2);
     }
+    void canRunAsAProgram()
+    {
+        QTemporaryDir d;
+        const QString f = d.filePath("run.sh");
+        write(f, 4);
+        QVERIFY(QFile::setPermissions(f, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadUser
+                                             | QFileDevice::WriteUser | QFileDevice::ReadGroup));
+        Props p;
+        QVERIFY(p.info(f).value("canRun").toBool());
+        QVERIFY(!p.info(f).value("executable").toBool());
+        QCOMPARE(p.setExecutable(f, true), QString());
+        const auto perms = QFileInfo(f).permissions();
+        QVERIFY(perms & QFileDevice::ExeOwner);
+        QVERIFY(perms & QFileDevice::ExeGroup); // the group may read it, so it may run it
+        QVERIFY(!(perms & QFileDevice::ExeOther)); // others may not read it
+        QCOMPARE(p.setExecutable(f, false), QString());
+        QVERIFY(!(QFileInfo(f).permissions() & QFileDevice::ExeOwner));
+        QVERIFY(!p.info(d.path()).value("canRun").toBool()); // a folder
+        QVERIFY(!p.setExecutable(d.path(), true).isEmpty());
+        QVERIFY(QFile::link(f, d.filePath("link")));
+        QVERIFY(!p.setExecutable(d.filePath("link"), true).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstProps)

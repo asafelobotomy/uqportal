@@ -42,7 +42,12 @@ keywords = ["grid", "list", "icons", "thumbnails", "view"]
 [[setting]]
 id = "sort"
 label = "Sort files"
-keywords = ["order", "name", "newest", "largest", "size", "date"]
+keywords = ["order", "name", "newest", "largest", "size", "date", "type", "reverse"]
+
+[[setting]]
+id = "sort_reverse"
+label = "Sort the other way round"
+keywords = ["reverse", "descending", "ascending", "oldest", "smallest", "z to a"]
 
 [[setting]]
 id = "start_in"
@@ -110,4 +115,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash)$" }, { name = "value", pattern = "^(true|false|name|modified|size|last|home|list|grid)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid)$" }]

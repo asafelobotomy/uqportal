@@ -30,6 +30,7 @@ Window {
     /// The other side while split, else null: where "Copy to other side" goes.
     readonly property var other: !split ? null : onRight ? (current < panes.count ? panes.itemAt(current) : null) : splitPane
     property var titles: []
+    property var icons: []
     property string problem: ""
     // For the tabs: inside them `top` is an Item's own anchor, not the bar.
     readonly property string searchText: top.searchText
@@ -154,6 +155,19 @@ Window {
             current--;
         sync();
     }
+    function newTab() {
+        tabs.append({ start: win.folder, select: "" });
+        current = tabs.count - 1;
+    }
+    /// Moves the shown tab one place left (-1) or right.
+    function moveTab(by) {
+        const to = current + by;
+        if (to < 0 || to >= tabs.count)
+            return;
+        tabs.move(current, to, 1);
+        current = to;
+        sync();
+    }
     function step(by) { current = (current + by + tabs.count) % tabs.count; }
     function toggleSplit() {
         if (!split) {
@@ -174,10 +188,14 @@ Window {
     }
     function sync() {
         pane = split && onRight ? splitPane : current < panes.count ? panes.itemAt(current) : null;
-        const t = [];
-        for (let i = 0; i < panes.count; i++)
-            t.push(Logic.tabTitle(panes.itemAt(i).folder, fs.home, net(panes.itemAt(i).folder)));
+        const t = [], ic = [];
+        for (let i = 0; i < panes.count; i++) {
+            const f = panes.itemAt(i).folder;
+            t.push(Logic.tabTitle(f, fs.home, net(f)));
+            ic.push(Logic.tabIcon(f, fs.home, net(f)));
+        }
         titles = t;
+        icons = ic;
     }
     onCurrentChanged: {
         onRight = false;
@@ -206,7 +224,9 @@ Window {
     Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
     Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
     Shortcut { sequences: [StandardKey.Refresh]; onActivated: win.pane.model.reload() }
-    Shortcut { sequences: [StandardKey.AddTab]; onActivated: { tabs.append({ start: win.folder, select: "" }); win.current = tabs.count - 1; } }
+    Shortcut { sequences: [StandardKey.AddTab]; onActivated: win.newTab() }
+    Shortcut { sequence: "Ctrl+Shift+PgUp"; onActivated: win.moveTab(-1) }
+    Shortcut { sequence: "Ctrl+Shift+PgDown"; onActivated: win.moveTab(1) }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.closeTab(win.current) }
     Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: win.step(1) }
     Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+PgUp"]; onActivated: win.step(-1) }
@@ -215,6 +235,11 @@ Window {
     Shortcut { sequence: "F6"; enabled: win.split; onActivated: win.side(!win.onRight) }
 
     ColumnLayout {
+        // The mouse's own Back and Forward buttons, anywhere in the window.
+        TapHandler {
+            acceptedButtons: Qt.BackButton | Qt.ForwardButton
+            onTapped: (point, button) => button === Qt.BackButton ? win.back() : win.forward()
+        }
         anchors.fill: parent
         spacing: 0
 
@@ -229,7 +254,15 @@ Window {
             titles: win.titles
             current: win.current
             onPicked: i => win.current = i
+            icons: win.icons
             onClosed: i => win.closeTab(i)
+            onAdded: win.newTab()
+            onDropped: (i, urls, copy) => {
+                const paths = Logic.pathsFromUris(urls);
+                const onto = panes.itemAt(i).folder;
+                if (paths.length > 0 && paths.indexOf(onto) < 0)
+                    win.dropped(paths, onto, copy);
+            }
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
 
@@ -246,11 +279,13 @@ Window {
                 showTrash: true
                 manageDrives: true
                 takesDrops: true
+                tabs: true
+                onPickedTab: path => win.openTab(path)
                 onDropped: (paths, onto, copy) => win.dropped(paths, onto, copy)
                 onPicked: path => win.go(path)
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }
-            Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }
+            SideHandle { side: sidebar }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true

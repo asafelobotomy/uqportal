@@ -48,6 +48,8 @@ jobs:
         run: sh tests/gui/smoke.sh build shots
       - name: The file manager window works with real keys and the mouse
         run: sh tests/gui/files.sh build shots
+      - name: The side list, tabs and list work with the mouse
+        run: sh tests/gui/parity.sh build shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -94,7 +94,7 @@ qt_add_qml_module(uqportal
         qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
-        qml/Sidebar.qml qml/DriveMenu.qml qml/FormatPopup.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
+        qml/Sidebar.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml qml/AccessDialog.qml qml/AccountDialog.qml qml/LauncherDialog.qml qml/PrintDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
         qml/AppsMenu.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml

@@ -16,7 +16,9 @@ Rectangle {
     /// What oysterAV says about the folder (App.scan): how many files it flagged, its last scan.
     readonly property int flagged: pane && App.scan.revision >= 0 ? App.scan.flaggedIn(pane.folder) : 0
     readonly property string scanned: pane && App.scan.revision >= 0 ? App.scan.summary(pane.folder) : ""
-    readonly property double free: pane ? App.fs.freeBytes(pane.folder) : -1
+    // Asked again when a copy or move ends and when the folder's count changes, not only when
+    // the folder does.
+    readonly property double free: pane ? (App.jobs.busy, pane.model.count, App.fs.freeBytes(pane.folder)) : -1
 
     implicitHeight: 30
     color: problem !== "" ? Qt.alpha(Theme.error, 0.16) : Theme.surface

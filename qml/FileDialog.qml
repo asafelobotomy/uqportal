@@ -53,6 +53,7 @@ Window {
 
     function go(path) { pane.go(path); }
     function back() { pane.back(); }
+    function forward() { pane.forward(); }
     function up() { pane.up(); }
     function focusList() { pane.focusList(); }
     function selectedRows() { return pane.selectedRows(); }
@@ -204,6 +205,11 @@ Window {
     Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
 
     ColumnLayout {
+        // The mouse's own Back and Forward buttons, anywhere in the window.
+        TapHandler {
+            acceptedButtons: Qt.BackButton | Qt.ForwardButton
+            onTapped: (point, button) => button === Qt.BackButton ? win.back() : win.forward()
+        }
         anchors.fill: parent
         spacing: 0
 
@@ -220,6 +226,7 @@ Window {
             spacing: 0
 
             Sidebar {
+                id: sidebar
                 Layout.preferredWidth: 196
                 Layout.fillHeight: true
                 current: win.folder
@@ -228,7 +235,7 @@ Window {
                 onPicked: path => win.go(path)
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }
-            Rectangle { Layout.fillHeight: true; width: 1; color: Qt.alpha(Theme.border, 0.5) }
+            SideHandle { side: sidebar }
             Pane {
                 id: pane
                 Layout.fillWidth: true
