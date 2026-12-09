@@ -99,7 +99,7 @@ Window {
                     RowLayout {
                         spacing: Theme.gap
                         Txt { text: modelData.label }
-                        ComboBox {
+                        UqCombo {
                             Layout.fillWidth: true
                             model: modelData.options.map(o => o.label)
                             currentIndex: Math.max(0, modelData.options.findIndex(o => o.id === modelData.initial))

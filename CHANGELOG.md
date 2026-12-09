@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.0
+
+The look, from the 2026-12-09 audit.
+
+- **Dropdowns in uQ's look.** The picker's file types, the print window's printer, format, pages, paper and orientation, and the choices apps add to Access and the picker were Qt's plain drop-downs: grey, square, with a hard-to-read pressed state and a list that covered the labels. They are now quiet rounded fields with a chevron, like the buttons and text fields beside them, and their lists mark the choice as every uQ menu does: the one in effect solid, the one under the pointer or keys see-through (UqCombo). A list opens upward when the window ends below it.
+- **Two right-click menus instead of one long one.** A file's menu held 22 entries, as tall as the window, with folder actions mixed in. Right-clicking a file or folder now shows what you can do with it: Open, Open with, Actions, Compress or Extract, Cut, Copy, Copy path, Rename, Move to trash and Properties, plus Open in new tab, Open terminal here and Add to bookmarks on a folder. Right-clicking empty space shows what you can do in the folder: New folder, New file, New from template, Paste, Undo, the folder's Actions, Open terminal here, Copy path, Add to bookmarks, Select all and Properties. Entries that don't apply are left out instead of greyed out. Show hidden files stays in the View menu (and Ctrl+H).
+- **The file picker is for choosing.** Its menu no longer offers Cut, Move to trash, Open in default app or Open with, and Delete and Ctrl+X do nothing there. Rename, New folder, Copy, Paste and Copy path stay.
+- **An "Empty trash…" button** at the top of the Trash, with a line saying things can be restored until then. It still asks first.
+- **Menus are as wide as their entries**, so "Undo move to trash of “a long name”" isn't cut short.
+- The Delete key no longer slips into the search box as an invisible character when nothing takes it.
+
 ## 0.13.0
 
 Fixes from the 2026-12-09 interface and security audit.

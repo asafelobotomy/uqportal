@@ -41,7 +41,10 @@ Item {
             return;
         }
         fillOpens();
-        menu.popup();
+        if (rows.length > 0)
+            menu.popup();
+        else
+            folderMenu.popup();
     }
     /// "Open with" and "Actions" for what is selected now (the file manager's menu only); with
     /// nothing selected, Actions are the folder's own.
@@ -50,10 +53,11 @@ Item {
         openWith.mime = Logic.sharedMime(sel);
         openWith.entries = openWith.mime === "" ? [] : App.opener.appsFor(openWith.mime);
         always.entries = openWith.entries.length > 1 ? openWith.entries : [];
-        const here = !!host.manager && sel.length === 0 && !pane.listed;
-        actions.targets = here ? [pane.folder] : sel.map(i => i.path);
-        actions.entries = here ? App.opener.actionsFor(["inode/directory"], [true])
-                               : sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
+        actions.targets = sel.map(i => i.path);
+        actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
+        const here = !!host.manager && !pane.listed;
+        folderActions.targets = here ? [pane.folder] : [];
+        folderActions.entries = here ? App.opener.actionsFor(["inode/directory"], [true]) : [];
         templates.entries = host.manager && mine ? ops.templates() : [];
         const base = Logic.archiveBase(sel);
         packs.entries = mine && base !== "" ? jobs.packFormats().map(f => ({ name: base + "." + f })) : [];
@@ -63,10 +67,6 @@ Item {
             report("Couldn't start “" + what + "”.");
     }
 
-    function openExternally() {
-        if (paths.length === 1 && !clip.openExternally(paths[0]))
-            report("Couldn't open “" + rows[0].name + "” in another app.");
-    }
     function copy(cut) {
         if (paths.length > 0)
             clip.copyFiles(paths, cut);
@@ -216,19 +216,20 @@ Item {
     }
     ConflictPopup {}
 
+    // What is right-clicked: the picked items (`menu`), or the folder itself on empty space
+    // (`folderMenu`). Only what applies is listed; the picker leaves out what changes or
+    // removes files beyond the one being chosen (Cut, Move to trash, Open with).
     UqMenu {
         id: menu
         readonly property bool one: acts.rows.length === 1
         readonly property bool any: acts.rows.length > 0
+        readonly property bool fm: !!acts.host.manager
+        readonly property bool oneDir: one && acts.rows[0].isDir
+        readonly property bool archives: fm && any && acts.rows.every(i => !i.isDir && acts.jobs.unpacks(i.path))
         /// Split view, and the other side is a folder (not Recent or the trash).
-        readonly property bool archives: !!acts.host.manager && any && acts.rows.every(i => !i.isDir && acts.jobs.unpacks(i.path))
-        readonly property bool toOther: !!acts.host.manager && !!acts.host.other && !acts.host.other.listed
-        UqMenuItem { text: menu.one && acts.rows[0].isDir ? "Open folder" : acts.host.openLabel; enabled: menu.one; onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0]) }
-        UqMenuItem {
-            text: acts.host.manager ? "Open in new tab" : "Open in default app"
-            enabled: menu.one && (!acts.host.manager || acts.rows[0].isDir)
-            onTriggered: acts.host.manager ? acts.host.openTab(acts.paths[0], "") : acts.openExternally()
-        }
+        readonly property bool toOther: fm && !!acts.host.other && !acts.host.other.listed
+        UqMenuItem { text: menu.oneDir ? "Open folder" : acts.host.openLabel; enabled: menu.one; onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0]) }
+        UqMenuItem { text: "Open in new tab"; visible: menu.fm && menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.host.openTab(acts.paths[0], "") }
         AppsMenu {
             id: openWith
             property string mime
@@ -260,32 +261,22 @@ Item {
             title: "Compress"
             onPicked: e => acts.compress(e.name)
         }
-        UqMenuItem {
-            text: "Open terminal here"
-            keys: "Shift+F4"
-            visible: !!acts.host.manager
-            height: visible ? implicitHeight : 0
-            enabled: visible && !!acts.pane && !acts.pane.listed
-            onTriggered: acts.terminalHere(menu.one && acts.rows[0].isDir ? acts.paths[0] : acts.pane.folder)
-        }
+        UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: menu.fm && menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.terminalHere(acts.paths[0]) }
         MenuSeparator {}
-        UqMenuItem {
-            text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
-            keys: "Ctrl+Z"
-            enabled: acts.jobs.undoLabel !== ""
-            onTriggered: acts.undo()
-        }
-        UqMenuItem { text: "Cut"; keys: "Ctrl+X"; enabled: menu.any && acts.mine; onTriggered: acts.copy(true) }
-        UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: menu.any; onTriggered: acts.copy(false) }
-        UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
+        UqMenuItem { text: "Cut"; keys: "Ctrl+X"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.copy(true) }
+        UqMenuItem { text: "Copy"; keys: "Ctrl+C"; onTriggered: acts.copy(false) }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
-        UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any; onTriggered: acts.toOther(false) }
-        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && menu.any && acts.mine; onTriggered: acts.toOther(true) }
-        // A hidden entry is switched off too, or the arrow keys would still stop on it.
+        UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.toOther(false) }
+        UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.toOther(true) }
         MenuSeparator {}
-        UqMenuItem { text: "Rename…"; keys: "F2"; enabled: menu.any && acts.canChange; onTriggered: acts.rename() }
-        UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; enabled: menu.any && acts.canChange; onTriggered: acts.trash() }
-        MenuSeparator {}
+        UqMenuItem { text: menu.one ? "Rename…" : "Rename " + acts.rows.length + "…"; keys: "F2"; enabled: acts.canChange; onTriggered: acts.rename() }
+        UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.trash() }
+        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.bookmark() }
+        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
+    }
+    UqMenu {
+        id: folderMenu
+        readonly property bool fm: !!acts.host.manager
         UqMenuItem { text: "New folder…"; keys: "Ctrl+Shift+N"; enabled: acts.canChange; onTriggered: acts.newFolder(false) }
         UqMenuItem { text: "New file…"; enabled: acts.canChange; onTriggered: acts.newFile(null) }
         // The files in the Templates folder: a new file starts as a copy of one.
@@ -294,26 +285,40 @@ Item {
             title: "New from template"
             onPicked: e => acts.newFile(e)
         }
-        UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
-        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; onTriggered: acts.bookmark() }
+        UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
         UqMenuItem {
-            text: "Show hidden files"
-            keys: "Ctrl+H"
-            checkable: true
-            checked: App.config.show_hidden === "true"
-            onTriggered: App.setConfig("show_hidden", checked ? "true" : "false")
+            text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
+            keys: "Ctrl+Z"
+            visible: acts.jobs.undoLabel !== ""
+            height: visible ? implicitHeight : 0
+            enabled: visible
+            onTriggered: acts.undo()
         }
-        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: !!acts.host.manager; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
+        MenuSeparator {}
+        // The folder's own right-click entries (kyko's "Open in kyko", oysterAV's scan).
+        AppsMenu {
+            id: folderActions
+            property var targets: []
+            title: "Actions"
+            label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
+            onPicked: e => acts.started(App.opener.runAction(e.file, e.id, folderActions.targets), e.name)
+        }
+        UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.terminalHere(acts.pane.folder) }
+        UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
+        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; enabled: !!acts.pane && !acts.pane.listed; onTriggered: acts.bookmark() }
+        UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
+        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.properties() }
     }
 
     // Window-wide keys. A focused text field takes Ctrl+C/X/V/A and Delete first.
     Shortcut { sequences: [StandardKey.Copy]; onActivated: acts.copy(false) }
-    Shortcut { sequences: [StandardKey.Cut]; enabled: acts.mine; onActivated: acts.copy(true) }
+    // In the picker nothing is cut or thrown away: it is for choosing a file.
+    Shortcut { sequences: [StandardKey.Cut]; enabled: acts.mine && !!acts.host.manager; onActivated: acts.copy(true) }
     Shortcut { sequences: [StandardKey.Paste]; enabled: acts.canChange; onActivated: acts.paste() }
     Shortcut { sequences: [StandardKey.SelectAll]; onActivated: acts.selectAll() }
     Shortcut { sequences: [StandardKey.Undo]; enabled: acts.jobs.undoLabel !== ""; onActivated: acts.undo() }
     Shortcut { sequence: "F2"; enabled: acts.canChange && !acts.pane.listed; onActivated: acts.rename() }
-    Shortcut { sequences: [StandardKey.Delete]; enabled: acts.canChange || acts.inTrash; onActivated: acts.trash() }
+    Shortcut { sequences: [StandardKey.Delete]; enabled: !!acts.host.manager && (acts.canChange || acts.inTrash); onActivated: acts.trash() }
     Shortcut { sequence: "Ctrl+D"; onActivated: acts.bookmark() }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }

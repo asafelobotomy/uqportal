@@ -3,7 +3,7 @@
 #   1. OpenFile: type to search, Enter, and the reply names the file;
 #   2. SaveFile: the suggested name, Enter, the reply names the file in the start folder;
 #   3. ChooseApplication: the last choice is selected, Enter answers it;
-#   4. file actions in the picker: Copy + Paste, Rename (F2), New folder, Move to trash and the
+#   4. file actions in the picker: Copy + Paste, Rename (F2), New folder, Delete (which does nothing there) and the
 #      right-click menu;
 #   6. (with SMOKE_DEAD_MOUNT=DIR and SMOKE_DEAD_PID=PID: a FUSE network mount such as sshfs, and
 #      the process serving it) the server stops answering: the dialog still opens at once, a
@@ -127,7 +127,7 @@ wait $caller || fail "ChooseApplication call failed"
 grep -q "{'choice': <'io.github.asafelobotomy.uqword'>}" "$work/app.out" || fail "ChooseApplication answered $(cat "$work/app.out")"
 echo "ok: ChooseApplication answered the last choice"
 
-# 4. File actions: Copy + Paste, F2, New folder, Delete (to the trash), the right-click menu.
+# 4. File actions: Copy + Paste, F2, New folder, Delete (does nothing in the picker), the right-click menu.
 call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/desktop/request/1_1/t4 \
     org.mozilla.firefox '' 'Pick a file' "{'current_folder': $(ay "$HOME/Documents")}" > "$work/acts.out" &
 caller=$!
@@ -151,14 +151,11 @@ xdotool type --delay 60 Archive
 xdotool key Return
 sleep 1
 [ -d "$D/Archive" ] || fail "New folder made nothing: $(ls "$D")"
+# The picker is for choosing a file: Delete (and Cut) do nothing there.
 xdotool key Delete
 sleep 1
-[ ! -e "$D/Archive" ] && [ -d "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Delete didn't trash the new folder"
-echo "ok: New folder, then Delete moved it to the trash"
-xdotool key ctrl+z
-sleep 1
-[ -d "$D/Archive" ] && [ ! -e "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Ctrl+Z didn't bring the folder back from the trash"
-echo "ok: Ctrl+Z brought it back from the trash"
+[ -d "$D/Archive" ] && [ ! -e "$XDG_DATA_HOME/Trash/files/Archive" ] || fail "Delete in the picker trashed the new folder"
+echo "ok: New folder made one, and Delete in the picker left it alone"
 # A name clash: q3.ods is copied into Archive, which has an older q3.ods. The question shows,
 # Replace sends the old one to the trash, and Ctrl+Z puts everything back.
 printf 'old numbers\n' > "$D/Archive/q3.ods"

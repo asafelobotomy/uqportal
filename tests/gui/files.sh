@@ -187,6 +187,7 @@ echo "ok: Enter on a text file started the app set for text files with that file
 # 7. The trash: Delete sends a file there, Restore brings it back, Delete in the trash asks first.
 in_trash() { find "$XDG_DATA_HOME/Trash/files" "$XDG_DATA_HOME/Trash/info" -mindepth 1 2>/dev/null | wc -l; }
 side_trash() { xdotool mousemove 70 $((r0 + 145)) click 1; expect_title Trash "the Trash place didn't open"; sleep 0.6; }
+t0=$((r0 + 44)) # the trash's first row, below its "Empty trash…" bar
 xdotool mousemove 420 $((r0 + 68)) click 1 # budget.ods
 sleep 0.3
 xdotool key Delete
@@ -194,7 +195,7 @@ for _ in $(seq 25); do [ -e "$D/budget.ods" ] || break; sleep 0.2; done
 [ ! -e "$D/budget.ods" ] || fail "Delete didn't move budget.ods to the trash"
 side_trash
 shot 35-trash
-xdotool mousemove 420 "$r0" click 3
+xdotool mousemove 420 "$t0" click 3
 sleep 0.5
 shot 36-trash-menu
 xdotool mousemove_relative 30 16 click 1 # Restore, the first entry
@@ -209,7 +210,7 @@ sleep 0.3
 xdotool key Delete
 for _ in $(seq 25); do [ -e "$D/budget.ods" ] || break; sleep 0.2; done
 side_trash
-xdotool mousemove 420 "$r0" click 1
+xdotool mousemove 420 "$t0" click 1
 sleep 0.3
 xdotool key Delete
 sleep 0.6
@@ -275,11 +276,11 @@ xdotool key Return
 [ "$(waitfile "$work/scanned")" = "$D/notes.txt" ] || fail "the app's right-click entry didn't run on the file: $(cat "$work/scanned" 2>/dev/null)"
 echo "ok: an app's own right-click entry ran on the selected file"
 
-# 10. A new file from a template: the right-click menu's New from template, then a name.
-menu_on_notes
-xdotool mousemove 500 ${TPL_Y:-542} # New from template, with the menu held at the window's foot
+# 10. A new file from a template: right-click on empty space (the folder's own menu), New from
+# template (its third entry), then a name.
+xdotool mousemove 420 $((r0 + 400)) click 3
 sleep 0.6
-xdotool click 1
+xdotool key Down Down Down Right
 sleep 0.6
 shot 43-new-from-template
 xdotool key Return # Letter.txt, the only template
