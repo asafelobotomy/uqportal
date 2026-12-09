@@ -111,7 +111,7 @@ Window {
             rowSpacing: Theme.gapIn
 
             Key { text: "Printer" }
-            ComboBox {
+            UqCombo {
                 id: printerBox
                 Layout.fillWidth: true
                 model: win.printerList.map(p => p.location ? p.label + " (" + p.location + ")" : p.label)
@@ -129,7 +129,7 @@ Window {
                 Accessible.name: "File"
             }
             Key { text: "Format"; visible: win.fileOut && win.req.formats.length > 1 }
-            ComboBox {
+            UqCombo {
                 id: format
                 Layout.fillWidth: true
                 visible: win.fileOut && win.req.formats.length > 1
@@ -159,7 +159,7 @@ Window {
             Key { text: "Pages" }
             RowLayout {
                 spacing: Theme.gap
-                ComboBox {
+                UqCombo {
                     id: pagesBox
                     model: win.pageKinds.map(k => k.label)
                     currentIndex: win.indexOf(win.pageKinds, "id", win.start.pages)
@@ -178,7 +178,7 @@ Window {
             }
 
             Key { text: "Only print" }
-            ComboBox {
+            UqCombo {
                 id: pageSet
                 Layout.fillWidth: true
                 model: ["All sheets", "Odd pages", "Even pages"]
@@ -188,7 +188,7 @@ Window {
             }
 
             Key { text: "Pages per sheet" }
-            ComboBox {
+            UqCombo {
                 id: numberUp
                 Layout.fillWidth: true
                 model: ["1", "2", "4", "6", "9", "16"]
@@ -198,7 +198,7 @@ Window {
             }
 
             Key { text: "Paper" }
-            ComboBox {
+            UqCombo {
                 id: paperBox
                 Layout.fillWidth: true
                 model: win.paperList.map(p => p.display)
@@ -208,7 +208,7 @@ Window {
             }
 
             Key { text: "Orientation" }
-            ComboBox {
+            UqCombo {
                 id: orientation
                 Layout.fillWidth: true
                 model: ["Portrait", "Landscape"]
@@ -218,7 +218,7 @@ Window {
             }
 
             Key { text: "Two-sided"; visible: win.printer.duplex }
-            ComboBox {
+            UqCombo {
                 id: duplex
                 Layout.fillWidth: true
                 visible: win.printer.duplex

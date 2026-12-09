@@ -192,9 +192,43 @@ Item {
             host.rowActivated(row);
     }
 
+    // The trash says how to empty it, where it shows, not only on the right-click menu.
+    Rectangle {
+        id: trashBar
+        visible: pane.trash && !!pane.host.manager
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: visible ? 44 : 0
+        color: Theme.surface
+        Txt {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.gapOut
+            anchors.right: emptyBtn.left
+            anchors.verticalCenter: parent.verticalCenter
+            elide: Text.ElideRight
+            muted: true
+            small: true
+            text: pane.model.count === 0 ? "The trash is empty." : "Things here can be restored until the trash is emptied."
+        }
+        Btn {
+            id: emptyBtn
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.gapOut
+            anchors.verticalCenter: parent.verticalCenter
+            implicitHeight: 30
+            text: "Empty trash…"
+            iconName: "edit-delete"
+            enabled: pane.model.count > 0
+            onClicked: pane.host.actions.emptyTrash()
+        }
+    }
     FileList {
         id: list
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.top: trashBar.bottom
         dialog: pane
         folderModel: model
         onListFocusChanged: if (listFocus) pane.focused()

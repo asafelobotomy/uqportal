@@ -11,7 +11,8 @@ MenuItem {
     property string keys
     property bool current: false
 
-    implicitWidth: 260
+    // Wide enough for its text ("Undo move to trash “a long name”"), within reason.
+    implicitWidth: Math.min(440, Math.max(260, contentItem.implicitWidth + leftPadding + rightPadding))
     implicitHeight: 32
     leftPadding: 10
     rightPadding: 12
@@ -31,7 +32,7 @@ MenuItem {
             text: item.checkable && item.checked ? "✓" : ""
             color: item.current ? pick.ink : Theme.accent
         }
-        Txt { Layout.fillWidth: true; text: item.text; color: pick.ink }
+        Txt { Layout.fillWidth: true; text: item.text; color: pick.ink; elide: Text.ElideMiddle }
         Txt { text: item.keys; small: true; color: pick.inkMuted }
     }
 }

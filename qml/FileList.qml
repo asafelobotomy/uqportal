@@ -156,7 +156,7 @@ Rectangle {
             } else if (event.key === Qt.Key_Space && !(event.modifiers & Qt.ControlModifier)) {
                 pane.dialog.quickLook();
                 event.accepted = true;
-            } else if (event.text.length === 1 && event.text >= " " && !(event.modifiers & Qt.ControlModifier)) {
+            } else if (event.text.length === 1 && event.text >= " " && event.text !== "\x7f" && !(event.modifiers & Qt.ControlModifier)) {
                 pane.dialog.typeAhead(event.text);
                 event.accepted = true;
             }

@@ -101,7 +101,7 @@ Rectangle {
                         id: comboChoice
                         RowLayout {
                             Txt { text: modelData.label }
-                            ComboBox {
+                            UqCombo {
                                 model: modelData.options.map(o => o.label)
                                 currentIndex: Math.max(0, modelData.options.findIndex(o => o.id === modelData.initial))
                                 onActivated: i => foot.dialog.choiceValues[modelData.id] = modelData.options[i].id
@@ -111,7 +111,7 @@ Rectangle {
                 }
             }
             Item { Layout.fillWidth: true }
-            ComboBox {
+            UqCombo {
                 id: filterBox
                 visible: foot.dialog.req.filters.length > 0
                 Layout.preferredWidth: 220
