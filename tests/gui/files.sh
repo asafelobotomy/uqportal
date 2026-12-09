@@ -247,7 +247,9 @@ sleep 0.3
 echo "ok: Properties opened from Alt+Enter and from another app's request"
 
 # 9. Open with, Always open with, and an app's own entry, from the right-click menu by keys.
-menu_on_notes() { xdotool mousemove 420 $((r0 + 68)) click 3; sleep 0.6; }
+# The pointer leaves the menu once it is open: the menu is taller than the window and moves up,
+# and a row left under the pointer would take the keyboard's place.
+menu_on_notes() { xdotool mousemove 420 $((r0 + 68)) click 3; sleep 0.4; xdotool mousemove 1260 790; sleep 0.3; }
 waitfile() { for _ in $(seq 25); do [ -f "$1" ] && break; sleep 0.2; done; cat "$1" 2>/dev/null || true; }
 menu_on_notes
 xdotool key Down Down Right # Open, Open with (Open in new tab is for folders)
