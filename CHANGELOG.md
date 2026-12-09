@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.0
+
+Privacy, from the 2026-12-09 audit.
+
+- **Thumbnails don't outlive the trash or a drive.** Pictures and videos in the trash, on a plugged-in drive (USB stick, card) or on an unlocked encrypted drive still get thumbnails, but they are no longer saved in `~/.cache/thumbnails`, where they stayed after the trash was emptied, the stick pulled out or the drive locked again. They are made when shown and kept in memory only.
+- **Thumbnailers run in a sandbox.** The programs that make thumbnails of videos, PDFs and fonts (ffmpegthumbnailer, poppler and the like) read whatever lands in a folder you open, so a crafted file could attack them. When bubblewrap is installed they now run without network, with the system read-only and the home folder hidden: they see only the one file and write only their picture. Without bubblewrap they run as before.
+- **Recent can be hidden.** Recent lists the files apps used lately, and every app's file picker showed it, whichever app asked. A new switch, "Show Recent in the side list" (`show_recent`, on the uQ Settings page), takes it out of the file manager and every picker.
+
 ## 0.15.0
 
 The side list, tabs and list catch up with other file managers (2026-12-09 audit).

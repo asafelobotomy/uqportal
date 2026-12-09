@@ -83,6 +83,8 @@ const QList<Key> &keys()
          QStringLiteral("In the file manager, one click opens a file or folder (Ctrl+click picks it)")},
         {QStringLiteral("confirm_trash"), QStringLiteral("false"), kBool,
          QStringLiteral("In the file manager, ask before moving things to the trash")},
+        {QStringLiteral("show_recent"), QStringLiteral("true"), kBool,
+         QStringLiteral("Show Recent, the files apps used lately, in the side list (every app's file picker too)")},
         {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
          QStringLiteral("Open where the app last picked a file, or always in your home folder")},
     };

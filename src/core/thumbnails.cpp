@@ -1,6 +1,7 @@
 #include "thumbnails.h"
 #include "execline.h"
 #include "mounts.h"
+#include "trash.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -103,6 +104,23 @@ QImage fromQt(const QString &path, int px)
     return img;
 }
 
+// bubblewrap, when it is installed and works here (a container may forbid what it needs): it is
+// tried once, and a thumbnailer then runs without it rather than not at all.
+QString bwrapPath()
+{
+    static const QString found = [] {
+        const QString b = QStandardPaths::findExecutable(QStringLiteral("bwrap"));
+        if (b.isEmpty())
+            return QString();
+        QProcess p;
+        p.setStandardOutputFile(QProcess::nullDevice());
+        p.setStandardErrorFile(QProcess::nullDevice());
+        p.start(b, sandboxed({QStringLiteral("true")}, QString(), QString(), b, QDir::homePath()));
+        return p.waitForFinished(5000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0 ? b : QString();
+    }();
+    return found;
+}
+
 QImage fromThumbnailer(const Thumbnailer &t, const QString &path, int px)
 {
     QTemporaryDir tmp;
@@ -114,6 +132,7 @@ QImage fromThumbnailer(const Thumbnailer &t, const QString &path, int px)
                                             {QLatin1Char('o'), outFile}, {QLatin1Char('s'), QString::number(px)}});
     if (args.isEmpty())
         return {};
+    args = sandboxed(args, path, tmp.path(), bwrapPath(), QDir::homePath());
     QProcess p;
     p.setProcessEnvironment(execline::environment());
     p.setStandardOutputFile(QProcess::nullDevice());
@@ -149,6 +168,34 @@ QString sizeDir(const QString &root, int px)
 {
     const char *name = px <= 128 ? "normal" : px <= 256 ? "large" : px <= 512 ? "x-large" : "xx-large";
     return root + QLatin1Char('/') + QLatin1String(name);
+}
+
+bool leavesNoTrace(const QString &path, const QString &cache)
+{
+    for (const QString &dir : trash::dirs())
+        if (path.startsWith(dir + QLatin1Char('/')))
+            return true;
+    return mounts::leavesNoTrace(path, cache);
+}
+
+QStringList sandboxed(const QStringList &args, const QString &file, const QString &outDir, const QString &bwrap,
+                      const QString &home)
+{
+    if (bwrap.isEmpty() || args.isEmpty())
+        return args;
+    const QString ro = QStringLiteral("--ro-bind"), tmpfs = QStringLiteral("--tmpfs");
+    QStringList b = {bwrap, ro, QStringLiteral("/"), QStringLiteral("/"), QStringLiteral("--dev"), QStringLiteral("/dev"),
+                     QStringLiteral("--proc"), QStringLiteral("/proc"), tmpfs, QStringLiteral("/tmp"),
+                     tmpfs, QStringLiteral("/run")};
+    if (!home.isEmpty() && home != QLatin1String("/"))
+        b << tmpfs << home;
+    if (!file.isEmpty())
+        b << ro << file << file;
+    if (!outDir.isEmpty())
+        b << QStringLiteral("--bind") << outDir << outDir;
+    b << QStringLiteral("--unshare-all") << QStringLiteral("--die-with-parent") << QStringLiteral("--new-session")
+      << QStringLiteral("--") << args;
+    return b;
 }
 
 QString cacheRoot()
@@ -190,13 +237,19 @@ QImage get(const QString &path, const QString &mime, int px)
         img = fi.size() <= kMaxPictureBytes ? fromQt(path, tier) : QImage();
     else if (const Thumbnailer *t = thumbnailerFor(mime))
         img = fromThumbnailer(*t, path, tier);
+    // Nothing about a file in the trash, on a plugged-in drive or an unlocked encrypted one is
+    // written to the cache: it would outlive emptying the trash, pulling the drive out or
+    // locking it. Those thumbnails are made each time and kept in memory only.
+    const bool keep = !leavesNoTrace(path, root);
     if (img.isNull()) {
         QImage mark(1, 1, QImage::Format_ARGB32);
         mark.fill(Qt::transparent);
-        writeCached(mark, failed, path, mtime, fi.size());
+        if (keep)
+            writeCached(mark, failed, path, mtime, fi.size());
         return {};
     }
-    writeCached(img, cached, path, mtime, fi.size());
+    if (keep)
+        writeCached(img, cached, path, mtime, fi.size());
     return img.width() > px || img.height() > px ? img.scaled(px, px, Qt::KeepAspectRatio, Qt::SmoothTransformation) : img;
 }
 

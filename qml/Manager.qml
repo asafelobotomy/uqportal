@@ -277,6 +277,7 @@ Window {
                 Layout.fillHeight: true
                 current: win.folder
                 showTrash: true
+                showRecent: App.config.show_recent !== "false"
                 manageDrives: true
                 takesDrops: true
                 tabs: true

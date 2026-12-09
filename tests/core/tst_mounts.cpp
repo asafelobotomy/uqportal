@@ -34,6 +34,25 @@ private slots:
         QVERIFY(!mounts::isSlowType("fuse.portal"));
     }
 
+    void plugInAndEncryptedDrivesLeaveNoTrace()
+    {
+        const QString info =
+            "22 1 0:21 / / rw - ext4 /dev/mapper/luks-root rw\n"         // the system, encrypted
+            "30 22 0:22 / /home rw - btrfs /dev/nvme0n1p3 rw\n"
+            "40 30 8:17 / /run/media/u/STICK rw - exfat /dev/sdc1 rw\n"   // plugged in
+            "41 22 0:40 / /mnt/vault rw - ext4 /dev/mapper/luks-vault rw\n" // opened with a password
+            "42 22 0:41 / /mnt/data rw - ext4 /dev/sda1 rw\n";
+        const auto t = mounts::parse(info);
+        QCOMPARE(t[2].source, QString("/dev/sdc1"));
+        const QString home = "/home/u";
+        QVERIFY(mounts::leavesNoTrace("/run/media/u/STICK/a.png", home, t));
+        QVERIFY(mounts::leavesNoTrace("/mnt/vault/a.png", home, t));
+        QVERIFY(!mounts::leavesNoTrace("/mnt/data/a.png", home, t));
+        QVERIFY(!mounts::leavesNoTrace("/home/u/a.png", home, t));
+        // The encrypted system drive's own files may be cached on itself.
+        QVERIFY(!mounts::leavesNoTrace("/usr/share/a.png", "/root", t));
+    }
+
     void readOnlyFromEitherOptions()
     {
         // The new kernel NTFS driver opens a hibernated Windows drive read-only by itself: only

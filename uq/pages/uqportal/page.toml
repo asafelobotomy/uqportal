@@ -50,6 +50,11 @@ label = "Sort the other way round"
 keywords = ["reverse", "descending", "ascending", "oldest", "smallest", "z to a"]
 
 [[setting]]
+id = "show_recent"
+label = "Show Recent in the side list"
+keywords = ["recent", "privacy", "history", "recently used", "hide"]
+
+[[setting]]
 id = "start_in"
 label = "Start in"
 keywords = ["folder", "last folder", "home", "remember"]
@@ -115,4 +120,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid)$" }]
