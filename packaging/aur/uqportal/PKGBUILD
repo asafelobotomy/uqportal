@@ -4,7 +4,7 @@
 # published copy (version and checksum filled in, plus .SRCINFO) into its `aur` artifact.
 
 pkgname=uqportal
-pkgver=0.15.0
+pkgver=0.16.0
 pkgrel=1
 pkgdesc="uQ's file manager, file picker and Open with dialog (an xdg-desktop-portal backend) in the uQ theme"
 arch=('x86_64' 'aarch64')
@@ -15,6 +15,7 @@ makedepends=('cmake' 'ninja' 'qt6-tools')
 optdepends=('qt6-wayland: run natively on Wayland'
             'papirus-icon-theme: the icons uQ uses'
             'ffmpegthumbnailer: thumbnails of videos'
+            'bubblewrap: run thumbnailers in a sandbox'
             'udisks2: mount, unlock, eject, format and rename drives from the side list'
             'ntfsprogs: format, rename and check Windows (NTFS) drives'
             'exfatprogs: format, rename and check exFAT drives'

@@ -214,6 +214,15 @@ SettingsPage {
                 HelpTip { tip: "Ctrl+click and Shift+click still pick things without opening them." }
             }
             SwitchRow {
+                settingId: "show_recent"
+                label: "Show Recent in the side list"
+                highlight: page.highlight
+                value: page.value("show_recent") !== "false"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["show_recent", v ? "true" : "false"])
+                HelpTip { tip: "Recent lists the files apps used lately. Every app's file picker shows it, so turn it off to keep one app's files out of another's picker. Apps still keep their own list." }
+            }
+            SwitchRow {
                 settingId: "confirm_trash"
                 label: "Ask before moving things to the trash"
                 highlight: page.highlight

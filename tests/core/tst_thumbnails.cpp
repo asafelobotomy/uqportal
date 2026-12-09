@@ -5,6 +5,8 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
@@ -84,6 +86,59 @@ private slots:
         QVERIFY(thumbs::get(inCache, "image/png", 128).isNull());
         QVERIFY(thumbs::get(files.path(), "inode/directory", 128).isNull());
         QVERIFY(!thumbs::canThumb("application/x-nothing-reads-this"));
+    }
+
+    void nothingWrittenForTheTrash()
+    {
+        // A picture in the trash is shown but not cached.
+        qputenv("XDG_DATA_HOME", files.filePath("data").toUtf8());
+        const QString trashed = files.filePath("data/Trash/files/secret.png");
+        QVERIFY(QDir().mkpath(QFileInfo(trashed).absolutePath()));
+        QImage img(300, 200, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        QVERIFY(img.save(trashed));
+        QVERIFY(thumbs::leavesNoTrace(trashed, thumbs::cacheRoot()));
+        QVERIFY(!thumbs::get(trashed, "image/png", 128).isNull());
+        QVERIFY(!QFile::exists(thumbs::cachePath(thumbs::cacheRoot(), trashed, 128)));
+        QVERIFY(!thumbs::leavesNoTrace(files.filePath("pic.png"), thumbs::cacheRoot()));
+    }
+
+    void sandboxArgs()
+    {
+        const QStringList cmd = {"thumb", "-i", "/home/u/a b.mp4"};
+        QCOMPARE(thumbs::sandboxed(cmd, "/home/u/a b.mp4", "/tmp/x", "", "/home/u"), cmd);
+        const QStringList b = thumbs::sandboxed(cmd, "/home/u/a b.mp4", "/tmp/x", "/usr/bin/bwrap", "/home/u");
+        QCOMPARE(b.first(), QString("/usr/bin/bwrap"));
+        QCOMPARE(b.mid(b.indexOf("--") + 1), cmd);
+        // The home folder is hidden before the file is let back in, and only the output is writable.
+        QVERIFY(b.indexOf("/home/u") < b.indexOf("/home/u/a b.mp4"));
+        QCOMPARE(b.count("--bind"), 1);
+        QVERIFY(b.contains("--unshare-all"));
+    }
+
+    void sandboxHidesTheRest()
+    {
+        const QString bwrap = QStandardPaths::findExecutable("bwrap");
+        if (bwrap.isEmpty())
+            QSKIP("no bubblewrap here");
+        QTemporaryDir home, out;
+        const QString file = home.filePath("video.mp4"), other = home.filePath("other.txt");
+        for (const QString &f : {file, other}) {
+            QFile w(f);
+            QVERIFY(w.open(QIODevice::WriteOnly));
+            w.write("data");
+        }
+        const QString script = QString("cat '%1' > '%2/t' && ! cat '%3' 2>/dev/null && touch '%4/x'")
+                                   .arg(file, out.path(), other, home.path());
+        QStringList args = thumbs::sandboxed({"sh", "-c", script}, file, out.path(), bwrap, home.path());
+        QProcess p;
+        p.start(args.takeFirst(), args);
+        QVERIFY(p.waitForFinished(10000));
+        if (p.exitCode() != 0 && !QFile::exists(out.filePath("t")))
+            QSKIP("bubblewrap can't run here");
+        QCOMPARE(p.exitCode(), 0);
+        QVERIFY(QFile::exists(out.filePath("t")));
+        QVERIFY(!QFile::exists(home.filePath("x"))); // written to a throwaway home, not the real one
     }
 };
 

@@ -231,7 +231,7 @@ Window {
                 Layout.fillHeight: true
                 current: win.folder
                 // Recent holds files: no place to save into or to pick a folder from.
-                showRecent: req.kind === "open" && !req.directory
+                showRecent: req.kind === "open" && !req.directory && App.config.show_recent !== "false"
                 onPicked: path => win.go(path)
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }

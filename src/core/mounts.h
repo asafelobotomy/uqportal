@@ -13,6 +13,7 @@ struct Mount {
     QString point; // "/mnt/nas"
     QString type;  // "nfs4", "fuse.sshfs", "ext4"
     bool readOnly = false; // mounted read-only, or the filesystem itself went read-only
+    QString source; // "/dev/sdb1", "/dev/mapper/luks-…", "server:/share"
 };
 
 /// The mounts in mountinfo text (proc(5)): mount point, filesystem type and whether it is
@@ -28,6 +29,17 @@ QString typeOf(const QString &path, const QList<Mount> &table);
 
 /// Whether `path` is on a network or automounted filesystem, by this process's mount table.
 bool isSlow(const QString &path);
+
+/// The mount `path` is on, from `table` (the longest mount point that holds it); {} for none.
+Mount of(const QString &path, const QList<Mount> &table);
+
+/// Whether what is on `path`'s drive should leave no trace on `home`'s drive: `path` is on a
+/// different mount that is a drive plugged in (mounted under /run/media or /media) or opened
+/// from an encrypted one (a device-mapper source such as /dev/mapper/luks-…). Thumbnails of its
+/// files are then kept in memory only, so they don't outlive the drive being locked or pulled out.
+bool leavesNoTrace(const QString &path, const QString &home, const QList<Mount> &table);
+/// The same, by this process's mount table.
+bool leavesNoTrace(const QString &path, const QString &home);
 
 /// A look at a path that may not answer: `answered` is false when it took longer than allowed.
 struct Probe {

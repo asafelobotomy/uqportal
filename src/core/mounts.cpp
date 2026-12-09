@@ -56,7 +56,8 @@ QList<Mount> parse(const QString &mountinfo)
         const auto ro = [](const QString &opts) { return opts.split(QLatin1Char(',')).contains(QStringLiteral("ro")); };
         // A filesystem the kernel opened read-only on its own (Windows hibernated) says so only
         // in its super options, the last field.
-        out << Mount{unescape(f[4]), f[dash + 1], ro(f[5]) || (dash + 3 < f.size() && ro(f[dash + 3]))};
+        out << Mount{unescape(f[4]), f[dash + 1], ro(f[5]) || (dash + 3 < f.size() && ro(f[dash + 3])),
+                     dash + 2 < f.size() ? unescape(f[dash + 2]) : QString()};
     }
     return out;
 }
@@ -75,27 +76,53 @@ bool isSlowType(const QString &type)
     return slow.contains(type);
 }
 
-QString typeOf(const QString &path, const QList<Mount> &table)
+Mount of(const QString &path, const QList<Mount> &table)
 {
-    QString best, type;
+    Mount best;
+    bool found = false;
     for (const Mount &m : table) {
         const bool holds = path == m.point || m.point == QLatin1String("/")
                            || path.startsWith(m.point + QLatin1Char('/'));
         // Later lines win a tie: a mount over another one at the same point hides it.
-        if (holds && m.point.size() >= best.size()) {
-            best = m.point;
-            type = m.type;
+        if (holds && (!found || m.point.size() >= best.point.size())) {
+            best = m;
+            found = true;
         }
     }
-    return type;
+    return best;
 }
+
+QString typeOf(const QString &path, const QList<Mount> &table)
+{
+    return of(path, table).type;
+}
+
+bool leavesNoTrace(const QString &path, const QString &home, const QList<Mount> &table)
+{
+    const Mount m = of(path, table);
+    if (m.point.isEmpty() || m.point == of(home, table).point)
+        return false;
+    const bool plugged = m.point.startsWith(QLatin1String("/run/media/")) || m.point.startsWith(QLatin1String("/media/"));
+    const bool sealed = m.source.startsWith(QLatin1String("/dev/mapper/")) || m.source.startsWith(QLatin1String("/dev/dm-"));
+    return plugged || sealed;
+}
+
+namespace {
+QList<Mount> table()
+{
+    QFile f(QStringLiteral("/proc/self/mountinfo"));
+    return f.open(QIODevice::ReadOnly) ? parse(QString::fromUtf8(f.readAll())) : QList<Mount>();
+}
+} // namespace
 
 bool isSlow(const QString &path)
 {
-    QFile f(QStringLiteral("/proc/self/mountinfo"));
-    if (!f.open(QIODevice::ReadOnly))
-        return false;
-    return isSlowType(typeOf(path, parse(QString::fromUtf8(f.readAll()))));
+    return isSlowType(typeOf(path, table()));
+}
+
+bool leavesNoTrace(const QString &path, const QString &home)
+{
+    return leavesNoTrace(path, home, table());
 }
 
 Probe probe(const QString &path, int ms)

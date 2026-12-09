@@ -32,13 +32,23 @@ QString cacheRoot();
 /// The cache file for `path` at `px`: the MD5 of its file:// URI, ".png".
 QString cachePath(const QString &cacheRoot, const QString &path, int px);
 
+/// Whether nothing about `path` may be written to the cache at `cache`: it is in a trash, on a
+/// plugged-in drive or on an unlocked encrypted one (mounts::leavesNoTrace).
+bool leavesNoTrace(const QString &path, const QString &cache);
+
+/// A thumbnailer's command `args` run inside bubblewrap (`bwrap`, its path): the system read-only,
+/// the home folder, /run and /tmp hidden, no network, no other processes; only `file` can be
+/// read and only `outDir` written. `args` as they are when `bwrap` is "".
+QStringList sandboxed(const QStringList &args, const QString &file, const QString &outDir, const QString &bwrap,
+                      const QString &home);
+
 /// Whether a thumbnail can be made for this MIME type (Qt reads it, or a thumbnailer does).
 bool canThumb(const QString &mime);
 
 /// The thumbnail of `path` (its type `mime`), at most `px` on its longer side: from the cache
 /// when it is as new as the file, else made now and cached. A null image when none can be made
 /// (failures are remembered, as the standard says, until the file changes). Files on network
-/// mounts get only what is cached already.
+/// mounts get only what is cached already. Thumbnailers run sandboxed when bubblewrap is there.
 QImage get(const QString &path, const QString &mime, int px);
 
 } // namespace uqportal::thumbs
