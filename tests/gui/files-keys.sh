@@ -20,6 +20,8 @@ for _ in $(seq 25); do [ -e "$D/Archive/old.txt" ] || break; sleep 0.2; done
 # A bookmark (Ctrl+D) is renamed and removed from its right-click menu in the side list: Home,
 # Recent, Documents, Music, Pictures, Trash, then the Bookmarks heading and Archive.
 bookmarks="$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
+xdotool mousemove 540 450 click 1 # the empty list has the keyboard again after the question
+sleep 0.3
 xdotool key ctrl+d
 for _ in $(seq 25); do grep -qx "file://$D/Archive" "$bookmarks" 2>/dev/null && break; sleep 0.2; done
 grep -qx "file://$D/Archive" "$bookmarks" || fail "Ctrl+D didn't bookmark Archive: $(cat "$bookmarks" 2>/dev/null)"
