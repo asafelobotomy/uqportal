@@ -282,6 +282,14 @@ function browsesArchive(apps) {
     return apps.length === 0 || apps[0].id.replace(/\.desktop$/, "") === "io.github.asafelobotomy.uqportal.archives";
 }
 
+/// An archive's name without its ending, for the folder it is taken out into:
+/// "archive:/a/photos.tar.gz" is "photos".
+function archiveStem(address) {
+    var name = address.slice(address.lastIndexOf("/") + 1);
+    var m = /\.(tar\.[a-z0-9]+|t[gbx]z2?|tzst|[a-z0-9]+)$/i.exec(name);
+    return m && m.index > 0 ? name.slice(0, m.index) : name;
+}
+
 /// What a tab (and the window) is called for `folder`. `net` is {top, name} for a folder on
 /// the network (App.network.placeFor).
 function tabTitle(folder, home, net) {

@@ -46,6 +46,13 @@ public:
     Q_INVOKABLE void transfer(const QStringList &paths, const QString &folder, bool move);
     /// Queues the unpacking of each archive in `paths` into `folder` (packing.h).
     Q_INVOKABLE void extract(const QStringList &paths, const QString &folder);
+    /// Queues taking `picked` (addresses in one archive, archivefs.h) out into `folder`, each
+    /// under its own name; the archive's top address takes out all of it. `folder` is made
+    /// when it isn't there.
+    Q_INVOKABLE void extractPicked(const QStringList &picked, const QString &folder);
+    /// Takes the file at `address` (in an archive) out into a folder of its own in /tmp, and
+    /// then says so with unpackedToOpen(). Nothing to undo.
+    Q_INVOKABLE void openFromArchive(const QString &address);
     /// Queues the packing of `paths` into a new archive `name` ("x.zip", "x.tar.gz", …) in `folder`.
     Q_INVOKABLE void pack(const QStringList &paths, const QString &folder, const QString &name);
     /// Whether `path` is named like an archive extract() can unpack.
@@ -90,14 +97,17 @@ signals:
     /// `error` is "" when everything was copied or moved; `note` says what was skipped or that
     /// it was cancelled.
     void finished(const QString &error, const QString &folder, const QString &note);
+    /// openFromArchive(`address`)'s file is ready at `path`.
+    void unpackedToOpen(const QString &address, const QString &path, const QString &mime);
 
 private:
     struct Plan {
-        enum Kind { Copy, Move, Extract, Pack };
+        enum Kind { Copy, Move, Extract, Pack, Open };
         QStringList paths;
-        QString folder;
+        QString folder; // Open: the address the file has in the archive
         Kind kind = Copy;
-        QString name; // Pack: the archive to make
+        QString name;       // Pack: the archive to make
+        QStringList picked; // Extract, Open: the things in the archive (archivefs.h), or all of it
     };
     struct Done {
         QString label;

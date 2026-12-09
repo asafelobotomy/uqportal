@@ -1,20 +1,26 @@
 #include "archivefs.h"
+#include "archivefs_p.h"
+#include "packing.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QMutex>
+#include <QScopeGuard>
 
 #include <archive.h>
 #include <archive_entry.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace uqportal::archivefs {
 
-namespace {
+namespace detail {
 
-/// `path` as "a/b/c": no "./", no leading or trailing slash. Empty for a path with ".." in it.
-QString cleaned(const QString &path, bool *bad = nullptr)
+QString cleaned(const QString &path, bool *bad)
 {
     QStringList parts;
     for (const QString &p : path.split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
@@ -38,6 +44,27 @@ QString nameOf(archive_entry *e)
     return raw ? QFile::decodeName(raw) : QString();
 }
 
+Reader::Reader(const QString &path)
+{
+    archive_read_support_filter_all(a);
+    archive_read_support_format_all(a);
+    ok = archive_read_open_filename(a, QFile::encodeName(path).constData(), 64 * 1024) == ARCHIVE_OK;
+}
+
+bool saysLocked(const QString &error)
+{
+    return error.contains(QLatin1String("assphrase"), Qt::CaseInsensitive)
+        || error.contains(QLatin1String("ncrypt"), Qt::CaseInsensitive);
+}
+
+QString quoted(const QString &name) { return QStringLiteral("“%1”").arg(name); }
+
+} // namespace detail
+
+using namespace detail;
+
+namespace {
+
 struct Cached {
     QString archive;
     QDateTime modified;
@@ -51,12 +78,10 @@ QList<Cached> cache; // newest first
 Listing read(const QString &path, const std::function<bool()> &cancelled)
 {
     Listing out;
-    archive *a = archive_read_new();
-    archive_read_support_filter_all(a);
-    archive_read_support_format_all(a);
-    if (archive_read_open_filename(a, QFile::encodeName(path).constData(), 64 * 1024) != ARCHIVE_OK) {
-        out.error = QString::fromLocal8Bit(archive_error_string(a));
-        archive_read_free(a);
+    Reader r(path);
+    if (!r.ok) {
+        out.error = r.error();
+        out.locked = saysLocked(out.error);
         return out;
     }
     QHash<QString, qsizetype> at;
@@ -70,15 +95,14 @@ Listing read(const QString &path, const std::function<bool()> &cancelled)
         }
     };
     archive_entry *e = nullptr;
-    int r;
-    while ((r = archive_read_next_header(a, &e)) == ARCHIVE_OK || r == ARCHIVE_WARN) {
-        if (cancelled && cancelled()) {
-            archive_read_free(a);
+    int got;
+    while ((got = archive_read_next_header(r.a, &e)) == ARCHIVE_OK || got == ARCHIVE_WARN) {
+        if (cancelled && cancelled())
             return {};
-        }
         bool bad = false;
         Entry item;
         item.path = cleaned(nameOf(e), &bad);
+        out.climbsOut |= bad;
         if (bad || item.path.isEmpty())
             continue;
         item.dir = archive_entry_filetype(e) == AE_IFDIR;
@@ -98,12 +122,10 @@ Listing read(const QString &path, const std::function<bool()> &cancelled)
         }
         put(item);
     }
-    if (r != ARCHIVE_EOF) {
-        out.error = QString::fromLocal8Bit(archive_error_string(a));
-        out.locked = out.error.contains(QLatin1String("assphrase"), Qt::CaseInsensitive)
-                     || out.error.contains(QLatin1String("ncrypt"), Qt::CaseInsensitive);
+    if (got != ARCHIVE_EOF) {
+        out.error = r.error();
+        out.locked = saysLocked(out.error);
     }
-    archive_read_free(a);
     return out;
 }
 

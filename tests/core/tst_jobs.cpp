@@ -4,6 +4,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -58,6 +59,39 @@ private slots:
         QVERIFY(QFile::exists(d.filePath("f")));
         QCOMPARE(jobs.undoLabel(), QString());
         QVERIFY(!jobs.undo().isEmpty());
+    }
+
+    void thingsComeOutOfAnArchive()
+    {
+        QTemporaryDir d;
+        QDir().mkpath(d.filePath("src/docs"));
+        touch(d.filePath("src/docs/a.txt"), "alpha");
+        touch(d.filePath("src/b.txt"), "beta");
+        QProcess tar;
+        tar.setWorkingDirectory(d.filePath("src"));
+        tar.start("bsdtar", {"--format", "zip", "-cf", d.filePath("x.zip"), "docs", "b.txt"});
+        QVERIFY(tar.waitForFinished() && tar.exitCode() == 0);
+        const QString top = "archive:" + d.filePath("x.zip");
+        Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
+        QSignalSpy opened(&jobs, &Jobs::unpackedToOpen);
+        jobs.extractPicked({top + "//docs/a.txt"}, d.filePath("to"));
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 1, 5000);
+        QCOMPARE(done.at(0).at(0).toString(), QString());
+        QCOMPARE(slurp(d.filePath("to/a.txt")), QByteArray("alpha"));
+        QCOMPARE(jobs.undoLabel(), QString("Unpacking of “to”"));
+        QCOMPARE(jobs.undo(), QString());
+        QVERIFY(!QFileInfo::exists(d.filePath("to")));
+
+        jobs.openFromArchive(top + "//b.txt");
+        QTRY_COMPARE_WITH_TIMEOUT(opened.size(), 1, 5000);
+        QCOMPARE(opened.at(0).at(0).toString(), top + "//b.txt");
+        const QString path = opened.at(0).at(1).toString();
+        QCOMPARE(QFileInfo(path).fileName(), QString("b.txt"));
+        QCOMPARE(slurp(path), QByteArray("beta"));
+        QCOMPARE(opened.at(0).at(2).toString(), QString("text/plain"));
+        QVERIFY(jobs.undoLabel().isEmpty());
+        QDir(QFileInfo(path).absolutePath()).removeRecursively();
     }
 
     void aClashWaitsForItsAnswer()

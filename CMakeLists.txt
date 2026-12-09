@@ -52,7 +52,7 @@ add_library(uqportal_core STATIC
     src/core/transfer.cpp src/core/transfer.h
     src/core/journal.cpp src/core/journal.h
     src/core/packing.cpp src/core/packing.h
-    src/core/archivefs.cpp src/core/archivefs.h
+    src/core/archivefs.cpp src/core/archivefs.h src/core/archivefs_p.h src/core/archiveunpack.cpp
     src/core/trash.cpp src/core/trash.h
     src/core/props.cpp src/core/props.h
     src/core/jobs.cpp src/core/jobs.h

@@ -1,4 +1,5 @@
 #include "packing.h"
+#include "archivefs.h"
 
 #include <QDir>
 #include <QDirIterator>
@@ -42,20 +43,15 @@ QString tool() { return QStandardPaths::findExecutable(QStringLiteral("bsdtar"))
 QString quoted(const QString &name) { return QStringLiteral("“%1”").arg(name); }
 
 /// bsdtar's last word on what went wrong, as a sentence of ours.
-QString reason(const QString &err, const QString &name, bool unpacking)
+QString reason(const QString &err, const QString &name)
 {
-    if (err.contains(QLatin1String("assphrase"), Qt::CaseInsensitive) || err.contains(QLatin1String("ncrypt")))
-        return QStringLiteral("%1 is locked with a password, which uQportal can't open yet.").arg(quoted(name));
     if (err.contains(QLatin1String("No space left")))
         return QStringLiteral("There isn't enough room here for %1.").arg(quoted(name));
-    if (err.contains(QLatin1String("Unrecognized archive format")))
-        return QStringLiteral("%1 isn't an archive uQportal can read, or it is damaged.").arg(quoted(name));
     QString last;
     for (const QString &line : err.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
         if (line.startsWith(QLatin1String("bsdtar: ")) && !line.contains(QLatin1String("Error exit delayed")))
             last = line.mid(8);
-    const QString what = unpacking ? QStringLiteral("Couldn't unpack %1") : QStringLiteral("Couldn't make %1");
-    return what.arg(quoted(name)) + (last.isEmpty() ? QStringLiteral(".") : QStringLiteral(": ") + last);
+    return QStringLiteral("Couldn't make %1").arg(quoted(name)) + (last.isEmpty() ? QStringLiteral(".") : QStringLiteral(": ") + last);
 }
 
 struct Ran {
@@ -105,26 +101,6 @@ Ran run(const QStringList &args, qint64 total, const QString &name, const transf
     return r;
 }
 
-/// How many things `archive` holds, or 0 when it can't be listed.
-qint64 countIn(const QString &archive, const transfer::Hooks &hooks)
-{
-    QProcess p;
-    p.setStandardInputFile(QProcess::nullDevice());
-    p.setStandardErrorFile(QProcess::nullDevice());
-    p.start(tool(), {QStringLiteral("--passphrase"), QStringLiteral("-"), QStringLiteral("-tf"), archive});
-    qint64 n = 0;
-    while (p.state() != QProcess::NotRunning || p.bytesAvailable() > 0) {
-        if (hooks.cancelled && hooks.cancelled()) {
-            p.kill();
-            p.waitForFinished(5000);
-            return 0;
-        }
-        if (p.bytesAvailable() > 0 || p.waitForReadyRead(100))
-            n += p.readAllStandardOutput().count('\n');
-    }
-    return n;
-}
-
 qint64 countOf(const QStringList &paths)
 {
     qint64 n = 0;
@@ -153,15 +129,6 @@ QString partFor(const QString &folder, const QString &name)
     return part;
 }
 
-/// Removes a folder that bsdtar filled, read-only folders in it included.
-void discard(const QString &dir)
-{
-    QDirIterator it(dir, QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDirIterator::Subdirectories);
-    while (it.hasNext())
-        QFile::setPermissions(it.next(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    QDir(dir).removeRecursively();
-}
-
 Result failed(const QString &error)
 {
     Result r;
@@ -185,47 +152,9 @@ QString stem(const QString &name)
     return e.isEmpty() ? name : name.left(name.size() - e.size());
 }
 
-Result extract(const QString &archive, const QString &folder, const transfer::Hooks &hooks)
+Result extract(const QString &archive, const QString &folder, const transfer::Hooks &hooks, bool *locked)
 {
-    const QString name = QFileInfo(archive).fileName();
-    if (tool().isEmpty())
-        return failed(QStringLiteral("Unpacking needs bsdtar (the libarchive package), which isn't installed."));
-    if (!QFileInfo(folder).isWritable())
-        return failed(QStringLiteral("Nothing can be unpacked here: this folder can't be changed."));
-    const qint64 total = countIn(archive, hooks);
-    const QString part = partFor(folder, stem(name));
-    if (!QDir().mkdir(part))
-        return failed(QStringLiteral("Couldn't unpack %1: this folder can't be written to.").arg(quoted(name)));
-    // bsdtar itself refuses "..", absolute paths and writing through links (no -P here). A dash
-    // as the password keeps it from asking on a terminal: a locked archive fails instead.
-    const Ran ran = run({QStringLiteral("--passphrase"), QStringLiteral("-"), QStringLiteral("-xvf"), archive,
-                         QStringLiteral("-C"), part},
-                        total, name, hooks);
-    Result r;
-    if (!ran.ok) {
-        discard(part);
-        r.cancelled = ran.cancelled;
-        if (!ran.cancelled)
-            r.error = reason(ran.err, name, true);
-        return r;
-    }
-    const QDir got(part);
-    const QStringList tops = got.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
-    if (tops.isEmpty()) {
-        discard(part);
-        return failed(QStringLiteral("%1 is empty.").arg(quoted(name)));
-    }
-    // One thing at the top comes out as itself; several stay together in a folder.
-    const bool single = tops.size() == 1;
-    const QString to = QDir(folder).filePath(transfer::freeName(folder, single ? tops.first() : stem(name)));
-    if (!QFile::rename(single ? got.filePath(tops.first()) : part, to)) {
-        discard(part);
-        return failed(QStringLiteral("Couldn't unpack %1: its contents couldn't be given a name here.").arg(quoted(name)));
-    }
-    if (single)
-        QDir().rmdir(part);
-    r.steps << Step{Step::Created, QString(), to, -1, {}};
-    return r;
+    return archivefs::unpack(archive, {}, folder, hooks, locked);
 }
 
 Result pack(const QStringList &paths, const QString &folder, const QString &name, const transfer::Hooks &hooks)
@@ -263,7 +192,7 @@ Result pack(const QStringList &paths, const QString &folder, const QString &name
         QFile::remove(part);
         r.cancelled = ran.cancelled;
         if (!ran.cancelled)
-            r.error = reason(ran.err, name, false);
+            r.error = reason(ran.err, name);
         return r;
     }
     const QFileInfo made(to);

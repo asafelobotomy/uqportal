@@ -1,9 +1,11 @@
 // The inside of an archive, read like a folder: "archive:/home/me/photos.zip" is its top and
 // "archive:/home/me/photos.zip//2025/May" a folder in it. libarchive reads it in this process,
-// so zip, 7z, rar, tar and its compressed kinds, cab and iso all list the same way. Nothing in
-// an archive is changed here. Runs on the calling thread (FolderModel calls it away from the
-// window's). Qt Core only.
+// so zip, 7z, rar, tar and its compressed kinds, cab and iso all list and unpack the same way.
+// Nothing in an archive is changed here. Runs on the calling thread (FolderModel and Jobs call
+// it away from the window's). Qt Core only.
 #pragma once
+
+#include "transfer.h"
 
 #include <QDateTime>
 #include <QList>
@@ -42,12 +44,13 @@ struct Entry {
 };
 
 /// What an archive holds. Folders that only show in the paths of what is in them are added.
-/// Entries with ".." in their path are left out. `locked` when it can't even be listed
-/// without its password.
+/// Entries with ".." in their path are left out (`climbsOut`). `locked` when it can't even be
+/// listed without its password.
 struct Listing {
     QList<Entry> entries;
     QString error;
     bool locked = false;
+    bool climbsOut = false;
 };
 
 /// Reads what `archive` holds. The last few listings are kept while the file stays the same,
@@ -56,5 +59,15 @@ Listing list(const QString &archive, const std::function<bool()> &cancelled = {}
 
 /// What is right in `inner` ("" for the top), with each `path` still relative to the top.
 QList<Entry> childrenOf(const QList<Entry> &entries, const QString &inner);
+
+/// Takes things out of `archive` into `folder`, which is made when it isn't there. `picked`
+/// (paths from its top, files or folders) each come out under their own name; none picked is
+/// the whole archive, where one thing at its top comes out as itself and several in a folder
+/// named after the archive (or right in `folder` when it was made for them). Names that are taken get free ones ("x (copy)"). It all goes into a
+/// hidden folder first, so a failure or Cancel leaves nothing; nothing is written outside it,
+/// through a link in it, or as a device. The steps can be undone. `locked` is set when a
+/// password is needed.
+transfer::Result unpack(const QString &archive, const QStringList &picked, const QString &folder,
+                        const transfer::Hooks &hooks = {}, bool *locked = nullptr);
 
 } // namespace uqportal::archivefs

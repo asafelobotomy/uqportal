@@ -1,8 +1,7 @@
-// Archives: unpacking one into the folder it is in, and packing files into a new one. The work
-// is done by bsdtar (libarchive, which every Arch system has for pacman), so zip, 7z, rar, tar
-// and its compressed kinds, cab and iso can be read, and zip, 7z and tar.gz/xz/zst written.
-// Like a copy (transfer.h), nothing is overwritten and nothing half-done is left: an archive
-// is unpacked into a hidden folder first, and what comes out only then gets a free name.
+// Archives: unpacking one into the folder it is in (archivefs.h does it, in this process), and
+// packing files into a new one, which bsdtar does (libarchive, which every Arch system has for
+// pacman): zip, 7z and tar.gz/xz/zst. Like a copy (transfer.h), nothing is overwritten and
+// nothing half-done is left: what comes out only gets its name once it is whole.
 // Runs on the calling thread; Jobs (jobs.h) runs it away from the window. Qt Core only.
 #pragma once
 
@@ -21,8 +20,9 @@ QString stem(const QString &name);
 
 /// Unpacks `archive` into `folder`. An archive with one thing at its top gives that thing; one
 /// with several gives a folder named after the archive. Either gets a free name ("x (copy)").
-/// The one step made is in the result, so it can be undone.
-transfer::Result extract(const QString &archive, const QString &folder, const transfer::Hooks &hooks = {});
+/// The one step made is in the result, so it can be undone. `locked`: as archivefs::unpack.
+transfer::Result extract(const QString &archive, const QString &folder, const transfer::Hooks &hooks = {},
+                         bool *locked = nullptr);
 
 /// Packs `paths` into a new archive `name` in `folder`; the kind is taken from the name's
 /// ending (formats()). The name is made free first.
