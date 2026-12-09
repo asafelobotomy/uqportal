@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
 
 - **The administrator question names the change, and is asked each time.** Changing a file in an administrator's folder showed "change files in this folder" and then kept the permission for about five minutes. The question now shows the change itself (copy, move, rename or delete, and the paths), and each change asks again. (Security audit 2026-12-09.)
 - **Printing from portal apps in uQ's look.** uQportal answers the portal's Print interface: a Flatpak app's Print (or a GTK app's, through the portal) opens a window with the printers CUPS has and Print to file (PDF, PostScript or SVG), copies, collation, pages and page ranges, odd or even pages, pages per sheet, paper, orientation, and two-sided and colour where the printer offers them. The job goes to CUPS through libcups. A job CUPS doesn't take is logged as UQPORTAL-005 and the app is told it failed. uQportal now needs libcups.
