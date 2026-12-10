@@ -30,6 +30,15 @@ dir = "tests/uq"
 version = "1.0.0"
 files = ["src/uqwheel.h", "src/uqwheel_quick.cpp"]
 
+[uq-qml]
+version = "1.0.0"
+# UqMenuItem stays uQportal's own: its menus keep a tick column for on/off entries.
+files = ["qml/UqCombo.qml"]
+
 [uq-copy]
 version = "1.0.0"
 files = ["qml/UqCopy.qml"]
+
+[uq-aur]
+version = "1.0.0"
+files = ["scripts/aur-files.sh"]

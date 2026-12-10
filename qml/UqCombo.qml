@@ -1,10 +1,11 @@
+// uq-qml 1.0.0
+// A drop-down in uQ's look: closed, a quiet field with a chevron; open, a card whose rows are
+// UqMenuItems (the choice in effect solid, the one under the pointer or the keyboard seen
+// through), below the field or above it when the window ends first. Its box (background,
+// contentItem) can still be set where it is used. Needs UqMenuItem.qml beside it.
 import QtQuick
 import QtQuick.Controls
 
-// A drop-down in uQ's look, for every list of choices (the picker's file types, the print
-// window, Access choices, Format). Closed it is a quiet field like Field and Btn, with a chevron;
-// open, its list is a UqMenu-like card whose entries mark a choice as uQ does (UqPick through
-// UqMenuItem): the choice in effect solid, the one under the pointer or the keyboard seen through.
 ComboBox {
     id: combo
     implicitHeight: 34
@@ -60,7 +61,7 @@ ComboBox {
                                       && combo.mapToItem(null, 0, combo.height).y + implicitHeight + 8 > combo.Window.height
         y: above ? -implicitHeight - 4 : combo.height + 4
         margins: 4
-        width: combo.width
+        width: Math.max(combo.width, 150)
         implicitHeight: Math.min(list.contentHeight + topPadding + bottomPadding, 360)
         padding: 4
         background: Rectangle {
