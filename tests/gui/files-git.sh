@@ -1,6 +1,7 @@
 # Sourced by files.sh (step 24): GutCheck's Git menu (menuprovider.h, ProviderMenu, PlanPopup)
 # with the stand-in provider from files-stubs.sh. A picked repo gets the submenu; Push is safe and
 # runs at once; Commit all asks for a message, shows the preview and needs the repo's name typed.
+# With git_dots on, the folder on show asks the provider for its repos' dots.
 asked() { for _ in $(seq 25); do grep -q "$1" "$GIT_ASKED" 2>/dev/null && return 0; sleep 0.2; done; return 1; }
 site="$HOME/Projects/site"
 gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
@@ -33,3 +34,11 @@ xdotool type site
 xdotool key Return # the typed name has the keyboard
 asked "^apply tok-commit --confirm site\$" || fail "Commit all didn't run with the typed name: $(cat "$GIT_ASKED")"
 echo "ok: Commit all asked for a message, showed the preview and ran once the repo's name was typed"
+
+grep -q "^dots " "$GIT_ASKED" && fail "dots were asked for with git_dots off"
+"$build/uqportal" config set git_dots true >/dev/null
+asked "^dots $HOME/Projects\$" || fail "turning git_dots on didn't ask for the dots of Projects: $(cat "$GIT_ASKED")"
+sleep 0.8
+shot 77-git-dots
+"$build/uqportal" config set git_dots false >/dev/null
+echo "ok: with git_dots on, Projects asked GutCheck for its repos' dots"

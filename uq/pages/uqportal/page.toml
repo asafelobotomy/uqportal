@@ -75,6 +75,11 @@ label = "Open with one click"
 keywords = ["single click", "double click", "open", "mouse"]
 
 [[setting]]
+id = "git_dots"
+label = "Git state dots"
+keywords = ["git", "dots", "repo", "gutcheck", "status", "changes"]
+
+[[setting]]
 id = "confirm_trash"
 label = "Ask before moving to the trash"
 keywords = ["delete", "trash", "confirm", "ask"]
@@ -120,4 +125,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid)$" }]

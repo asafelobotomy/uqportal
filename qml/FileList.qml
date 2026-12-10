@@ -263,6 +263,7 @@ Rectangle {
                     modified: row.modified
                     dim: row.hidden
                 }
+                GitDot { visible: pane.dialog.dotsOn && pane.manager; state: row.isDir ? pane.dialog.gitDots[row.name] || "" : "" }
                 Txt {
                     Layout.fillWidth: !row.where && !row.found && row.threat === ""
                     Layout.maximumWidth: parent.width * 0.6

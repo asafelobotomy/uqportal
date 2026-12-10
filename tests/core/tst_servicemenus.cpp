@@ -68,6 +68,7 @@ private slots:
     {
         QVERIFY(parse("f", "[Desktop Entry]\nType=Application\nActions=a\n[Desktop Action a]\nName=A\nExec=a\n", "C").actions.isEmpty());
         QVERIFY(parse("f", QString(kScan).replace("Type=Service", "Type=Service\nHidden=true"), "C").actions.isEmpty());
+        QVERIFY(parse("f", QString(kScan).replace("Type=Service", "Type=Service\nX-uQportal-Hide=true"), "C").actions.isEmpty());
     }
     void matching()
     {

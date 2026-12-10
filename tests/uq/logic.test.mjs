@@ -34,7 +34,7 @@ test("every setting the page sets is one config-set allows", () => {
   const set = page.command.find((c) => c.id === "config-set");
   const keys = new RegExp(set.args[0].pattern);
   const values = new RegExp(set.args[1].pattern);
-  for (const id of ["show_hidden", "folders_first", "preview", "thumbnails", "view", "sort", "start_in", "search_below", "search_inside", "single_click", "confirm_trash", "sort_reverse", "show_recent"]) assert.ok(keys.test(id), id);
+  for (const id of ["show_hidden", "folders_first", "preview", "thumbnails", "view", "sort", "start_in", "search_below", "search_inside", "single_click", "confirm_trash", "sort_reverse", "show_recent", "git_dots"]) assert.ok(keys.test(id), id);
   for (const [v] of Logic.SORTS.concat(Logic.STARTS, Logic.VIEWS)) assert.ok(values.test(v), v);
   assert.ok(!keys.test("show_hidden; rm"));
 });

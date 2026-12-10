@@ -6,7 +6,9 @@
 //            group?, needs?: [{name, label}]}]}
 //   Plan  → {ok, title, commands[], warnings[], note?, undo?, confirmName?, token, safe?} or
 //           {ok: false, error}
-//   Apply → {ok, steps?: [{cmd, ok}]} or {ok: false, error}
+//   Apply → {ok, steps?: [{cmd, ok}], note?, warnings?} or {ok: false, error}
+//   Dots  → {ok, repos: {<name of a folder directly inside %f>: {state}}} (optional; the
+//           file manager's `git_dots`): state is clean, changed, ahead, behind or conflict
 // Each answer is JSON on stdout. Qt Core only.
 #pragma once
 
@@ -25,7 +27,7 @@ struct Provider {
     QString id;   // the file name without .menu
     QString name; // the submenu's title
     QString icon;
-    QStringList menu, plan, apply, applyConfirm, open;
+    QStringList menu, plan, apply, applyConfirm, open, dots;
 };
 
 /// $UQPORTAL_MENUS (tests), else /usr/share/uqportal/menus.
@@ -42,8 +44,11 @@ QStringList fill(const QStringList &argv, const QHash<QChar, QString> &codes);
 QVariantMap parseMenu(const QByteArray &json);
 /// The Plan answer, checked: {ok, title, commands, warnings, note, undo, confirmName, token, safe}.
 QVariantMap parsePlan(const QByteArray &json);
-/// The Apply answer: {ok, error, done} (done: how many steps ran).
+/// The Apply answer: {ok, error, done, note, warnings} (done: how many steps ran).
 QVariantMap parseApply(const QByteArray &json);
+/// The Dots answer: {folder name: state}, only known states and plain names, at most 500 ({} when
+/// unreadable).
+QVariantMap parseDots(const QByteArray &json);
 
 } // namespace menuprovider
 
@@ -51,10 +56,13 @@ class MenuProviders : public QObject {
     Q_OBJECT
     /// [{id, name, icon}] of the installed providers.
     Q_PROPERTY(QVariantList providers READ providers CONSTANT)
+    /// A provider can show folder dots (Dots=).
+    Q_PROPERTY(bool hasDots READ hasDots CONSTANT)
 
 public:
     explicit MenuProviders(QObject *parent = nullptr);
     QVariantList providers() const;
+    bool hasDots() const;
 
     /// Asks provider `id` for `folder`'s entries; the answer comes as `menuReady`. Answers are
     /// kept for 20 s: `cached` gives one still fresh (or {} ).
@@ -66,6 +74,8 @@ public:
     Q_INVOKABLE void plan(const QString &id, const QString &folder, const QVariantMap &action);
     /// Runs a previewed plan (`confirm` when it asked for a typed name): `applied`.
     Q_INVOKABLE void apply(const QString &id, const QString &token, const QString &confirm);
+    /// Asks the first provider with Dots= for the state of each repo inside `folder`: `dotsReady`.
+    Q_INVOKABLE void askDots(const QString &folder);
     /// Opens the provider's own app on `folder`. False when it couldn't start.
     Q_INVOKABLE bool open(const QString &id, const QString &folder);
 
@@ -73,6 +83,7 @@ signals:
     void menuReady(const QString &id, const QString &folder, const QVariantMap &answer);
     void planned(const QString &id, const QString &folder, const QVariantMap &plan);
     void applied(const QString &id, const QVariantMap &result);
+    void dotsReady(const QString &folder, const QVariantMap &dots);
 
 private:
     const menuprovider::Provider *find(const QString &id) const;

@@ -202,7 +202,7 @@ SettingsPage {
         SettingsCard {
             title: "File manager"
             iconName: "system-file-manager"
-            help: "These two only change uQportal's own window, not the picker other apps open."
+            help: "These only change uQportal's own window, not the picker other apps open."
 
             SwitchRow {
                 settingId: "single_click"
@@ -221,6 +221,15 @@ SettingsPage {
                 enabled: page.config !== null && !page.working
                 onChosen: v => page.run("config-set", ["show_recent", v ? "true" : "false"])
                 HelpTip { tip: "Recent lists the files apps used lately. Every app's file picker shows it, so turn it off to keep one app's files out of another's picker. Apps still keep their own list." }
+            }
+            SwitchRow {
+                settingId: "git_dots"
+                label: "Show git state dots on repo folders"
+                highlight: page.highlight
+                value: page.value("git_dots") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["git_dots", v ? "true" : "false"])
+                HelpTip { tip: "Needs GutCheck. A dot by each repo folder: green nothing to do, yellow changes not committed, blue commits to push or pull, red a conflict. Read from local git only." }
             }
             SwitchRow {
                 settingId: "confirm_trash"

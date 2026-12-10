@@ -165,7 +165,8 @@ Open=/usr/bin/gutcheck
 
 Every program is under /usr, no shell runs, and only whole arguments are filled in: `%f` the
 folder, `%a` the chosen action as JSON, `%t` the plan's token, `%c` the name typed to confirm.
-Each command answers JSON on stdout; the shapes are in `src/core/menuprovider.h`. An apply answer
+An optional `Dots=` command (`%f` the folder on show) answers each repo's state for the folder
+dots (`git_dots`, off by default). Each command answers JSON on stdout; the shapes are in `src/core/menuprovider.h`. An apply answer
 may add a `note` (shown with "Done") and `warnings` (shown as a problem): GutCheck uses them to
 pass on oysterAV's check of a fresh clone.
 
