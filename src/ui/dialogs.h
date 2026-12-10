@@ -64,6 +64,7 @@ class AppState : public QObject {
     Q_PROPERTY(QObject *scan READ scan CONSTANT)
     /// uQexec's entries on the right-click menu (winapps.h).
     Q_PROPERTY(QObject *windows READ windows CONSTANT)
+    Q_PROPERTY(QObject *menus READ menus CONSTANT)
     Q_PROPERTY(QObject *props READ props CONSTANT)
     Q_PROPERTY(QObject *opener READ opener CONSTANT)
     Q_PROPERTY(QObject *clipboard READ clipboard CONSTANT)
@@ -80,6 +81,7 @@ public:
     QObject *admin();
     QObject *scan();
     QObject *windows();
+    QObject *menus();
     QObject *props();
     QObject *opener();
     QObject *clipboard();
@@ -102,6 +104,7 @@ private:
     QObject *m_admin = nullptr;
     QObject *m_scan = nullptr;
     QObject *m_windows = nullptr;
+    QObject *m_menus = nullptr;
     QObject *m_props = nullptr;
     QObject *m_opener = nullptr;
     QObject *m_clipboard = nullptr;

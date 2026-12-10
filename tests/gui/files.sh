@@ -26,6 +26,7 @@
 #  21. Shift+Delete deletes for good after asking; a bookmark is renamed and removed; Alt+Home goes home.
 #  23. uQexec's submenu: an installer is run or installed, a program in an app's prefix goes to the
 #      app menu, an app's prefix runs its Windows tools and opens its C: drive.
+#  24. GutCheck's Git menu: a safe Push runs at once, Commit all is previewed and needs the name.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -456,6 +457,9 @@ echo "ok: Space showed a text file and a picture large; Down went to the next fi
 
 # 23. uQexec's submenu on Windows programs and Wine prefixes.
 . "$(dirname "$0")/files-uqexec.sh"
+
+# 24. GutCheck's Git menu.
+. "$(dirname "$0")/files-git.sh"
 
 # 6. The commands without a window.
 "$build/uqportal" status | grep -q '"enabled"' || fail "uqportal status no longer answers"

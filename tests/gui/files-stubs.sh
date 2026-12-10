@@ -85,3 +85,24 @@ mkdir -p "$seven/prefix/drive_c/Program Files/Seven"
 printf '{"id": "seven", "name": "Seven"}\n' > "$seven/app.json"
 printf 'WINE REGISTRY Version 2\n' > "$seven/prefix/system.reg"
 printf 'MZ' > "$seven/prefix/drive_c/Program Files/Seven/7zG.exe"
+# GutCheck's Git menu (menuprovider.h): a stand-in provider that writes down what it was asked
+# and answers in the contract's JSON. files-git.sh drives it.
+mkdir -p "$work/menus"
+cat > "$work/bin/gutcheck" <<'EOS'
+#!/bin/sh
+printf '%s\n' "$*" >> "$GIT_ASKED"
+case "$1" in
+menu) echo '{"ok":true,"state":"main · 1 to push · 2 changed","entries":[{"id":"fetch","label":"Fetch","kind":"plan","action":{"type":"fetch"},"safe":true},{"id":"push","label":"Push to GitHub","kind":"plan","action":{"type":"push"},"safe":true},{"id":"commit-all","label":"Commit all…","kind":"plan","action":{"type":"commit-all"},"needs":[{"name":"message","label":"Commit message"}]},{"id":"merge:feat","label":"Merge feat into main","kind":"plan","action":{"type":"merge-branch","branch":"feat"},"group":"Merge"},{"id":"open","label":"Open in GutCheck","kind":"open"}]}' ;;
+plan) case "$3" in
+    *push*) echo '{"ok":true,"title":"Push main to GitHub","commands":["git push origin main"],"warnings":[],"token":"tok-push","safe":true}' ;;
+    *commit-all*) echo '{"ok":true,"title":"Commit all changes on main","commands":["git add -A","git commit -m '"'"'Fix the header'"'"'"],"warnings":["Files to be committed:\n M index.html\n?? logo.svg"],"undo":"git reset --soft HEAD~1","confirmName":"site","token":"tok-commit","safe":false}' ;;
+    *) echo '{"ok":false,"error":"Nothing to fetch: this repo has no remotes."}'; exit 1 ;;
+    esac ;;
+apply) echo '{"ok":true,"steps":[{"cmd":"x","ok":true}]}' ;;
+esac
+EOS
+chmod +x "$work/bin/gutcheck"
+export GIT_ASKED="$work/git-asked" UQPORTAL_MENUS="$work/menus"
+printf '[uQportal Menu]\nName=Git\nMenu=%s menu %%f\nPlan=%s plan %%f %%a\nApply=%s apply %%t\nApplyConfirm=%s apply %%t --confirm %%c\nOpen=%s open %%f\n' \
+    "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" > "$work/menus/gutcheck.menu"
+mkdir -p "$HOME/Projects/site/.git"

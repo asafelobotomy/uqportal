@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.19.0
+
+A Git submenu on the file manager's right-click menu, from GutCheck (0.32.0 or later), through a
+new way for apps to add a submenu: menu providers (`/usr/share/uqportal/menus/*.menu`).
+
+- **On a picked repo, or empty space in any folder**: the branch and what is waiting (to push,
+  to pull, changed), Fetch, Pull, Push, Commit all…, switching and making branches, merging, the
+  pull requests ready to merge, and Open in GutCheck. In a folder that isn't a repo: Clone here…
+  and Fork and clone here….
+- **Fetch, pull and push run straight away** and the bottom line says how it went. Everything
+  else shows a preview first: the exact commands, the files a commit takes, how to undo it; a
+  risky step asks you to type the repo's name. GutCheck checks again as it runs and does nothing
+  if the repo changed since the preview.
+- The submenu says "Checking…" until GutCheck answers (it runs off the window), keeps the answer
+  for 20 seconds, and never asks about network folders.
+
 ## 0.18.0
 
 Windows programs and Wine prefixes on the file manager's right-click menu, through uQexec

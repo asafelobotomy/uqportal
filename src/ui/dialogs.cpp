@@ -7,6 +7,7 @@
 #include "admin.h"
 #include "scan.h"
 #include "winapps.h"
+#include "menuprovider.h"
 #include "network.h"
 #include "jobs.h"
 #include "foldermodel.h"
@@ -90,6 +91,13 @@ QObject *AppState::windows()
     if (!m_windows)
         m_windows = new WinApps(this);
     return m_windows;
+}
+
+QObject *AppState::menus()
+{
+    if (!m_menus)
+        m_menus = new MenuProviders(this);
+    return m_menus;
 }
 
 QObject *AppState::admin()
