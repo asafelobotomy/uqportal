@@ -102,7 +102,7 @@ qt_add_qml_module(uqportal
         qml/Sidebar.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/Thumb.qml qml/Preview.qml qml/Footer.qml
         qml/AppDialog.qml qml/AccessDialog.qml qml/AccountDialog.qml qml/LauncherDialog.qml qml/PrintDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
-        qml/AppsMenu.qml qml/WindowsMenu.qml qml/ProviderMenu.qml qml/PlanPopup.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml
+        qml/AppsMenu.qml qml/WindowsMenu.qml qml/ProviderMenu.qml qml/PlanPopup.qml qml/GitDot.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml
 )
 
 target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml Qt6::Quick Qt6::QuickControls2)

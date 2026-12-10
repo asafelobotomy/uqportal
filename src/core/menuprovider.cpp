@@ -11,6 +11,8 @@
 #include <QProcess>
 #include <QTimer>
 
+#include <algorithm>
+
 namespace uqportal {
 
 namespace menuprovider {
@@ -73,6 +75,7 @@ QList<Provider> load(const QString &folder, bool strict)
         p.apply = execline::split(keys.value(QStringLiteral("Apply")));
         p.applyConfirm = execline::split(keys.value(QStringLiteral("ApplyConfirm")));
         p.open = execline::split(keys.value(QStringLiteral("Open")));
+        p.dots = execline::split(keys.value(QStringLiteral("Dots")));
         const auto good = [strict](const QStringList &argv, bool needed) {
             if (argv.isEmpty())
                 return !needed;
@@ -80,7 +83,7 @@ QList<Provider> load(const QString &folder, bool strict)
             return prog == argv.first() && prog.startsWith(u'/') && (!strict || prog.startsWith(QLatin1String("/usr/")));
         };
         if (p.name.isEmpty() || !good(p.menu, true) || !good(p.plan, true) || !good(p.apply, true) || !good(p.applyConfirm, false)
-            || !good(p.open, false))
+            || !good(p.open, false) || !good(p.dots, false))
             continue;
         out << p;
     }
@@ -172,6 +175,24 @@ QVariantMap parseApply(const QByteArray &json)
             {QStringLiteral("warnings"), warnings}};
 }
 
+QVariantMap parseDots(const QByteArray &json)
+{
+    static const QStringList states{QStringLiteral("clean"), QStringLiteral("changed"), QStringLiteral("ahead"),
+                                    QStringLiteral("behind"), QStringLiteral("conflict")};
+    const QJsonObject o = object(json);
+    QVariantMap out;
+    if (!o.value(QLatin1String("ok")).toBool())
+        return out;
+    const QJsonObject repos = o.value(QLatin1String("repos")).toObject();
+    for (auto it = repos.begin(); it != repos.end() && out.size() < 500; ++it) {
+        const QString state = it.value().toObject().value(QLatin1String("state")).toString();
+        const QString &name = it.key();
+        if (states.contains(state) && !name.isEmpty() && !name.contains(u'/') && name != QLatin1String("..") && name.size() <= 255)
+            out.insert(name, state);
+    }
+    return out;
+}
+
 } // namespace menuprovider
 
 MenuProviders::MenuProviders(QObject *parent)
@@ -185,6 +206,25 @@ QVariantList MenuProviders::providers() const
     for (const auto &p : m_list)
         out << QVariantMap{{QStringLiteral("id"), p.id}, {QStringLiteral("name"), p.name}, {QStringLiteral("icon"), p.icon}};
     return out;
+}
+
+bool MenuProviders::hasDots() const
+{
+    return std::any_of(m_list.cbegin(), m_list.cend(), [](const menuprovider::Provider &p) { return !p.dots.isEmpty(); });
+}
+
+void MenuProviders::askDots(const QString &folder)
+{
+    if (!folder.startsWith(u'/'))
+        return;
+    for (const auto &p : m_list) {
+        if (p.dots.isEmpty())
+            continue;
+        runJson(menuprovider::fill(p.dots, {{u'f', folder}}), 15000, [this, folder](const QByteArray &out, const QString &err) {
+            emit dotsReady(folder, err.isEmpty() ? menuprovider::parseDots(out) : QVariantMap{});
+        });
+        return;
+    }
 }
 
 const menuprovider::Provider *MenuProviders::find(const QString &id) const

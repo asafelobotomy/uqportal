@@ -16,7 +16,9 @@ Menu parse(const QString &file, const QString &text, const QString &locale)
     const auto groups = desktopfile::groups(text);
     const desktopfile::Keys main = groups.value(QStringLiteral("Desktop Entry"));
     if (main.value(QStringLiteral("Type")) != QLatin1String("Service")
-        || main.value(QStringLiteral("Hidden")) == QLatin1String("true"))
+        || main.value(QStringLiteral("Hidden")) == QLatin1String("true")
+        // An app whose own uQportal menu covers it (GutCheck's Git menu) leaves its Dolphin one out.
+        || main.value(QStringLiteral("X-uQportal-Hide")) == QLatin1String("true"))
         return m;
     m.mimes = desktopfile::list(main.value(QStringLiteral("MimeType")));
     m.minFiles = main.value(QStringLiteral("X-KDE-MinNumberOfUrls")).toInt();

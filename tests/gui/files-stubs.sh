@@ -99,10 +99,11 @@ plan) case "$3" in
     *) echo '{"ok":false,"error":"Nothing to fetch: this repo has no remotes."}'; exit 1 ;;
     esac ;;
 apply) echo '{"ok":true,"steps":[{"cmd":"x","ok":true}]}' ;;
+dots) echo '{"ok":true,"repos":{"site":{"state":"changed"},"api":{"state":"ahead"},"notes":{"state":"clean"},"old-shop":{"state":"conflict"}}}' ;;
 esac
 EOS
 chmod +x "$work/bin/gutcheck"
 export GIT_ASKED="$work/git-asked" UQPORTAL_MENUS="$work/menus"
-printf '[uQportal Menu]\nName=Git\nMenu=%s menu %%f\nPlan=%s plan %%f %%a\nApply=%s apply %%t\nApplyConfirm=%s apply %%t --confirm %%c\nOpen=%s open %%f\n' \
-    "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" > "$work/menus/gutcheck.menu"
-mkdir -p "$HOME/Projects/site/.git"
+printf '[uQportal Menu]\nName=Git\nMenu=%s menu %%f\nPlan=%s plan %%f %%a\nApply=%s apply %%t\nApplyConfirm=%s apply %%t --confirm %%c\nOpen=%s open %%f\nDots=%s dots %%f\n' \
+    "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" "$work/bin/gutcheck" > "$work/menus/gutcheck.menu"
+mkdir -p "$HOME/Projects/site/.git" "$HOME/Projects/api/.git" "$HOME/Projects/notes/.git" "$HOME/Projects/old-shop/.git" "$HOME/Projects/sketches"

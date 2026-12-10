@@ -31,16 +31,19 @@ private slots:
                                           "Menu=/usr/bin/gutcheck --cli menu %f --json\n"
                                           "Plan=/usr/bin/gutcheck --cli plan %f %a --json\n"
                                           "Apply=/usr/bin/gutcheck --cli apply %t --json\n"
-                                          "ApplyConfirm=/usr/bin/gutcheck --cli apply %t --confirm %c --json\n");
+                                          "ApplyConfirm=/usr/bin/gutcheck --cli apply %t --confirm %c --json\n"
+                                          "Dots=/usr/bin/gutcheck --cli dots %f --json\n");
         write(QStringLiteral("home.menu"), "[uQportal Menu]\nName=Mine\nMenu=/home/me/x %f\nPlan=/usr/bin/a\nApply=/usr/bin/a\n");
         write(QStringLiteral("relative.menu"), "[uQportal Menu]\nName=Rel\nMenu=x %f\nPlan=/usr/bin/a\nApply=/usr/bin/a\n");
         write(QStringLiteral("dots.menu"), "[uQportal Menu]\nName=Dots\nMenu=/usr/../tmp/x\nPlan=/usr/bin/a\nApply=/usr/bin/a\n");
+        write(QStringLiteral("baddots.menu"), "[uQportal Menu]\nName=BadDots\nMenu=/usr/bin/a\nPlan=/usr/bin/a\nApply=/usr/bin/a\nDots=x %f\n");
         write(QStringLiteral("noplan.menu"), "[uQportal Menu]\nName=NoPlan\nMenu=/usr/bin/a\nApply=/usr/bin/a\n");
         write(QStringLiteral("other.txt"), "[uQportal Menu]\nName=Txt\nMenu=/usr/bin/a\nPlan=/usr/bin/a\nApply=/usr/bin/a\n");
         const auto strict = menuprovider::load(m_dir.path(), true);
         QCOMPARE(strict.size(), 1);
         QCOMPARE(strict.first().id, QStringLiteral("git"));
         QCOMPARE(strict.first().name, QStringLiteral("Git"));
+        QCOMPARE(strict.first().dots.size(), 5);
         QCOMPARE(strict.first().menu, (QStringList{QStringLiteral("/usr/bin/gutcheck"), QStringLiteral("--cli"), QStringLiteral("menu"), QStringLiteral("%f"), QStringLiteral("--json")}));
         // Outside tests a program must be under /usr; a relative one or one with .. never counts.
         QCOMPARE(menuprovider::load(m_dir.path(), false).size(), 2);
@@ -76,6 +79,9 @@ private slots:
         QVERIFY(!menuprovider::parsePlan(R"({"ok":true,"title":"No token"})").value(QStringLiteral("ok")).toBool());
         QCOMPARE(menuprovider::parseApply(R"({"ok":true,"steps":[{"cmd":"a","ok":true},{"cmd":"b","ok":true}]})").value(QStringLiteral("done")).toInt(), 2);
         QCOMPARE(menuprovider::parseApply(R"({"ok":false,"error":"Something changed."})").value(QStringLiteral("error")).toString(), QStringLiteral("Something changed."));
+        const auto dots = menuprovider::parseDots(R"({"ok":true,"repos":{"site":{"state":"changed"},"api":{"state":"clean"},"a/b":{"state":"clean"},"..":{"state":"clean"},"x":{"state":"odd"},"y":3}})");
+        QCOMPARE(dots, (QVariantMap{{QStringLiteral("site"), QStringLiteral("changed")}, {QStringLiteral("api"), QStringLiteral("clean")}}));
+        QVERIFY(menuprovider::parseDots(R"({"ok":false,"repos":{"site":{"state":"changed"}}})").isEmpty());
         const auto warned = menuprovider::parseApply(R"({"ok":true,"steps":[],"note":"n","warnings":["Threat found.",3]})");
         QCOMPARE(warned.value(QStringLiteral("note")).toString(), QStringLiteral("n"));
         QCOMPARE(warned.value(QStringLiteral("warnings")).toStringList(), QStringList{QStringLiteral("Threat found.")});
@@ -92,6 +98,7 @@ private slots:
             f.write("#!/bin/sh\ncase \"$1\" in\n"
                     " menu) printf '{\"ok\":true,\"state\":\"%s\",\"entries\":[{\"id\":\"push\",\"label\":\"Push\",\"kind\":\"plan\",\"action\":{\"type\":\"push\"},\"safe\":true}]}' \"$2\";;\n"
                     " plan) [ \"$3\" = '{\"type\":\"push\"}' ] && printf '{\"ok\":true,\"title\":\"%s\",\"commands\":[],\"warnings\":[],\"token\":\"tok\",\"safe\":true}' \"$2\";;\n"
+                    " dots) printf '{\"ok\":true,\"repos\":{\"site\":{\"state\":\"ahead\"}}}';;\n"
                     " apply) [ \"$2\" = tok ] && [ \"$3\" = --confirm ] && [ \"$4\" = site ] && echo '{\"ok\":true,\"steps\":[{}]}' || { echo '{\"ok\":false,\"error\":\"bad\"}'; exit 1; };;\n"
                     "esac\n");
             f.close();
@@ -99,11 +106,17 @@ private slots:
         }
         QFile m(d.filePath(QStringLiteral("t.menu")));
         QVERIFY(m.open(QIODevice::WriteOnly));
-        m.write(QStringLiteral("[uQportal Menu]\nName=T\nMenu=%1 menu %f\nPlan=%1 plan %f %a\nApply=%1 apply %t\nApplyConfirm=%1 apply %t --confirm %c\n").arg(prog).toUtf8());
+        m.write(QStringLiteral("[uQportal Menu]\nName=T\nMenu=%1 menu %f\nPlan=%1 plan %f %a\nApply=%1 apply %t\nApplyConfirm=%1 apply %t --confirm %c\nDots=%1 dots %f\n").arg(prog).toUtf8());
         m.close();
         qputenv("UQPORTAL_MENUS", d.path().toUtf8());
         MenuProviders menus;
         QCOMPARE(menus.providers().size(), 1);
+
+        QVERIFY(menus.hasDots());
+        QSignalSpy dotted(&menus, &MenuProviders::dotsReady);
+        menus.askDots(QStringLiteral("/srv"));
+        QVERIFY(dotted.wait(5000));
+        QCOMPARE(dotted.first().at(1).toMap().value(QStringLiteral("site")).toString(), QStringLiteral("ahead"));
 
         QSignalSpy ready(&menus, &MenuProviders::menuReady);
         menus.ask(QStringLiteral("t"), QStringLiteral("/srv/my repo"));

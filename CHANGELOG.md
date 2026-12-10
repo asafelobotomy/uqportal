@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0
+
+- **Git state dots on repo folders** (off by default: `git_dots`, or Settings › Files › "Show git state dots on repo folders"). With GutCheck 0.34.0 or later, each repo folder in the list gets a small dot: green nothing to do, yellow changes not committed, accent commits to push or pull, red a conflict (hover says which). They come from local git only, are asked once per folder you open and again after a Git menu step, and never for network folders. A menu provider adds them with a `Dots=` command.
+- **Dolphin menus an app covers itself are left out**: a KDE service menu with `X-uQportal-Hide=true` doesn't show in uQportal's right-click menu. GutCheck's new Dolphin Git menu uses it, since uQportal has its own.
+
 ## 0.19.1
 
 - **A menu provider's answer can carry a note and warnings.** After "Clone here…", GutCheck

@@ -46,7 +46,7 @@ Item {
         search: pane.search
         searchBelow: App.config.search_below !== "false"
         searchInside: App.config.search_inside === "true"
-        onFolderChanged: { pane.clearSelection(); pane.askScanner(); }
+        onFolderChanged: { pane.clearSelection(); pane.askScanner(); pane.askDots(); }
         onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
         onModelReset: { pane.restoreSelection(); pane.askScanner(); }
     }
@@ -56,6 +56,21 @@ Item {
         if (App.scan.available && folder.charAt(0) === "/" && !fs.isSlow(folder))
             App.scan.look(folder);
     }
+    /// Git state of each repo folder on show (name → clean, changed, ahead, behind, conflict),
+    /// from a menu provider's Dots= (GutCheck), only with git_dots on and in the file manager.
+    property var gitDots: ({})
+    function askDots() {
+        gitDots = {};
+        if (dotsOn && host.manager && App.menus.hasDots && folder.charAt(0) === "/" && !fs.isSlow(folder))
+            App.menus.askDots(folder);
+    }
+    Connections {
+        target: App.menus
+        function onDotsReady(folder, dots) { if (folder === pane.folder) pane.gitDots = dots; }
+        function onApplied(id, result) { pane.askDots(); }
+    }
+    readonly property bool dotsOn: App.config.git_dots === "true"
+    onDotsOnChanged: askDots()
     // A network folder isn't watched (it would be asked over and over), so after something was
     // done or undone here it is read again.
     Connections {

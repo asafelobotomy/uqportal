@@ -26,7 +26,8 @@
 #  21. Shift+Delete deletes for good after asking; a bookmark is renamed and removed; Alt+Home goes home.
 #  23. uQexec's submenu: an installer is run or installed, a program in an app's prefix goes to the
 #      app menu, an app's prefix runs its Windows tools and opens its C: drive.
-#  24. GutCheck's Git menu: a safe Push runs at once, Commit all is previewed and needs the name.
+#  24. GutCheck's Git menu: a safe Push runs at once, Commit all is previewed and needs the name;
+#      with git_dots on, the folder asks for its repos' dots.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
