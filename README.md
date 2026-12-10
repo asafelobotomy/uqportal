@@ -74,7 +74,8 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus;
   with nothing selected, the folder's own), uQexec on Windows programs and Wine prefixes
   (install, run once or inside an installed app, add to the app menu, the prefix's C: drive and
-  Windows tools; needs uQexec 0.1.7+), Open terminal here (Shift+F4; `$TERMINAL`, else
+  Windows tools; needs uQexec 0.1.7+), a Git submenu on a repo or the folder on show when
+  GutCheck is installed (see Menu providers below), Open terminal here (Shift+F4; `$TERMINAL`, else
   the terminal chosen in uQ Settings), and New from template for the files in your Templates folder. Files dropped onto a place in the
   side list go into it. F3 shows two folders side by side (F6 switches sides). F2 with several
   things picked renames them together (swap text, or number them). Enter on an archive (or
@@ -143,3 +144,26 @@ sh tests/gui/smoke.sh build shots    # Xvfb, dbus, xdotool, gdbus, python-gobjec
 ```
 
 The AUR package is `uqportal`. Problems are logged with uQ's codes (`uqctl explain UQPORTAL-001`).
+
+## Menu providers
+
+Another app can add one submenu to the file manager's right-click menu for folders: a picked
+folder that is a git repo, or the folder on show. GutCheck's **Git** menu is the first (fetch,
+pull and push run at once; anything else shows a preview first, and a risky step asks you to type
+the repo's name). The app installs `/usr/share/uqportal/menus/<id>.menu`:
+
+```ini
+[uQportal Menu]
+Name=Git
+Icon=vcs-normal
+Menu=/usr/bin/gutcheck --cli menu %f --json
+Plan=/usr/bin/gutcheck --cli plan %f %a --json
+Apply=/usr/bin/gutcheck --cli apply %t --json
+ApplyConfirm=/usr/bin/gutcheck --cli apply %t --confirm %c --json
+Open=/usr/bin/gutcheck
+```
+
+Every program is under /usr, no shell runs, and only whole arguments are filled in: `%f` the
+folder, `%a` the chosen action as JSON, `%t` the plan's token, `%c` the name typed to confirm.
+Each command answers JSON on stdout; the shapes are in `src/core/menuprovider.h`.
+
