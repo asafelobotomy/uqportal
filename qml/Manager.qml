@@ -65,6 +65,8 @@ Window {
     function up() { pane.up(); }
     function focusList() { pane.focusList(); }
     function typeAhead(text) { top.typeAhead(text); }
+    /// A passing note at the bottom (not a problem).
+    function say(text) { jobBar.say(text); }
     function rowClicked(item) { problem = ""; }
     /// Double click or Enter: into a folder, or the file in the app that opens it.
     function rowActivated(row) {

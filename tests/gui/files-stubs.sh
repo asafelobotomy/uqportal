@@ -70,3 +70,18 @@ echo "plots 1 to 40" > "$HOME/Letters/allotment map.txt"
 printf 'Dear council,\n\nI am writing about the allotment gate on Mill Lane.\n' > "$HOME/Letters/to the council.txt"
 printf '# Reply\n\nThe allotment committee meets on Tuesday.\n' > "$HOME/Letters/Drafts/reply.md"
 echo "milk, eggs" > "$HOME/Letters/shopping.txt"
+# uQexec: a stand-in that writes down what it was asked, and one uQexec app ("Seven", with a
+# Wine prefix). files-uqexec.sh adds a Windows installer to Downloads.
+cat > "$work/bin/uqexec" <<EOF
+#!/bin/sh
+printf '%s\n' "\$*" > "$work/uqexec-asked"
+[ "\$1" = entry-add ] && echo 'Added entry 1: Seven GUI'
+exit 0
+EOF
+chmod +x "$work/bin/uqexec"
+export UQPORTAL_UQEXEC="$work/bin/uqexec"
+seven="$XDG_DATA_HOME/uqexec/apps/seven"
+mkdir -p "$seven/prefix/drive_c/Program Files/Seven"
+printf '{"id": "seven", "name": "Seven"}\n' > "$seven/app.json"
+printf 'WINE REGISTRY Version 2\n' > "$seven/prefix/system.reg"
+printf 'MZ' > "$seven/prefix/drive_c/Program Files/Seven/7zG.exe"

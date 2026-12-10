@@ -66,6 +66,10 @@ Item {
         folderActions.targets = here ? [pane.folder] : [];
         folderActions.entries = here ? App.opener.actionsFor(["inode/directory"], [true]) : [];
         templates.entries = host.manager && mine ? ops.templates() : [];
+        // uQexec: one Windows program or Wine prefix picked, or the folder on show in one.
+        const win = host.manager && App.windows.available && !App.fs.isSlow(pane.folder) && !pane.listed;
+        windows.entries = win && sel.length === 1 ? App.windows.entriesFor(sel[0].path, sel[0].isDir, false) : [];
+        folderWindows.entries = win ? App.windows.entriesFor(pane.folder, true, true) : [];
         const base = Logic.archiveBase(sel);
         packs.entries = mine && base !== "" ? jobs.packFormats().map(f => ({ name: base + "." + f })) : [];
     }
@@ -358,6 +362,7 @@ Item {
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, actions.targets), e.name)
         }
+        WindowsMenu { id: windows; acts: acts; reports: true }
         UqMenuItem { text: "Show what's inside"; visible: menu.archives && menu.one; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.browse() }
         UqMenuItem { text: "Extract here"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.extract() }
         UqMenuItem { text: "Extract to…"; visible: menu.archives; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.extractTo() }
@@ -409,6 +414,7 @@ Item {
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, folderActions.targets), e.name)
         }
+        WindowsMenu { id: folderWindows; acts: acts }
         UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.terminalHere(acts.pane.folder) }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
         UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; enabled: !!acts.pane && !acts.pane.listed; onTriggered: acts.bookmark() }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.18.0
+
+Windows programs and Wine prefixes on the file manager's right-click menu, through uQexec
+(uQ's Windows app support; 0.1.7 or later). The **uQexec** submenu shows only where it has
+something to offer, and only when uQexec is installed.
+
+- **A Windows installer or program** (.exe, .msi, .com): Install as an app… (uQexec's window,
+  which asks before anything runs), Run once in a sandbox, and Run in each installed Windows app,
+  for a patch, a mod or a second program that belongs in that app's C: drive.
+- **A program or shortcut (.lnk) inside an app's C: drive**: Run in that app, Add to the app
+  menu (the bottom line says what was added) and Open the app in uQexec.
+- **An app's folder, its prefix or its C: drive**, or empty space anywhere inside it: Open in
+  uQexec, Open its C: drive, and the app's Windows tools as uQexec's app page has them (Wine
+  settings, Add or remove programs, Task manager, Registry, File explorer, Command prompt, Stop
+  all its programs).
+- **Other Wine prefixes** (~/.wine, or one a script made): Open its C: drive and the same tools,
+  which run with Arch's Wine outside a sandbox, as that prefix ran before. Proton's prefixes
+  (Steam's compatdata) and Bottles' bottles get only Open its C: drive: a Wine of another version
+  would update them.
+
 ## 0.17.0
 
 The file manager reads archives like folders, and keys catch up with other file managers.

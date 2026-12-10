@@ -72,7 +72,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   for good and Empty trash, and Alt+Enter shows Properties (a folder's size is counted in the
   background). The right-click menu has Open with (and Always open with, which sets the default
   app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus;
-  with nothing selected, the folder's own), Open terminal here (Shift+F4; `$TERMINAL`, else
+  with nothing selected, the folder's own), uQexec on Windows programs and Wine prefixes
+  (install, run once or inside an installed app, add to the app menu, the prefix's C: drive and
+  Windows tools; needs uQexec 0.1.7+), Open terminal here (Shift+F4; `$TERMINAL`, else
   the terminal chosen in uQ Settings), and New from template for the files in your Templates folder. Files dropped onto a place in the
   side list go into it. F3 shows two folders side by side (F6 switches sides). F2 with several
   things picked renames them together (swap text, or number them). Enter on an archive (or
