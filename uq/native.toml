@@ -38,3 +38,7 @@ files = ["qml/UqCombo.qml"]
 [uq-copy]
 version = "1.0.0"
 files = ["qml/UqCopy.qml"]
+
+[uq-aur]
+version = "1.0.0"
+files = ["scripts/aur-files.sh"]
