@@ -82,8 +82,10 @@ Popup {
             if (pop.stage !== "run" || !pop.provider || id !== pop.provider.id)
                 return;
             pop.stage = "ask";
-            if (r.ok)
-                pop.acts.host.say && pop.acts.host.say("Done: " + pop.plan.title + ".");
+            if (r.ok && r.warnings && r.warnings.length)
+                pop.acts.report(pop.plan.title + ": " + r.warnings.join(" "));
+            else if (r.ok)
+                pop.acts.host.say && pop.acts.host.say("Done: " + pop.plan.title + "." + (r.note ? " " + r.note : ""));
             else
                 pop.acts.report(pop.plan.title + ": " + r.error);
         }

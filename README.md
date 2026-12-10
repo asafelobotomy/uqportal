@@ -165,5 +165,7 @@ Open=/usr/bin/gutcheck
 
 Every program is under /usr, no shell runs, and only whole arguments are filled in: `%f` the
 folder, `%a` the chosen action as JSON, `%t` the plan's token, `%c` the name typed to confirm.
-Each command answers JSON on stdout; the shapes are in `src/core/menuprovider.h`.
+Each command answers JSON on stdout; the shapes are in `src/core/menuprovider.h`. An apply answer
+may add a `note` (shown with "Done") and `warnings` (shown as a problem): GutCheck uses them to
+pass on oysterAV's check of a fresh clone.
 
