@@ -6,6 +6,7 @@
 #include "drives.h"
 #include "admin.h"
 #include "scan.h"
+#include "winapps.h"
 #include "network.h"
 #include "jobs.h"
 #include "foldermodel.h"
@@ -82,6 +83,13 @@ QObject *AppState::scan()
     if (!m_scan)
         m_scan = new Scan(this);
     return m_scan;
+}
+
+QObject *AppState::windows()
+{
+    if (!m_windows)
+        m_windows = new WinApps(this);
+    return m_windows;
 }
 
 QObject *AppState::admin()
