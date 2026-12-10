@@ -76,6 +76,9 @@ private slots:
         QVERIFY(!menuprovider::parsePlan(R"({"ok":true,"title":"No token"})").value(QStringLiteral("ok")).toBool());
         QCOMPARE(menuprovider::parseApply(R"({"ok":true,"steps":[{"cmd":"a","ok":true},{"cmd":"b","ok":true}]})").value(QStringLiteral("done")).toInt(), 2);
         QCOMPARE(menuprovider::parseApply(R"({"ok":false,"error":"Something changed."})").value(QStringLiteral("error")).toString(), QStringLiteral("Something changed."));
+        const auto warned = menuprovider::parseApply(R"({"ok":true,"steps":[],"note":"n","warnings":["Threat found.",3]})");
+        QCOMPARE(warned.value(QStringLiteral("note")).toString(), QStringLiteral("n"));
+        QCOMPARE(warned.value(QStringLiteral("warnings")).toStringList(), QStringList{QStringLiteral("Threat found.")});
     }
 
     void runsAStandIn()

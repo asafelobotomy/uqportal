@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.1
+
+- **A menu provider's answer can carry a note and warnings.** After "Clone here…", GutCheck
+  (0.33.0 or later) has oysterAV check the new clone when it is installed: a clean result is
+  added to the "Done" line, and a threat is shown as a problem to look at in oysterAV first.
+
 ## 0.19.0
 
 A Git submenu on the file manager's right-click menu, from GutCheck (0.32.0 or later), through a

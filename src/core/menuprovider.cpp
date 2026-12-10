@@ -161,7 +161,15 @@ QVariantMap parseApply(const QByteArray &json)
         return failed(QStringLiteral("Its answer wasn't readable."));
     if (!o.value(QLatin1String("ok")).toBool())
         return failed(errorOf(o, "It didn't work."));
-    return {{QStringLiteral("ok"), true}, {QStringLiteral("done"), o.value(QLatin1String("steps")).toArray().size()}};
+    // Optional: a short note, and warnings the person must see (e.g. a virus check of a clone).
+    QStringList warnings;
+    for (const auto &w : o.value(QLatin1String("warnings")).toArray())
+        if (w.isString() && warnings.size() < 5)
+            warnings << w.toString().left(300);
+    return {{QStringLiteral("ok"), true},
+            {QStringLiteral("done"), o.value(QLatin1String("steps")).toArray().size()},
+            {QStringLiteral("note"), o.value(QLatin1String("note")).toString().left(300)},
+            {QStringLiteral("warnings"), warnings}};
 }
 
 } // namespace menuprovider
