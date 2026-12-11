@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.20.2] - 2026-12-11
+
+- **Settings page looks like uQ's own.** An icon on every setting row in its uQ Settings page, and the page laid out like uQ's own.
+
 ## 0.20.1
 
 - The drop-down is uQ's shared one (uq-qml 1.0.0); its list is now at least 150 px wide.
