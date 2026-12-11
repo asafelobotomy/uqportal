@@ -1,0 +1,6 @@
+# Normalise line endings in the repository; check out with the platform default.
+* text=auto
+# Shell scripts must keep LF, even on a Windows checkout.
+*.sh text eol=lf
+# Images are binary.
+*.png binary
