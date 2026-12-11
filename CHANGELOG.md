@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.1
+
+- The drop-down is uQ's shared one (uq-qml 1.0.0); its list is now at least 150 px wide.
+
 ## 0.20.0
 
 - **Git state dots on repo folders** (off by default: `git_dots`, or Settings › Files › "Show git state dots on repo folders"). With GutCheck 0.34.0 or later, each repo folder in the list gets a small dot: green nothing to do, yellow changes not committed, accent commits to push or pull, red a conflict (hover says which). They come from local git only, are asked once per folder you open and again after a Git menu step, and never for network folders. A menu provider adds them with a `Dots=` command.
