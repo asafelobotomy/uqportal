@@ -66,6 +66,13 @@ SettingsPage {
         });
     }
 
+    headerItems: [
+        QQC2.Button {
+            text: "Open uQportal"
+            onClicked: page.ctx.openApp("io.github.asafelobotomy.uqportal.files.desktop")
+        }
+    ]
+
     banners: [
         ErrorCard {
             visible: page.readError !== ""
@@ -86,6 +93,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "enabled"
                 label: "Use uQ's file picker and Open with dialog"
+                iconName: "document-open"
                 highlight: page.highlight
                 value: !!page.status && page.status.enabled
                 enabled: page.status !== null && !page.working
@@ -107,6 +115,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "show_hidden"
                 label: "Show hidden files"
+                iconName: "view-hidden"
                 highlight: page.highlight
                 value: page.value("show_hidden") === "true"
                 enabled: page.config !== null && !page.working
@@ -116,6 +125,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "folders_first"
                 label: "List folders before files"
+                iconName: "folder"
                 highlight: page.highlight
                 value: page.value("folders_first") !== "false"
                 enabled: page.config !== null && !page.working
@@ -124,6 +134,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "preview"
                 label: "Show a preview of the selected picture"
+                iconName: "view-preview"
                 highlight: page.highlight
                 value: page.value("preview") !== "false"
                 enabled: page.config !== null && !page.working
@@ -132,6 +143,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "thumbnails"
                 label: "Show thumbnails"
+                iconName: "image-x-generic"
                 highlight: page.highlight
                 value: page.value("thumbnails") !== "false"
                 enabled: page.config !== null && !page.working
@@ -141,6 +153,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "search_below"
                 label: "Search subfolders too"
+                iconName: "folder-open"
                 highlight: page.highlight
                 value: page.value("search_below") !== "false"
                 enabled: page.config !== null && !page.working
@@ -149,6 +162,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "search_inside"
                 label: "Search inside files too"
+                iconName: "edit-find"
                 highlight: page.highlight
                 value: page.value("search_inside") === "true"
                 enabled: page.config !== null && !page.working
@@ -158,6 +172,7 @@ SettingsPage {
             SettingRow {
                 settingId: "view"
                 label: "Show files as"
+                iconName: "view-list-icons"
                 highlight: page.highlight
                 UqComboBox {
                     model: Logic.VIEWS.map(c => c[1])
@@ -169,6 +184,7 @@ SettingsPage {
             SettingRow {
                 settingId: "sort"
                 label: "Sort files"
+                iconName: "view-sort"
                 highlight: page.highlight
                 UqComboBox {
                     model: Logic.SORTS.map(c => c[1])
@@ -180,6 +196,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "sort_reverse"
                 label: "Sort the other way round"
+                iconName: "view-sort-descending"
                 highlight: page.highlight
                 value: page.value("sort_reverse") === "true"
                 enabled: page.config !== null && !page.working
@@ -189,6 +206,7 @@ SettingsPage {
             SettingRow {
                 settingId: "start_in"
                 label: "Start in"
+                iconName: "go-home"
                 highlight: page.highlight
                 UqComboBox {
                     model: Logic.STARTS.map(c => c[1])
@@ -207,6 +225,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "single_click"
                 label: "Open files and folders with one click"
+                iconName: "input-mouse"
                 highlight: page.highlight
                 value: page.value("single_click") === "true"
                 enabled: page.config !== null && !page.working
@@ -216,6 +235,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "show_recent"
                 label: "Show Recent in the side list"
+                iconName: "document-open-recent"
                 highlight: page.highlight
                 value: page.value("show_recent") !== "false"
                 enabled: page.config !== null && !page.working
@@ -225,6 +245,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "git_dots"
                 label: "Show git state dots on repo folders"
+                iconName: "vcs-normal"
                 highlight: page.highlight
                 value: page.value("git_dots") === "true"
                 enabled: page.config !== null && !page.working
@@ -234,6 +255,7 @@ SettingsPage {
             SwitchRow {
                 settingId: "confirm_trash"
                 label: "Ask before moving things to the trash"
+                iconName: "user-trash"
                 highlight: page.highlight
                 value: page.value("confirm_trash") === "true"
                 enabled: page.config !== null && !page.working
