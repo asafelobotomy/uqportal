@@ -18,7 +18,7 @@ Item {
         width: edge
         height: edge
         visible: pic.status !== Image.Ready
-        source: "image://icon/" + thumb.iconName
+        source: thumb.iconName ? "image://icon/" + thumb.iconName : ""
         sourceSize: Qt.size(edge, edge)
     }
     Image {

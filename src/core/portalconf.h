@@ -1,6 +1,6 @@
 // Which portal backend xdg-desktop-portal uses for each interface: its <desktop>-portals.conf
-// (man portals.conf). uQ's session is XDG_CURRENT_DESKTOP=Hyprland, so `uqportal enable` writes
-// ~/.config/xdg-desktop-portal/hyprland-portals.conf, which wins over the system's copy. The text
+// (man portals.conf). `uqportal enable` writes ~/.config/xdg-desktop-portal/<desktop>-portals.conf,
+// which wins over the system's copy; on uQ (uQ:Hyprland) uQ's own uq-portals.conf routes it already. The text
 // work is pure here; the file and the restart are in cli.cpp.
 #pragma once
 
@@ -46,6 +46,19 @@ QString enable(const QString &existing, const QString &base);
 /// `text` without uqportal's lines. Empty when the file was uqportal's own and holds nothing the
 /// user added: the caller then deletes it.
 QString disable(const QString &text, const QString &base);
+
+/// Whether `base` (the desktop's own routing, such as uQ's /usr/share/xdg-desktop-portal/uq-portals.conf)
+/// already sends every uqportal interface to the uq backend. Then a user file only hides the
+/// desktop's later routing: `enableOnDesktop` and `disableOnDesktop` are used instead.
+bool desktopRoutes(const QString &base);
+
+/// `enable` when the desktop routes everything already: empty (no user file, or delete ours) when
+/// `existing` is empty or uqportal's own file holding nothing beyond `base`; else `enable(existing)`.
+QString enableOnDesktop(const QString &existing, const QString &base);
+
+/// `disable` when the desktop routes everything: a user file (`existing`, or ours made from `base`)
+/// without uqportal's lines, so the desktop's `default=` backends answer instead. Never empty.
+QString disableOnDesktop(const QString &existing, const QString &base);
 
 /// Whether `text` sends every `core` interface to the uq backend.
 bool isEnabled(const QString &text);

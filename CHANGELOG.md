@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.20.3] - 2026-12-13
+
+- **On uQ, turning uQportal on no longer freezes uQ's portal routing.** `uqportal enable` (Settings › Apps › Files) wrote its own copy of uQ's `uq-portals.conf` into `~/.config/xdg-desktop-portal/`, which then hid every later uQ route (a copy made before uQ 0.3.96 has no screen-awake line, so apps couldn't keep the screen on). uQ (0.3.99 and later) routes all of uQportal's windows itself, so `enable` now writes nothing there and removes such a copy; `disable` writes one without uQportal's lines.
+- Quick look with nothing to show no longer logs "Failed to get image" four times.
+
 ## [0.20.2] - 2026-12-11
 
 - **Settings page looks like uQ's own.** An icon on every setting row in its uQ Settings page, and the page laid out like uQ's own.

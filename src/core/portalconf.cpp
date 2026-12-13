@@ -116,6 +116,42 @@ QString disable(const QString &text, const QString &base)
     return joined(kept);
 }
 
+bool desktopRoutes(const QString &base)
+{
+    return routed(base).size() == interfaces.size();
+}
+
+QString enableOnDesktop(const QString &existing, const QString &base)
+{
+    if (existing.trimmed().isEmpty())
+        return QString();
+    QStringList lines = existing.split(QLatin1Char('\n'));
+    if (lines.first() == header) {
+        // Ours: a copy of the desktop's file from when `enable` ran, maybe older than it is now.
+        const QStringList baseLines = base.split(QLatin1Char('\n'));
+        bool extra = false;
+        for (const QString &l : lines.mid(1)) {
+            const QString t = l.trimmed();
+            if (t.isEmpty() || interfaces.contains(keyOf(t)) || baseLines.contains(l))
+                continue;
+            extra = true;
+        }
+        if (!extra)
+            return QString();
+    }
+    return enable(existing, base);
+}
+
+QString disableOnDesktop(const QString &existing, const QString &base)
+{
+    const QString text = existing.trimmed().isEmpty() ? header + QLatin1Char('\n') + base : existing;
+    QStringList kept;
+    for (const QString &l : text.split(QLatin1Char('\n')))
+        if (!(interfaces.contains(keyOf(l)) && valueOf(l).split(QLatin1Char(';')).value(0) == QLatin1String("uq")))
+            kept << l;
+    return joined(kept);
+}
+
 bool isEnabled(const QString &text)
 {
     const QStringList on = routed(text);
