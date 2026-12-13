@@ -101,8 +101,11 @@ uqportal config set show_hidden true
 ```
 
 `enable` adds a line for each portal interface below to
-`~/.config/xdg-desktop-portal/<desktop>-portals.conf` (for uQ, `hyprland-portals.conf`), keeping
-everything else in the file, and restarts xdg-desktop-portal. `disable` takes them away again.
+`~/.config/xdg-desktop-portal/<desktop>-portals.conf` (the first name in `XDG_CURRENT_DESKTOP`),
+keeping everything else in the file, and restarts xdg-desktop-portal. `disable` takes them away
+again. On uQ, uQ's own `/usr/share/xdg-desktop-portal/uq-portals.conf` already sends all of them
+to uQportal, so `enable` writes nothing (and removes a copy an older `enable` wrote, which would
+hide uQ's later routing); only `disable` writes a file of yours, without uQportal's lines.
 `status` counts uQportal as in use when the file picker and Open with go to it; interfaces a
 newer uQportal added since `enable` last ran are listed in its `notRouted` until `enable` runs
 again. On uQ, Settings › Apps › Files has the same switches, and the file manager's own (open with one click, ask before moving to the trash).

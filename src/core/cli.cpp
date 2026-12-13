@@ -79,8 +79,14 @@ int enable(QTextStream &out, QTextStream &err)
 {
     const QString file = userConfFile();
     const QString before = readSmall(file);
-    const QString after = conf::enable(before, baseConf());
-    if (after != before && !config::writeAtomically(file, after.toUtf8())) {
+    const QString base = baseConf();
+    // The desktop (uQ) routes uqportal itself: a user copy would only hide its later routing.
+    const QString after = conf::desktopRoutes(base) ? conf::enableOnDesktop(before, base) : conf::enable(before, base);
+    if (after.isEmpty() && !before.isEmpty() && !QFile::remove(file)) {
+        err << "Couldn't remove " << file << ".\n";
+        return 1;
+    }
+    if (!after.isEmpty() && after != before && !config::writeAtomically(file, after.toUtf8())) {
         err << "Couldn't write " << file << ".\n";
         return 1;
     }
@@ -93,11 +99,22 @@ int disable(QTextStream &out, QTextStream &err)
 {
     const QString file = userConfFile();
     const QString before = readSmall(file);
+    const QString base = baseConf();
+    if (conf::desktopRoutes(base)) {
+        const QString after = conf::disableOnDesktop(before, base);
+        if (after != before && !config::writeAtomically(file, after.toUtf8())) {
+            err << "Couldn't write " << file << ".\n";
+            return 1;
+        }
+        restartPortal(err);
+        out << "Apps get the desktop's other dialogs instead of uQportal's.\n";
+        return 0;
+    }
     if (before.isEmpty()) {
         out << "uQ's dialogs weren't in use.\n";
         return 0;
     }
-    const QString after = conf::disable(before, baseConf());
+    const QString after = conf::disable(before, base);
     const bool ok = after.isEmpty() ? QFile::remove(file) : config::writeAtomically(file, after.toUtf8());
     if (!ok) {
         err << "Couldn't change " << file << ".\n";

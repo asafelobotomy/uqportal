@@ -93,6 +93,33 @@ private slots:
         const QString t = "[preferred]\norg.freedesktop.impl.portal.FileChooser=kde\n";
         QCOMPARE(conf::disable(t, kHypr), t);
     }
+    void onUqTheDesktopRoutesItself()
+    {
+        // uQ's own uq-portals.conf sends every uqportal interface to it, with gtk behind.
+        const QString uq = "[preferred]\ndefault=hyprland;gtk\n"
+                           "org.freedesktop.impl.portal.FileChooser=uq;gtk\norg.freedesktop.impl.portal.AppChooser=uq;gtk\n"
+                           "org.freedesktop.impl.portal.Access=uq;gtk\norg.freedesktop.impl.portal.Email=uq;gtk\n"
+                           "org.freedesktop.impl.portal.Account=uq;gtk\norg.freedesktop.impl.portal.DynamicLauncher=uq;gtk\n"
+                           "org.freedesktop.impl.portal.Print=uq;gtk\norg.freedesktop.impl.portal.Inhibit=uqd\n";
+        QVERIFY(conf::desktopRoutes(uq));
+        QVERIFY(!conf::desktopRoutes(kHypr));
+        QVERIFY(conf::isEnabled(uq) && conf::notRouted(uq).isEmpty());
+        // Nothing to write, and an own copy made before uQ added a line (Inhibit) goes away.
+        QVERIFY(conf::enableOnDesktop("", uq).isEmpty());
+        QString stale = conf::enable("", uq);
+        stale.remove("org.freedesktop.impl.portal.Inhibit=uqd\n");
+        QVERIFY(stale.startsWith(conf::header));
+        QVERIFY(conf::enableOnDesktop(stale, uq).isEmpty());
+        // A line of the person's own keeps the file.
+        const QString mine = stale + "org.freedesktop.impl.portal.Screenshot=kde\n";
+        QVERIFY(conf::enableOnDesktop(mine, uq).contains("Screenshot=kde"));
+        // Turning it off needs a file of its own, which a later enable removes again.
+        const QString off = conf::disableOnDesktop("", uq);
+        QVERIFY(off.startsWith(conf::header));
+        QVERIFY(!conf::isEnabled(off));
+        QVERIFY(off.contains("Inhibit=uqd"));
+        QVERIFY(conf::enableOnDesktop(off, uq).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstPortalConf)
