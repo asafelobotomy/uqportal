@@ -11,7 +11,11 @@ Rectangle {
     required property var dialog
     required property var folderModel
     readonly property var rows: dialog ? dialog.selectedRows() : []
-    readonly property var item: rows.length === 1 && folderModel ? folderModel.get(rows[0]) : null
+    // A row picked in a folder that isn't listed yet (a tab just opened) reads as an empty entry: null.
+    readonly property var item: {
+        const it = rows.length === 1 && folderModel ? folderModel.get(rows[0]) : null;
+        return it && it.name ? it : null;
+    }
     readonly property string text: item && !item.isDir && !item.isImage && wanted ? App.fs.textPreview(item.path) : ""
 
     /// Whether there is something to show. A window that also hides the preview for its own

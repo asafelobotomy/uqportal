@@ -66,6 +66,7 @@ Rectangle {
                         onClicked: strip.closed(tab.index)
                     }
                 }
+// uq-nav: Ctrl+W closes the tab (Manager Shortcuts)
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton
                     onTapped: strip.closed(tab.index)

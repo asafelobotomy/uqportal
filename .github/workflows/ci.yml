@@ -50,6 +50,8 @@ jobs:
       - run: scripts/check-uq-native.sh
       # Every source file is within 400 lines of code (uQ's uq-loc)
       - run: scripts/check-loc.sh
+      # Every click has a keyboard path (uQ's uq-nav)
+      - run: scripts/check-uq-nav.sh
       - name: The dialogs answer real requests
         run: sh tests/gui/smoke.sh build shots
       - name: The file manager window works with real keys and the mouse

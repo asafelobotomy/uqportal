@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.0] - 2026-12-14
+
+- **Every click has a keyboard path**, so a mouse alone, a keyboard alone and a controller alone (which uQ turns into arrows, Return, Escape and Tab) do the same things:
+  - Tab reaches the list's column headings; Return or Space sorts by one, and again turns the sort round.
+  - Tab reaches the line between the side list and the files: Left and Right make the side list narrower or wider, Home or Return puts it back.
+  - Tab reaches **Dismiss** on a problem in the status line.
+  - The file picker takes Alt+Right for Forward, as the file manager does.
+  - Each shows uQ's focus ring.
+- CI: uQ's uq-nav kit (`scripts/check-uq-nav.sh`) fails the build on a click target the keyboard can't reach.
+- The preview panel no longer logs "Unable to assign [undefined]" when a new tab opens while a file is picked.
+
 ## [0.20.3] - 2026-12-13
 
 - **On uQ, turning uQportal on no longer freezes uQ's portal routing.** `uqportal enable` (Settings › Apps › Files) wrote its own copy of uQ's `uq-portals.conf` into `~/.config/xdg-desktop-portal/`, which then hid every later uQ route (a copy made before uQ 0.3.96 has no screen-awake line, so apps couldn't keep the screen on). uQ (0.3.99 and later) routes all of uQportal's windows itself, so `enable` now writes nothing there and removes such a copy; `disable` writes one without uQportal's lines.

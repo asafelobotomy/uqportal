@@ -42,3 +42,7 @@ files = ["qml/UqCopy.qml"]
 [uq-aur]
 version = "1.0.0"
 files = ["scripts/aur-files.sh"]
+
+[uq-nav]
+version = "1.0.0"
+files = ["qml/UqTapArea.qml", "qml/UqFocusRing.qml", "scripts/check-uq-nav.sh"]

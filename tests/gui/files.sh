@@ -28,6 +28,7 @@
 #      app menu, an app's prefix runs its Windows tools and opens its C: drive.
 #  24. GutCheck's Git menu: a safe Push runs at once, Commit all is previewed and needs the name;
 #      with git_dots on, the folder asks for its repos' dots.
+#  25. Shift+Tab reaches a column heading, and Return and Space sort by it.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/files.sh BUILD_DIR [OUT]
 set -eu
@@ -452,6 +453,9 @@ echo "ok: Space showed a text file and a picture large; Down went to the next fi
 
 # 21. Shift+Delete and Alt+Home.
 . "$(dirname "$0")/files-keys.sh"
+
+# 25. Column headings from the keyboard.
+. "$(dirname "$0")/files-nav.sh"
 
 # 22. Inside an archive.
 . "$(dirname "$0")/files-archive.sh"

@@ -195,6 +195,7 @@ Rectangle {
                 }
             }
             onClicked: side.open(modelData)
+// uq-nav: the Menu key opens the same menu (Keys.onMenuPressed below)
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 enabled: !row.busy

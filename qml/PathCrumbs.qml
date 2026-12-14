@@ -15,6 +15,7 @@ Item {
 
     implicitHeight: 34
 
+// uq-nav: Ctrl+L types a location (FileDialog and Manager Shortcuts)
     MouseArea {
         anchors.fill: parent
         onClicked: crumbs.editRequested()

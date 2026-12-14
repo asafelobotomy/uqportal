@@ -89,10 +89,13 @@ Rectangle {
         font.weight: sorted ? Font.DemiBold : Font.Normal
         Accessible.role: Accessible.ColumnHeader
         Accessible.name: label + (sorted ? (reversed ? ", sorted the other way" : ", sorted") : "")
-        HoverHandler { enabled: head.key !== ""; cursorShape: Qt.PointingHandCursor }
-        TapHandler {
+        UqTapArea {
+            anchors.fill: parent
+            anchors.margins: -3
             enabled: head.key !== ""
-            onTapped: {
+            keys: head.key !== ""
+            name: "Sort by " + head.label + (head.sorted ? ", the other way" : "")
+            onActivated: {
                 if (head.sorted) {
                     App.setConfig("sort_reverse", head.reversed ? "false" : "true");
                 } else {
@@ -148,6 +151,7 @@ Rectangle {
 
         // Right click on a row picks it (unless it is already among the picked ones); on empty
         // space it picks nothing. Then the file menu.
+// uq-nav: Menu or Shift+F10 opens the same menu for the picked files (FileActions.qml)
         TapHandler {
             acceptedButtons: Qt.RightButton
             onTapped: point => {
@@ -311,6 +315,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignRight
                 }
             }
+// uq-nav: the arrows move, Ctrl/Shift with them pick more, Return or Enter opens (the view's Keys above)
             TapHandler {
                 id: rowTap
                 acceptedModifiers: Qt.KeyboardModifierMask
@@ -331,6 +336,7 @@ Rectangle {
                 }
                 onDoubleTapped: if (!(pane.manager && App.config.single_click === "true")) pane.dialog.activateRow(row.index)
             }
+// uq-nav: "Open in new tab" in the Menu key's menu does the same
             TapHandler {
                 acceptedButtons: Qt.MiddleButton
                 onTapped: pane.dialog.openInTab(row.index)
