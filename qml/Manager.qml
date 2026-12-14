@@ -243,6 +243,7 @@ Window {
 
     ColumnLayout {
         // The mouse's own Back and Forward buttons, anywhere in the window.
+// uq-nav: Alt+Left and Alt+Right are Back and Forward (Shortcuts above)
         TapHandler {
             acceptedButtons: Qt.BackButton | Qt.ForwardButton
             onTapped: (point, button) => button === Qt.BackButton ? win.back() : win.forward()
@@ -388,6 +389,7 @@ Window {
             font.weight: name.mine ? Font.DemiBold : Font.Normal
             text: name.shown ? (name.shown.listed ? Logic.tabTitle(name.shown.folder, win.fs.home, win.net(name.shown.folder)) : Logic.tilde(name.shown.folder, win.fs.home)) : ""
         }
+// uq-nav: F6 moves to the other side (Shortcut above)
         TapHandler { onTapped: win.side(name.onRightSide) }
     }
     FileActions {

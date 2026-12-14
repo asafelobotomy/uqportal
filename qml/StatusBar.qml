@@ -73,8 +73,16 @@ Rectangle {
             small: true
             text: "Dismiss"
             color: Theme.accent
+            UqTapArea {
+                anchors.fill: parent
+                anchors.margins: -4
+                objectName: "problemDismiss"
+                name: "Dismiss the problem"
+                onActivated: bar.dismissed()
+            }
         }
     }
+// uq-nav: Tab reaches Dismiss (a UqTapArea above) and the copy button
     TapHandler {
         // A click on the copy button copies; anywhere else on the line dismisses it.
         enabled: bar.problem !== "" && !copy.hovered && !copy.pressed

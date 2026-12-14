@@ -204,9 +204,11 @@ Window {
     Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
     Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
     Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
+    Shortcut { sequence: "Alt+Right"; onActivated: win.forward() }
 
     ColumnLayout {
         // The mouse's own Back and Forward buttons, anywhere in the window.
+// uq-nav: Alt+Left and Alt+Right are Back and Forward (Shortcuts above)
         TapHandler {
             acceptedButtons: Qt.BackButton | Qt.ForwardButton
             onTapped: (point, button) => button === Qt.BackButton ? win.back() : win.forward()
