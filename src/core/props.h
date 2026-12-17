@@ -29,24 +29,45 @@ Total measure(const QStringList &paths, const std::atomic_bool &stop);
 /// or (with other words) a folder.
 QString accessText(bool dir, bool readable, bool writable);
 
+/// `perms` (QFile::Permissions bits) with `who`'s ("owner", "group" or "other") `what` ("read"
+/// or "write") turned on or off. A folder's look-inside bit goes with its read bit, as in Dolphin.
+int withAccess(int perms, bool dir, const QString &who, const QString &what, bool on);
+
+/// The MD5, SHA-1, SHA-256 and SHA-512 of a file, in lowercase hex, read once. Stops soon after
+/// `stop` is set (then `whole` is false). {md5, sha1, sha256, sha512, error}.
+struct Sums {
+    QString md5, sha1, sha256, sha512, error;
+    bool whole = true;
+};
+Sums checksums(const QString &path, const std::atomic_bool &stop);
+
 } // namespace props
 
 class Props : public QObject {
     Q_OBJECT
     /// The size of what measure() was last asked about: {bytes, files, folders, whole, done}.
     Q_PROPERTY(QVariantMap total READ total NOTIFY totalChanged)
+    /// The checksums sum() was last asked for: {path, md5, sha1, sha256, sha512, error, done}.
+    Q_PROPERTY(QVariantMap sums READ sums NOTIFY sumsChanged)
 
 public:
     explicit Props(QObject *parent = nullptr);
     ~Props() override;
     QVariantMap total() const { return m_total; }
+    QVariantMap sums() const { return m_sums; }
 
     /// {name, path, folder, isDir, isLink, linkTarget, mime, type, icon, size, modified, created,
-    /// owner, access, executable, canRun}; times in ms, 0 when unknown. {} when nothing is there.
-    /// `canRun`: a file of yours (not a link), so "Can run as a program" may be changed.
+    /// owner, group, perms, permsText, canChange, access, executable, canRun}; times in ms, 0 when
+    /// unknown. {} when nothing is there. `canChange`: yours and not a link, so its access may be
+    /// changed; `canRun`: such a file, so "Can run as a program" may be changed.
     Q_INVOKABLE QVariantMap info(const QString &path) const;
     /// Lets `path` run as a program (for whoever may read it), or not. "" when done, else why not.
     Q_INVOKABLE QString setExecutable(const QString &path, bool on) const;
+    /// Lets `who` ("owner", "group", "other") `what` ("read", "write") `path`, or not. "" when
+    /// done, else why not.
+    Q_INVOKABLE QString setAccess(const QString &path, const QString &who, const QString &what, bool on) const;
+    /// Starts working out the checksums of the file `path`; `sums` follows when they are known.
+    Q_INVOKABLE void sum(const QString &path);
     /// Starts counting `paths`; `total` follows when it is done. A new call drops the old count.
     Q_INVOKABLE void measure(const QStringList &paths);
     /// Stops a count nobody is waiting for any more (the window closed).
@@ -54,9 +75,13 @@ public:
 
 signals:
     void totalChanged();
+    void sumsChanged();
 
 private:
     QVariantMap m_total;
+    QVariantMap m_sums;
+    std::shared_ptr<std::atomic_bool> m_sumStop;
+    int m_sumRun = 0;
     std::shared_ptr<std::atomic_bool> m_stop;
     int m_run = 0;
 };

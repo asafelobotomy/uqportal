@@ -70,7 +70,7 @@ sleep 0.8
 shot 40-start
 
 # 1. Bookmarks: right-click Reports (the first bookmark), Rename bookmark…, then Move down, Remove.
-xdotool mousemove 80 290 click 3
+xdotool mousemove 80 362 click 3
 sleep 0.6
 shot 41-bookmark-menu
 xdotool key Down Down Down Return
@@ -79,11 +79,11 @@ xdotool key ctrl+a
 xdotool type --delay 30 "Work"
 xdotool key Return
 waitfor 'grep -q "/Reports Work$" "$marks"' "Rename bookmark didn't name it Work: $(cat "$marks")"
-xdotool mousemove 80 290 click 3
+xdotool mousemove 80 362 click 3
 sleep 0.6
 xdotool key Down Down Down Down Down Return
 waitfor '[ "$(head -n1 "$marks")" = "file://$HOME/Music" ]' "Move down didn't move it: $(cat "$marks")"
-xdotool mousemove 80 326 click 3
+xdotool mousemove 80 398 click 3
 sleep 0.6
 xdotool key Down Down Down Down Down Down Return
 waitfor '! grep -q Reports "$marks"' "Remove bookmark left it: $(cat "$marks")"
@@ -102,10 +102,12 @@ xdotool mousemove 360 287 click 1
 sleep 0.3
 xdotool key alt+Return
 sleep 0.8
-xdotool key shift+Tab space
+xdotool key alt+2 # the Access page
+sleep 0.5
+xdotool mousemove 362 442 click 1 # Can run as a program
 waitfor '[ -x "$D/run.sh" ]' "Can run as a program didn't make run.sh runnable"
 shot 43-can-run
-xdotool key space
+xdotool mousemove 362 442 click 1
 waitfor '[ ! -x "$D/run.sh" ]' "unticking Can run as a program left run.sh runnable"
 xdotool key Escape
 sleep 0.4

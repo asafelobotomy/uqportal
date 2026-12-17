@@ -51,10 +51,21 @@ function formatDate(ms, nowMs) {
     return d.getFullYear() === now.getFullYear() ? s : s + " " + d.getFullYear();
 }
 
+/// The places that are lists, not folders: [label, icon].
+var LISTS = {
+    "recent:": ["Recent", "document-open-recent"], "trash:": ["Trash", "user-trash"],
+    "changed:today": ["Changed today", "view-calendar-day"], "changed:yesterday": ["Changed yesterday", "view-calendar-day"]
+};
+
+/// Whether `path` is one of those lists (Recent, the trash, Changed today or yesterday).
+function isList(path) {
+    return Object.prototype.hasOwnProperty.call(LISTS, path);
+}
+
 /// The path bar's buttons for `path`: [{label, path}], starting at Home when the path is in it.
 function crumbs(path, home, net) {
-    if (path === "recent:" || path === "trash:")
-        return [{ label: path === "trash:" ? "Trash" : "Recent", path: path }];
+    if (isList(path))
+        return [{ label: LISTS[path][0], path: path }];
     if (path.indexOf("archive:") === 0) {
         // The archive's folder, the archive, then the folders in it ("archive:/a/b.zip//x/y").
         var cut = path.indexOf("//", 8);
@@ -316,10 +327,8 @@ function archiveStem(address) {
 function tabTitle(folder, home, net) {
     if (net && net.top === folder)
         return net.name;
-    if (folder === "recent:")
-        return "Recent";
-    if (folder === "trash:")
-        return "Trash";
+    if (isList(folder))
+        return LISTS[folder][0];
     if (folder === home)
         return "Home";
     if (folder === "/" || folder === "")
@@ -331,10 +340,8 @@ function tabTitle(folder, home, net) {
 function tabIcon(folder, home, net) {
     if (net && net.top !== undefined)
         return "folder-network";
-    if (folder === "recent:")
-        return "document-open-recent";
-    if (folder === "trash:")
-        return "user-trash";
+    if (isList(folder))
+        return LISTS[folder][1];
     if (folder === home)
         return "user-home";
     if (folder === "/" || folder === "")

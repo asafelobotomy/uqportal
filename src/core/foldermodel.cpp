@@ -6,6 +6,7 @@
 #include "groups.h"
 #include "insidesearch.h"
 #include "mounts.h"
+#include "changed.h"
 #include "recent.h"
 #include "trash.h"
 #include <algorithm>
@@ -377,7 +378,7 @@ void FolderModel::refilter()
             continue;
         shown << it;
     }
-    if (m_folder == recent::kPlace || m_folder == trash::kPlace) // newest first, whatever the sort
+    if (m_folder == recent::kPlace || m_folder == trash::kPlace || changed::isPlace(m_folder)) // newest first, whatever the sort
         std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
     else {
         sortItems(shown, m_sortKey, m_foldersFirst, m_sortReverse);

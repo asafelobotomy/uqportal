@@ -71,7 +71,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - The side list has Home, your user folders, the bookmarks Nautilus and Thunar share
   (`~/.config/gtk-3.0/bookmarks`; Dolphin keeps its own; right-click one to rename or remove
   it) and your drives: a click mounts one that isn't mounted yet
-  (an encrypted drive asks for its passphrase), and each has an eject button.
+  (an encrypted drive asks for its passphrase), each has an eject button and a bar for how full
+  it is. Changed today and Changed yesterday list the files in your home folder changed then.
+  Right-click any place to hide it. In the file manager F7 shows the folder tree instead.
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
   sort order, folders first and previews are remembered for every app.
 - Keys: Enter, Esc, Backspace or Alt+Up (up a folder), Alt+Left (back), Alt+Home (home),
@@ -80,7 +82,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   (Alt+Right), reload (F5), drag onto a folder to move or copy, a Type column, and a status line
   with the selection's size and the drive's free space. Trash is a place with Restore, Delete
   for good and Empty trash, and Alt+Enter shows Properties (a folder's size is counted in the
-  background). The right-click menu has Open with (and Always open with, which sets the default
+  background; pages for the app that opens it, who may read and change it, and checksums). The right-click menu has Open with (and Always open with, which sets the default
   app for that kind of file) and Actions, the entries apps add for Dolphin (KDE service menus;
   with nothing selected, the folder's own), uQexec on Windows programs and Wine prefixes
   (install, run once or inside an installed app, add to the app menu, the prefix's C: drive and

@@ -28,7 +28,7 @@ xdotool key ctrl+d
 for _ in $(seq 25); do grep -qx "file://$D/Archive" "$bookmarks" 2>/dev/null && break; sleep 0.2; done
 grep -qx "file://$D/Archive" "$bookmarks" || fail "Ctrl+D didn't bookmark Archive: $(cat "$bookmarks" 2>/dev/null)"
 sleep 0.5
-xdotool mousemove 70 $((r0 + 211)) click 3
+xdotool mousemove 70 $((r0 + 283)) click 3
 sleep 0.6
 xdotool mousemove 540 600 # off the menu, still in the window
 sleep 0.3

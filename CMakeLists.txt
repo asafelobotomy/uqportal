@@ -47,7 +47,7 @@ add_library(uqportal_core STATIC
     src/core/insidesearch.cpp src/core/insidesearch.h
     src/core/mounts.cpp src/core/mounts.h
     src/core/thumbnails.cpp src/core/thumbnails.h
-    src/core/recent.cpp src/core/recent.h
+    src/core/recent.cpp src/core/recent.h src/core/changed.h
     src/core/cli.cpp src/core/cli.h
     src/core/launch.cpp src/core/launch.h
     src/core/fileops.cpp src/core/fileops.h
@@ -57,6 +57,7 @@ add_library(uqportal_core STATIC
     src/core/archivefs.cpp src/core/archivefs.h src/core/archivefs_p.h src/core/archiveunpack.cpp
     src/core/trash.cpp src/core/trash.h
     src/core/props.cpp src/core/props.h
+    src/core/dirtree.cpp src/core/dirtree.h
     src/core/jobs.cpp src/core/jobs.h
     src/core/drivelist.cpp src/core/drivelist.h
     src/core/drives.cpp src/core/drivetools.cpp src/core/drives.h src/core/udisks.h
@@ -101,9 +102,9 @@ qt_add_qml_module(uqportal
         qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
-        qml/Sidebar.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/FileCell.qml qml/ColumnHead.qml qml/Thumb.qml qml/HoverTip.qml qml/SpecialMenus.qml qml/MoreActions.qml qml/ActionKeysPopup.qml qml/Footer.qml
+        qml/Sidebar.qml qml/FolderTree.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/FileCell.qml qml/ColumnHead.qml qml/Thumb.qml qml/HoverTip.qml qml/SpecialMenus.qml qml/MoreActions.qml qml/ActionKeysPopup.qml qml/Footer.qml
         qml/AppDialog.qml qml/AccessDialog.qml qml/AccountDialog.qml qml/LauncherDialog.qml qml/PrintDialog.qml
-        qml/Manager.qml qml/TabStrip.qml qml/TabSession.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
+        qml/Manager.qml qml/TabStrip.qml qml/TabSession.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml qml/PropsAccess.qml qml/PropsSums.qml
         qml/AppsMenu.qml qml/WindowsMenu.qml qml/ProviderMenu.qml qml/PlanPopup.qml qml/GitDot.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml
 )
 

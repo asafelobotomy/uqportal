@@ -1,10 +1,12 @@
 #include "folderloader.h"
 #include "archivefs.h"
+#include "changed.h"
 #include "mounts.h"
 #include "recent.h"
 #include "trash.h"
 #include "thumbnails.h"
 
+#include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QHash>
@@ -59,6 +61,49 @@ void readRecent(QPromise<FolderBatch> &promise)
         FileItem it = readItem(fi, false);
         it.used = e.used.toMSecsSinceEpoch();
         batch.items << it;
+    }
+    batch.done = true;
+    promise.addResult(batch);
+}
+
+// Changed today/yesterday: files below home changed on that day, newest first, breadth first
+// so the folders near home come in first. Hidden folders, symlinked folders and network mounts
+// are not entered; at most 500 finds, 12 folders down and 20000 folders looked in.
+void readChanged(QPromise<FolderBatch> &promise, const QString &place)
+{
+    const auto [from, to] = changed::window(place, QDateTime::currentDateTime());
+    const QString home = QDir::homePath();
+    QList<std::pair<QString, int>> queue{{home, 0}};
+    FolderBatch batch;
+    int found = 0;
+    QElapsedTimer clock;
+    clock.start();
+    for (qsizetype q = 0; q < queue.size() && q < 20000 && found < 500; ++q) {
+        const auto [dir, level] = queue[q];
+        QDirIterator it(dir, QDir::AllEntries | QDir::NoDotAndDotDot);
+        while (it.hasNext() && found < 500) {
+            if (promise.isCanceled())
+                return;
+            it.next();
+            const QFileInfo fi = it.fileInfo();
+            if (fi.isDir()) {
+                if (!fi.isSymLink() && level + 1 < 12 && !mounts::isSlow(fi.absoluteFilePath()))
+                    queue.append({fi.absoluteFilePath(), level + 1});
+                continue;
+            }
+            const QDateTime m = fi.lastModified();
+            if (!fi.isFile() || m < from || m >= to)
+                continue;
+            FileItem item = readItem(fi, true);
+            item.used = m.toMSecsSinceEpoch();
+            item.where = dir == home ? QStringLiteral("~") : QStringLiteral("~/") + dir.mid(home.size() + 1);
+            batch.items << item;
+            ++found;
+            if (clock.elapsed() >= 150) {
+                promise.addResult(std::exchange(batch, {}));
+                clock.restart();
+            }
+        }
     }
     batch.done = true;
     promise.addResult(batch);
@@ -146,6 +191,8 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
         return readRecent(promise);
     if (folder == trash::kPlace)
         return readTrash(promise);
+    if (changed::isPlace(folder))
+        return readChanged(promise, folder);
     if (archivefs::isAddress(folder))
         return readArchive(promise, folder);
     const QFileInfo info(folder);

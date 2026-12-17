@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtCore
 import UqPortal
 import "logic.js" as Logic
 
@@ -9,6 +10,8 @@ import "logic.js" as Logic
 // unlocked) by a click, and each has an eject button. Network folders and phones come from
 // App.network (gvfs): "Connect to…" asks for an address, and a question from the other computer
 // (password, "is this computer the right one") is asked here, by the window that started it.
+// Drives show how full they are; any place can be hidden from the list (right-click). The
+// file manager can show the folder tree instead (Folders, F7).
 Rectangle {
     id: side
     property string current
@@ -28,18 +31,38 @@ Rectangle {
     signal said(string text, bool error)
 
     color: Theme.surface
+    /// Shows the folder tree instead of the places (file manager only; kept for the next window).
+    property bool canTree: false
+    property alias tree: kept.tree
+    Settings {
+        id: kept
+        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/uqportal/window.conf"
+        category: "side"
+        property bool tree: false
+    }
+    readonly property bool showingTree: canTree && tree
+    /// Places hidden from the list (paths, or drive ids), and whether they are on show anyway.
+    property var hidden: App.fs.hiddenPlaces()
+    property bool showingHidden: false
+    function keyOf(place) { return place.id || place.path; }
+    function isHidden(place) { return hidden.indexOf(keyOf(place)) >= 0; }
+    function hide(place, on) {
+        const why = App.fs.setPlaceHidden(keyOf(place), on);
+        if (why !== "")
+            side.said(why, true);
+    }
     property var places: side.read()
     readonly property var drives: App.drives
     readonly property var net: App.network
     /// This window started the connection that is running, so its questions are ours to ask.
     property bool connecting: false
     function read() {
-        const fixed = App.fs.places().filter(p => (side.showRecent || p.path !== "recent:") && (side.showTrash || p.path !== "trash:"));
+        const fixed = App.fs.places().filter(p => (side.showRecent || (p.path !== "recent:" && p.path.indexOf("changed:") !== 0))
+                                             && (side.showTrash || p.path !== "trash:"));
         const more = net.list.concat([{ name: "Connect to…", path: "", icon: "network-server", section: "network", connect: true }]);
-        if (!drives.available)
-            return fixed.concat(more);
         // The disk service knows more than /run/media: also what isn't mounted yet.
-        return fixed.filter(p => p.section !== "drives" || p.path === "/").concat(drives.list, more);
+        const all = drives.available ? fixed.filter(p => p.section !== "drives" || p.path === "/").concat(drives.list, more) : fixed.concat(more);
+        return side.showingHidden ? all : all.filter(p => !!p.connect || hidden.indexOf(keyOf(p)) < 0);
     }
     /// Connects a network address; the folder is shown once it answers.
     function connectTo(address) {
@@ -71,10 +94,20 @@ Rectangle {
             drives.eject(place.id);
     }
     onShowRecentChanged: places = read()
+    onShowingHiddenChanged: places = read()
+    onHiddenChanged: places = read()
 
     Connections {
         target: App.ops
         function onBookmarksChanged() { side.places = side.read(); }
+    }
+    Connections {
+        target: App.fs
+        function onHiddenPlacesChanged() {
+            side.hidden = App.fs.hiddenPlaces();
+            if (side.hidden.length === 0)
+                side.showingHidden = false;
+        }
     }
     // After a job (into or out of the trash, most of all) the Trash's full or empty bin.
     Connections {
@@ -114,12 +147,20 @@ Rectangle {
     PassPopup { id: pass }
     DriveMenu {
         id: driveMenu
+        hiddenCount: side.hidden.length
+        showingHidden: side.showingHidden
+        onHiding: (p, on) => side.hide(p, on)
+        onShowingAll: on => side.showingHidden = on
         onLeaving: d => side.leave(d)
         onOpening: d => side.open(d)
     }
     PlaceMenu {
         id: placeMenu
         tabs: side.tabs
+        hiddenCount: side.hidden.length
+        showingHidden: side.showingHidden
+        onHiding: (p, on) => side.hide(p, on)
+        onShowingAll: on => side.showingHidden = on
         onOpening: p => side.open(p)
         onOpeningTab: path => side.pickedTab(path)
         onSaid: (text, error) => side.said(text, error)
@@ -127,10 +168,13 @@ Rectangle {
     NetPopup { id: netPop }
     /// The right-click menu that fits the row: a drive's (file manager only) or a place's.
     function menuFor(place) {
-        if (place.id) {
-            if (manageDrives && !place.network)
-                driveMenu.show(place);
-        } else if (!place.connect && place.path) {
+        if (place.connect)
+            return;
+        if (place.id && manageDrives && !place.network) {
+            driveMenu.isHidden = isHidden(place);
+            driveMenu.show(place);
+        } else {
+            placeMenu.isHidden = isHidden(place);
             placeMenu.show(place);
         }
     }
@@ -139,8 +183,19 @@ Rectangle {
         return path !== "" && current === path;
     }
 
+    FolderTree {
+        id: folders
+        anchors.fill: parent
+        anchors.margins: Theme.gapIn + 2
+        visible: side.showingTree
+        current: side.current
+        onPicked: path => side.picked(path)
+        onPickedTab: path => side.pickedTab(path)
+    }
+
     ListView {
         id: view
+        visible: !side.showingTree
         anchors.fill: parent
         anchors.margins: Theme.gapIn + 2
         clip: true
@@ -166,8 +221,12 @@ Rectangle {
             height: 34
             hoverEnabled: true
             readonly property bool busy: !!modelData.id && (side.drives.working === modelData.id || side.net.working === modelData.id)
+            // How full a mounted drive is; read again when the list is.
+            readonly property var cap: modelData.section === "drives" && !!modelData.path ? App.fs.capacity(modelData.path) : ({})
+            readonly property real used: cap.total > 0 ? 1 - cap.free / cap.total : -1
             Accessible.name: modelData.name
-            Accessible.description: modelData.detail || ""
+            Accessible.description: (modelData.detail || "") + (used >= 0 ? (modelData.detail ? ". " : "") + Logic.formatSize(cap.free, false) + " free of " + Logic.formatSize(cap.total, false) : "")
+            opacity: side.isHidden(modelData) ? 0.5 : 1
             background: UqPick {
                 id: pick
                 selected: side.isCurrent(row.modelData.path)
@@ -194,6 +253,25 @@ Rectangle {
                     font.weight: side.isCurrent(row.modelData.path) ? Font.DemiBold : Font.Normal
                 }
             }
+            // The drive's fill, under its name: red when nine tenths full.
+            Rectangle {
+                visible: row.used >= 0
+                x: 34
+                y: parent.height - 7
+                width: row.width - 40 - (ejectBtn.visible ? 30 : 0)
+                height: 3
+                radius: 1.5
+                color: Qt.alpha(Theme.border, 0.5)
+                Rectangle {
+                    width: parent.width * Math.max(0, Math.min(1, row.used))
+                    height: parent.height
+                    radius: parent.radius
+                    color: row.used >= 0.9 ? Theme.error : Theme.accent
+                }
+            }
+            ToolTip.visible: row.used >= 0 && row.hovered
+            ToolTip.delay: 700
+            ToolTip.text: Logic.formatSize(cap.free, false) + " free of " + Logic.formatSize(cap.total, false)
             onClicked: side.open(modelData)
 // uq-nav: the Menu key opens the same menu (Keys.onMenuPressed below)
             TapHandler {
@@ -207,7 +285,7 @@ Rectangle {
                 anchors.fill: parent
                 keys: ["text/uri-list"]
                 // Not Recent (a list of files), nor a drive that isn't mounted yet.
-                enabled: side.takesDrops && !!row.modelData.path && row.modelData.path !== "recent:"
+                enabled: side.takesDrops && !!row.modelData.path && row.modelData.path !== "recent:" && row.modelData.path.indexOf("changed:") !== 0
                 onDropped: drop => {
                     const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
                     // Nothing goes into itself.

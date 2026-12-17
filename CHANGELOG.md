@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.26.0] - 2026-12-17
+
+- **Drives show how full they are**: a thin bar under each mounted drive in the side list (red when nine tenths full), with "free of" on hover.
+- **Hide places**: right-click any place or drive, "Hide from the side list"; "Show hidden places (n)" on the same menu lists them again, dimmed, so one can be put back. Kept in `~/.config/uqportal/hidden-places`, shared by the file manager and the file picker.
+- **Changed today** and **Changed yesterday** in the side list, as Dolphin's "Modified today/yesterday": the files below your home folder whose contents changed that day, newest first, each with its folder. Found by a walk (no index; hidden folders and network folders are left out, at most 500 files). Left out of the picker too when `show_recent` is off.
+- **Folder tree** (F7, or View › Folder tree in the side list): the side list shows every folder from / down, opened up to the folder on show. A click goes there, the arrow (or Right and Left) opens and closes, the Menu key offers a new tab. Kept for the next window.
+- **Properties** has pages (Alt+1, Alt+2, Alt+3):
+  - General adds **Opens with**: the app that opens this kind of file, and choosing another makes it the default everywhere.
+  - **Access**: who may read and change it (you, its group, everyone else) and Can run as a program; only what is yours can be changed.
+  - **Checksums**: MD5, SHA-1, SHA-256 and SHA-512 of a file, worked out when the page opens, each with a copy button. Paste a checksum from a download page to see whether one matches.
+- Fixed: a bookmark's right-click menu left empty space where the bookmark-only entries are hidden.
+- CI: `tests/gui/side.sh` opens Changed today, hides a place, follows and clicks the folder tree, changes access and compares a checksum.
+
 ## [0.25.0] - 2026-12-17
 
 - **Copy to… and Move to…** on the file menu: type the folder (it starts at this one), and the picked things go there as a job you can stop and undo.

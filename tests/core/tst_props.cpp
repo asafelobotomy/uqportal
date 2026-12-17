@@ -102,6 +102,48 @@ private slots:
         QVERIFY(QFile::link(f, d.filePath("link")));
         QVERIFY(!p.setExecutable(d.filePath("link"), true).isEmpty());
     }
+
+    void accessIsChangedForOneClassAtATime()
+    {
+        using P = QFileDevice;
+        const int rw = P::ReadOwner | P::ReadUser | P::WriteOwner | P::WriteUser;
+        QCOMPARE(props::withAccess(rw, false, "group", "read", true), rw | P::ReadGroup);
+        QCOMPARE(props::withAccess(rw, false, "owner", "write", false), int(P::ReadOwner | P::ReadUser));
+        // A folder's look-inside bit goes with read.
+        QCOMPARE(props::withAccess(0, true, "other", "read", true), int(P::ReadOther | P::ExeOther));
+        QTemporaryDir d;
+        const QString f = d.filePath("a.txt");
+        write(f, 3);
+        QVERIFY(QFile::setPermissions(f, P::Permissions(rw)));
+        Props p;
+        QVERIFY(p.info(f).value("canChange").toBool());
+        QCOMPARE(p.setAccess(f, "other", "read", true), QString());
+        QVERIFY(QFileInfo(f).permissions() & P::ReadOther);
+        QCOMPARE(p.info(f).value("permsText").toString(), QString("rw----r--"));
+        QVERIFY(!p.setAccess(d.filePath("none"), "other", "read", true).isEmpty());
+    }
+
+    void checksumsOfAFile()
+    {
+        QTemporaryDir d;
+        const QString f = d.filePath("abc");
+        QFile out(f);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        out.write("abc");
+        out.close();
+        std::atomic_bool stop{false};
+        const props::Sums s = props::checksums(f, stop);
+        QCOMPARE(s.md5, QString("900150983cd24fb0d6963f7d28e17f72"));
+        QCOMPARE(s.sha1, QString("a9993e364706816aba3e25717850c26c9cd0d89d"));
+        QCOMPARE(s.sha256, QString("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+        QVERIFY(s.sha512.startsWith("ddaf35a193617aba"));
+        QVERIFY(!props::checksums(d.path(), stop).error.isEmpty()); // a folder
+        Props p;
+        QSignalSpy spy(&p, &Props::sumsChanged);
+        p.sum(f);
+        QTRY_VERIFY(p.sums().value("done").toBool());
+        QCOMPARE(p.sums().value("md5").toString(), s.md5);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstProps)

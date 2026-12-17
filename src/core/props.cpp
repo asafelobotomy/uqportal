@@ -4,6 +4,7 @@
 #include "mounts.h"
 #include "places.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -70,6 +71,63 @@ QString accessText(bool dir, bool readable, bool writable)
                : QStringLiteral("You can open and change it");
 }
 
+int withAccess(int perms, bool dir, const QString &who, const QString &what, bool on)
+{
+    using P = QFileDevice;
+    const bool owner = who == QLatin1String("owner");
+    const bool group = who == QLatin1String("group");
+    const bool read = what == QLatin1String("read");
+    // Qt keeps the owner's bits twice (Owner and User); both move together.
+    int bits = 0;
+    if (read)
+        bits = owner ? P::ReadOwner | P::ReadUser : group ? P::ReadGroup : P::ReadOther;
+    else
+        bits = owner ? P::WriteOwner | P::WriteUser : group ? P::WriteGroup : P::WriteOther;
+    if (dir && read)
+        bits |= owner ? P::ExeOwner | P::ExeUser : group ? P::ExeGroup : P::ExeOther;
+    return on ? perms | bits : perms & ~bits;
+}
+
+Sums checksums(const QString &path, const std::atomic_bool &stop)
+{
+    Sums out;
+    QFile f(path);
+    if (mounts::isSlow(path) || !QFileInfo(path).isFile()) {
+        out.error = QStringLiteral("Checksums are only worked out for files on this computer.");
+        return out;
+    }
+    if (!f.open(QIODevice::ReadOnly)) {
+        out.error = QStringLiteral("Couldn't read “%1”.").arg(QFileInfo(path).fileName());
+        return out;
+    }
+    QCryptographicHash md5(QCryptographicHash::Md5), sha1(QCryptographicHash::Sha1),
+        sha256(QCryptographicHash::Sha256), sha512(QCryptographicHash::Sha512);
+    QByteArray buf(1 << 20, Qt::Uninitialized);
+    while (true) {
+        if (stop.load()) {
+            out.whole = false;
+            return out;
+        }
+        const qint64 n = f.read(buf.data(), buf.size());
+        if (n < 0) {
+            out.error = QStringLiteral("Couldn't read all of “%1”.").arg(QFileInfo(path).fileName());
+            return out;
+        }
+        if (n == 0)
+            break;
+        const QByteArrayView part(buf.constData(), n);
+        md5.addData(part);
+        sha1.addData(part);
+        sha256.addData(part);
+        sha512.addData(part);
+    }
+    out.md5 = QString::fromLatin1(md5.result().toHex());
+    out.sha1 = QString::fromLatin1(sha1.result().toHex());
+    out.sha256 = QString::fromLatin1(sha256.result().toHex());
+    out.sha512 = QString::fromLatin1(sha512.result().toHex());
+    return out;
+}
+
 } // namespace props
 
 Props::Props(QObject *parent) : QObject(parent) {}
@@ -97,6 +155,10 @@ QVariantMap Props::info(const QString &path) const
         {QStringLiteral("modified"), ms(fi.lastModified())},
         {QStringLiteral("created"), ms(fi.birthTime())},
         {QStringLiteral("owner"), fi.owner()},
+        {QStringLiteral("group"), fi.group()},
+        {QStringLiteral("perms"), int(fi.permissions())},
+        {QStringLiteral("permsText"), permsText(int(fi.permissions()))},
+        {QStringLiteral("canChange"), !fi.isSymLink() && fi.ownerId() == ::getuid()},
         {QStringLiteral("access"), props::accessText(it.dir, fi.isReadable(), fi.isWritable())},
         {QStringLiteral("executable"), !it.dir && fi.isExecutable()},
         {QStringLiteral("canRun"), !it.dir && !fi.isSymLink() && fi.isFile() && fi.ownerId() == ::getuid()},
@@ -124,6 +186,37 @@ QString Props::setExecutable(const QString &path, bool on) const
     return QString();
 }
 
+QString Props::setAccess(const QString &path, const QString &who, const QString &what, bool on) const
+{
+    const QFileInfo fi(path);
+    if (fi.isSymLink() || !fi.exists() || fi.ownerId() != ::getuid())
+        return QStringLiteral("Only something of yours can be changed.");
+    const int perms = props::withAccess(int(fi.permissions()), fi.isDir(), who, what, on);
+    if (!QFile::setPermissions(path, QFile::Permissions(perms)))
+        return QStringLiteral("Couldn't change “%1”.").arg(fi.fileName());
+    return QString();
+}
+
+void Props::sum(const QString &path)
+{
+    ++m_sumRun;
+    if (m_sumStop)
+        m_sumStop->store(true);
+    m_sums = {{QStringLiteral("path"), path}, {QStringLiteral("done"), false}};
+    emit sumsChanged();
+    const int run = m_sumRun;
+    m_sumStop = std::make_shared<std::atomic_bool>(false);
+    QtConcurrent::run([path, flag = m_sumStop] { return props::checksums(path, *flag); })
+        .then(this, [this, run, path](const props::Sums &s) {
+            if (run != m_sumRun)
+                return;
+            m_sums = {{QStringLiteral("path"), path}, {QStringLiteral("md5"), s.md5}, {QStringLiteral("sha1"), s.sha1},
+                      {QStringLiteral("sha256"), s.sha256}, {QStringLiteral("sha512"), s.sha512},
+                      {QStringLiteral("error"), s.error}, {QStringLiteral("done"), true}};
+            emit sumsChanged();
+        });
+}
+
 void Props::measure(const QStringList &paths)
 {
     stop();
@@ -147,6 +240,11 @@ void Props::stop()
     ++m_run;
     if (m_stop)
         m_stop->store(true);
+    ++m_sumRun;
+    if (m_sumStop)
+        m_sumStop->store(true);
+    m_sums = {};
+    emit sumsChanged();
 }
 
 } // namespace uqportal

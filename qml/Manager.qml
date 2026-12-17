@@ -33,6 +33,9 @@ Window {
     readonly property string rightFolder: splitPane.folder
     readonly property int closedTabs: session.closed.length
     function reopenTab() { session.reopen(); }
+    /// The side list shows the folder tree instead of the places (F7).
+    readonly property bool tree: sidebar.tree
+    function toggleTree() { sidebar.tree = !sidebar.tree; }
     /// The other side while split, else null: where "Copy to other side" goes.
     readonly property var other: !split ? null : onRight ? (current < panes.count ? panes.itemAt(current) : null) : splitPane
     property var titles: []
@@ -92,7 +95,7 @@ Window {
     /// move within a drive and copy to another one, or copy when Ctrl is held.
     function dropped(paths, onto, copy) {
         const target = onto !== "" && paths.indexOf(onto) < 0 ? onto : folder;
-        if (target === "recent:" || target.indexOf("archive:") === 0 || paths.length === 0)
+        if (target === "recent:" || target.indexOf("changed:") === 0 || target.indexOf("archive:") === 0 || paths.length === 0)
             return false;
         if (target === "trash:") {
             problem = App.jobs.trash(paths);
@@ -260,6 +263,7 @@ Window {
     Shortcut { sequence: "Ctrl+Shift+PgDown"; onActivated: win.moveTab(1) }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.closeTab(win.current) }
     Shortcut { sequence: "Ctrl+Shift+T"; onActivated: session.reopen() }
+    Shortcut { sequence: "F7"; onActivated: win.toggleTree() }
     Shortcut { sequences: [StandardKey.New]; onActivated: if (win.files) win.files.openWindow([win.folder]) }
     Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: win.step(1) }
     Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+PgUp"]; onActivated: win.step(-1) }
@@ -316,6 +320,7 @@ Window {
                 manageDrives: true
                 takesDrops: true
                 tabs: true
+                canTree: true
                 onPickedTab: path => win.openTab(path)
                 onDropped: (paths, onto, copy) => win.dropped(paths, onto, copy)
                 onPicked: path => win.go(path)

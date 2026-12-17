@@ -11,6 +11,12 @@ UqMenu {
     property bool tabs: false
     readonly property bool mark: place.section === "bookmarks"
     signal opening(var place)
+    /// Hiding places from the side list: whether this one is hidden, and how many are.
+    property bool isHidden: false
+    property int hiddenCount: 0
+    property bool showingHidden: false
+    signal hiding(var place, bool hide)
+    signal showingAll(bool on)
     signal openingTab(string path)
     signal said(string text, bool error)
 
@@ -26,18 +32,29 @@ UqMenu {
     UqMenuItem { text: "Open"; onTriggered: menu.opening(menu.place) }
     UqMenuItem {
         text: "Open in new tab"
-        visible: menu.tabs && menu.place.path !== "recent:"
+        visible: menu.tabs && !!menu.place.path && menu.place.path !== "recent:"
+        height: visible ? implicitHeight : 0
         onTriggered: menu.openingTab(menu.place.path)
     }
-    MenuSeparator { visible: menu.mark }
+    MenuSeparator { visible: menu.mark; height: visible ? implicitHeight : 0 }
     UqMenuItem {
         text: "Rename bookmark…"
         visible: menu.mark
+        height: visible ? implicitHeight : 0
         onTriggered: names.ask("Rename bookmark", "Rename", menu.place.name, label => App.ops.renameBookmark(menu.place.path, label))
     }
-    UqMenuItem { text: "Move up"; visible: menu.mark; onTriggered: menu.tell(App.ops.moveBookmark(menu.place.path, -1)) }
-    UqMenuItem { text: "Move down"; visible: menu.mark; onTriggered: menu.tell(App.ops.moveBookmark(menu.place.path, 1)) }
-    UqMenuItem { text: "Remove bookmark"; visible: menu.mark; onTriggered: menu.tell(App.ops.unbookmark(menu.place.path)) }
+    UqMenuItem { text: "Move up"; visible: menu.mark; height: visible ? implicitHeight : 0; onTriggered: menu.tell(App.ops.moveBookmark(menu.place.path, -1)) }
+    UqMenuItem { text: "Move down"; visible: menu.mark; height: visible ? implicitHeight : 0; onTriggered: menu.tell(App.ops.moveBookmark(menu.place.path, 1)) }
+    UqMenuItem { text: "Remove bookmark"; visible: menu.mark; height: visible ? implicitHeight : 0; onTriggered: menu.tell(App.ops.unbookmark(menu.place.path)) }
+
+    MenuSeparator {}
+    UqMenuItem { text: menu.isHidden ? "Show in the side list" : "Hide from the side list"; onTriggered: menu.hiding(menu.place, !menu.isHidden) }
+    UqMenuItem {
+        text: menu.showingHidden ? "Leave out hidden places" : "Show hidden places (" + menu.hiddenCount + ")"
+        visible: menu.hiddenCount > 0
+        height: visible ? implicitHeight : 0
+        onTriggered: menu.showingAll(!menu.showingHidden)
+    }
 
     NamePopup { id: names }
 }
