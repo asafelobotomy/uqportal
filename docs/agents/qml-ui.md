@@ -16,4 +16,4 @@ Split view: `Manager.split` shows `splitPane` beside the tabs' stack; `win.pane`
 
 A drag out of the list runs from `dragSource` in `FileList` through `Qt.callLater`, never from the row's own handler: `startDrag` is a nested event loop, and a folder reload during it destroys the row (Qt then aborts). `tests/gui/files.sh` step 11 crashed on this before the fix.
 
-`recent:` and `trash:` are lists, not folders (`Pane.listed`): the loader fills them, nothing is pasted or made in them. Deleting from the trash is the only thing that can't be undone, so it goes through `ConfirmPopup` (Cancel holds the keyboard) and `trash::erase` refuses any path that isn't directly under a trash's `files/`.
+`recent:`, `trash:` and `changed:today`/`changed:yesterday` (core/changed.h, read by folderloader) are lists, not folders (`Pane.listed`, `Logic.isList`): the loader fills them, nothing is pasted or made in them. Deleting from the trash is the only thing that can't be undone, so it goes through `ConfirmPopup` (Cancel holds the keyboard) and `trash::erase` refuses any path that isn't directly under a trash's `files/`.

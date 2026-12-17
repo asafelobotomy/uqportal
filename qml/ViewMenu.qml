@@ -80,6 +80,15 @@ UqMenu {
         onTriggered: vm.manager.toggleSplit()
     }
     UqMenuItem {
+        text: "Folder tree in the side list"
+        keys: "F7"
+        visible: !!vm.manager
+        height: visible ? implicitHeight : 0
+        checkable: true
+        checked: !!vm.manager && vm.manager.tree
+        onTriggered: vm.manager.toggleTree()
+    }
+    UqMenuItem {
         text: "New window"
         keys: "Ctrl+N"
         visible: !!vm.manager

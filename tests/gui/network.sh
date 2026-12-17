@@ -131,7 +131,7 @@ cmp -s "$HOME/Documents/big.bin" /home/uqtest/share/big.bin || fail "a 5 MB copy
 echo "ok: a 5 MB file copied off the server is the same"
 
 # 5. The side list has it; its button disconnects, and the window goes home.
-xdotool mousemove 173 ${NET_ROW_Y:-319} click 1
+xdotool mousemove 173 ${NET_ROW_Y:-391} click 1
 for _ in $(seq 25); do [ -z "$(there)" ] && break; sleep 0.2; done
 [ -z "$(there)" ] || fail "the side list's button didn't disconnect (try NET_ROW_Y; see fail.png)"
 sleep 0.6

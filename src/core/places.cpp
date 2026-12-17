@@ -1,5 +1,6 @@
 #include "places.h"
 #include "archivefs.h"
+#include "changed.h"
 #include "mounts.h"
 #include "recent.h"
 #include "trash.h"
@@ -43,6 +44,8 @@ QVariantList Fs::places() const
     const QString h = home();
     out << place(QStringLiteral("Home"), h, QStringLiteral("user-home"), QStringLiteral("places"));
     out << place(QStringLiteral("Recent"), recent::kPlace, QStringLiteral("document-open-recent"), QStringLiteral("places"));
+    out << place(QStringLiteral("Changed today"), changed::kToday, QStringLiteral("view-calendar-day"), QStringLiteral("places"));
+    out << place(QStringLiteral("Changed yesterday"), changed::kYesterday, QStringLiteral("view-calendar-day"), QStringLiteral("places"));
     struct Std {
         QStandardPaths::StandardLocation loc;
         const char *icon;
@@ -114,14 +117,14 @@ QString Fs::resolve(const QString &typed, const QString &base) const
 {
     if (typed.isEmpty())
         return QString();
-    if (typed == recent::kPlace || typed == trash::kPlace)
+    if (typed == recent::kPlace || typed == trash::kPlace || changed::isPlace(typed))
         return typed;
     if (archivefs::isAddress(typed)) {
         const std::optional<archivefs::Address> a = archivefs::parse(typed);
         return a ? archivefs::address(a->archive, a->inner) : typed;
     }
     QString p = typed;
-    QString from = base == recent::kPlace || base == trash::kPlace ? home() : base;
+    QString from = base == recent::kPlace || base == trash::kPlace || changed::isPlace(base) ? home() : base;
     if (const std::optional<archivefs::Address> a = archivefs::parse(base))
         from = QFileInfo(a->archive).absolutePath();
     if (p == QLatin1String("~"))
@@ -229,6 +232,56 @@ double Fs::freeBytes(const QString &path) const
         return -1;
     const QStorageInfo s(path);
     return s.isValid() && s.bytesTotal() > 0 ? double(s.bytesAvailable()) : -1;
+}
+
+QVariantMap Fs::capacity(const QString &path) const
+{
+    if (!path.startsWith(QLatin1Char('/')) || mounts::isSlow(path))
+        return {};
+    const QStorageInfo s(path);
+    if (!s.isValid() || s.bytesTotal() <= 0)
+        return {};
+    return {{QStringLiteral("total"), double(s.bytesTotal())}, {QStringLiteral("free"), double(s.bytesAvailable())}};
+}
+
+namespace {
+
+QString hiddenFile()
+{
+    const QString env = qEnvironmentVariable("UQPORTAL_HIDDEN_PLACES");
+    if (!env.isEmpty())
+        return env;
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/uqportal/hidden-places");
+}
+
+} // namespace
+
+QStringList Fs::hiddenPlaces() const
+{
+    QStringList out;
+    for (const QString &l : readSmall(hiddenFile()).split(QLatin1Char('\n')))
+        if (!l.trimmed().isEmpty())
+            out << l.trimmed();
+    return out;
+}
+
+QString Fs::setPlaceHidden(const QString &key, bool hidden)
+{
+    QStringList all = hiddenPlaces();
+    if (all.contains(key) == hidden)
+        return QString();
+    if (hidden)
+        all << key;
+    else
+        all.removeAll(key);
+    const QString file = hiddenFile();
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    QFile f(file);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)
+        || f.write((all.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8()) < 0)
+        return QStringLiteral("Couldn't save the hidden places in %1.").arg(file);
+    emit hiddenPlacesChanged();
+    return QString();
 }
 
 QString Fs::textPreview(const QString &path, int bytes, int lines) const

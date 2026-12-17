@@ -63,6 +63,20 @@ public:
     Q_INVOKABLE bool sameDrive(const QString &a, const QString &b) const;
     /// The bytes free on the drive `path` is on; -1 for a network folder or when unknown.
     Q_INVOKABLE double freeBytes(const QString &path) const;
+    /// How full the drive at `path` is, for the side list's bar: {total, free} in bytes, or {}
+    /// for a network folder or when unknown.
+    Q_INVOKABLE QVariantMap capacity(const QString &path) const;
+
+    /// The places the person hid from the side list (paths, or drive ids), kept one a line in
+    /// ~/.config/uqportal/hidden-places (`UQPORTAL_HIDDEN_PLACES` for tests).
+    Q_INVOKABLE QStringList hiddenPlaces() const;
+    /// Hides `key` from the side list, or shows it again. "" when saved, else why not.
+    Q_INVOKABLE QString setPlaceHidden(const QString &key, bool hidden);
+
+signals:
+    void hiddenPlacesChanged();
+
+public:
 
     /// The bookmarks in GTK's bookmarks file text ("file:///path Label" lines): [{name, path}].
     static QVariantList parseBookmarks(const QString &text);

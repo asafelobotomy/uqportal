@@ -5,8 +5,9 @@ import UqPortal
 import "logic.js" as Logic
 
 // Properties of what is selected (Alt+Enter, or the right-click menu): what it is, how big,
-// where, when it changed and whether you can change it. A folder's size is counted in the
-// background and shows when it is known; closing stops the count. `show` takes the list's rows.
+// where, when it changed, which app opens it; for one item also who may read and change it
+// (Access) and, for a file, its checksums. A folder's size is counted in the background and
+// shows when it is known; closing stops the counts. `show` takes the list's rows.
 Popup {
     id: pop
     property var items: []
@@ -15,6 +16,15 @@ Popup {
     property int asked: 0
     readonly property var info: asked, one ? App.props.info(one.path) : ({})
     property string problem
+    /// The page on show: 0 General, 1 Access, 2 Checksums.
+    property int page: 0
+    readonly property var pages: !one || one.where ? ["General"] : one.isDir ? ["General", "Access"] : ["General", "Access", "Checksums"]
+    /// The apps that open it, the default first (one file only).
+    readonly property var apps: asked, one && !one.isDir && !one.where && info.mime ? App.opener.appsFor(info.mime) : []
+    function changed(why) {
+        problem = why;
+        asked++;
+    }
     readonly property var total: App.props.total
 
     function show(rows) {
@@ -22,6 +32,7 @@ Popup {
             return;
         items = rows;
         problem = "";
+        page = 0;
         App.props.measure(rows.map(r => r.path));
         open();
         closeBtn.forceActiveFocus();
@@ -30,7 +41,7 @@ Popup {
 
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(460, parent.width - 40)
+    width: Math.min(pop.page === 2 ? 560 : 460, parent.width - 40)
     modal: true
     focus: true
     padding: Theme.gapOut
@@ -63,6 +74,14 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: Theme.gap
+        // Alt+1, Alt+2, Alt+3 open the pages, wherever the keyboard is in the window.
+        Keys.onPressed: event => {
+            const i = event.key - Qt.Key_1;
+            if ((event.modifiers & Qt.AltModifier) && i >= 0 && i < pop.pages.length) {
+                pop.page = i;
+                event.accepted = true;
+            }
+        }
         RowLayout {
             Layout.fillWidth: true
             Layout.bottomMargin: Theme.gap
@@ -83,6 +102,26 @@ Popup {
                 elide: Text.ElideRight
             }
         }
+        Row {
+            visible: pop.pages.length > 1
+            Layout.bottomMargin: Theme.gap
+            spacing: Theme.gap
+            Repeater {
+                model: pop.pages
+                delegate: Btn {
+                    required property string modelData
+                    required property int index
+                    text: modelData
+                    primary: pop.page === index
+                    ToolTip.text: "Alt+" + (index + 1)
+                    onClicked: pop.page = index
+                }
+            }
+        }
+        ColumnLayout {
+            visible: pop.page === 0
+            Layout.fillWidth: true
+            spacing: Theme.gap
         Line { label: "Type"; value: pop.one ? (pop.info.type || "") + (pop.info.isLink ? " (link)" : "") : "" }
         Line { label: "Size"; value: Logic.totalText(pop.total, !!pop.one && !pop.one.isDir) }
         Line { label: "Where"; value: pop.one && !pop.one.where ? pop.info.folder || "" : "" }
@@ -91,17 +130,37 @@ Popup {
         Line { label: "Changed"; value: pop.info.modified ? Logic.formatFullDate(pop.info.modified) : "" }
         Line { label: "Made"; value: pop.info.created ? Logic.formatFullDate(pop.info.created) : "" }
         Line { label: "Owner"; value: pop.info.owner || "" }
-        Line { label: "Access"; value: (pop.info.access || "") + (pop.info.executable && !pop.info.canRun ? ". It can be run as a program" : "") }
-        CheckBox {
-            visible: !!pop.info.canRun && !(pop.one && pop.one.where)
-            text: "Can run as a program"
-            checked: !!pop.info.executable
-            font.family: Theme.fontUi
-            palette.windowText: Theme.text
-            onToggled: {
-                pop.problem = App.props.setExecutable(pop.one.path, checked);
-                pop.asked++;
+        Line { label: "Access"; value: pop.one && pop.one.where ? (pop.info.access || "") : "" }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: pop.apps.length > 0
+            spacing: Theme.gap
+            Txt { Layout.preferredWidth: 92; text: "Opens with"; muted: true }
+            UqCombo {
+                Layout.fillWidth: true
+                model: pop.apps.map(a => a.name)
+                currentIndex: 0
+                Accessible.name: "Opens with"
+                // The default is first: choosing another makes it the default everywhere.
+                onActivated: i => {
+                    if (i > 0)
+                        pop.changed(App.opener.setDefault(pop.info.mime, pop.apps[i].id) ? "" : "Couldn't make " + pop.apps[i].name + " the default.");
+                }
             }
+        }
+        }
+        PropsAccess {
+            visible: pop.page === 1
+            Layout.fillWidth: true
+            info: pop.info
+            path: pop.one ? pop.one.path : ""
+            onChanged: why => pop.changed(why)
+        }
+        Loader {
+            Layout.fillWidth: true
+            active: pop.page === 2 && !!pop.one
+            visible: active
+            sourceComponent: PropsSums { path: pop.one.path }
         }
         Txt {
             Layout.fillWidth: true

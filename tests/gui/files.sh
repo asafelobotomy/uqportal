@@ -192,7 +192,7 @@ echo "ok: Enter on a text file started the app set for text files with that file
 
 # 7. The trash: Delete sends a file there, Restore brings it back, Delete in the trash asks first.
 in_trash() { find "$XDG_DATA_HOME/Trash/files" "$XDG_DATA_HOME/Trash/info" -mindepth 1 2>/dev/null | wc -l; }
-side_trash() { xdotool mousemove 70 $((r0 + 145)) click 1; expect_title Trash "the Trash place didn't open"; sleep 0.6; }
+side_trash() { xdotool mousemove 70 $((r0 + 217)) click 1; expect_title Trash "the Trash place didn't open"; sleep 0.6; }
 t0=$((r0 + 44)) # the trash's first row, below its "Empty trash…" bar
 xdotool mousemove 420 $((r0 + 68)) click 1 # budget.ods
 sleep 0.3
@@ -303,7 +303,7 @@ for _ in $(seq 25); do [ -e "$D/to Ann.txt" ] || break; sleep 0.2; done
 echo "ok: New from template made a copy of the template under the typed name, and Ctrl+Z took it back"
 
 # 11. A file dragged onto a place in the side list moves there.
-drag 420 $((r0 + 68)) 70 $((r0 + 109)) 45-drag-onto-place # notes.txt onto Pictures
+drag 420 $((r0 + 68)) 70 $((r0 + 181)) 45-drag-onto-place # notes.txt onto Pictures
 [ -f "$HOME/Pictures/notes.txt" ] && [ ! -e "$D/notes.txt" ] || fail "dragging notes.txt onto Pictures in the side list didn't move it: $(ls "$D" "$HOME/Pictures")"
 xdotool windowfocus "$id"
 xdotool key ctrl+z

@@ -1,10 +1,13 @@
 // Places, typed paths and New folder.
+#include "changed.h"
+#include "folderloader.h"
 #include "places.h"
 
 #include <QDir>
 #include <QFile>
 #include <QImage>
 #include <QTemporaryDir>
+#include <QSignalSpy>
 #include <QTest>
 
 #include <sys/stat.h>
@@ -29,6 +32,8 @@ private slots:
         const QVariantList p = fs.places();
         QCOMPARE(p.first().toMap().value("path").toString(), QDir::homePath());
         QCOMPARE(p.at(1).toMap().value("path").toString(), QString("recent:"));
+        QCOMPARE(p.at(2).toMap().value("path").toString(), QString("changed:today"));
+        QCOMPARE(fs.resolve("changed:yesterday", "/tmp"), QString("changed:yesterday"));
         bool computer = false;
         for (const QVariant &v : p)
             computer |= v.toMap().value("path").toString() == "/";
@@ -140,6 +145,65 @@ private slots:
         Fs fs;
         QCOMPARE(fs.textPreview(pipe), QString());
         QCOMPARE(fs.textPreview(QStringLiteral("/dev/zero")), QString());
+    }
+
+    void placesCanBeHidden()
+    {
+        QTemporaryDir d;
+        qputenv("UQPORTAL_HIDDEN_PLACES", d.filePath("sub/hidden").toUtf8());
+        Fs fs;
+        QSignalSpy spy(&fs, &Fs::hiddenPlacesChanged);
+        QVERIFY(fs.hiddenPlaces().isEmpty());
+        QCOMPARE(fs.setPlaceHidden("/media/x", true), QString());
+        QCOMPARE(fs.setPlaceHidden("recent:", true), QString());
+        QCOMPARE(fs.hiddenPlaces(), QStringList({"/media/x", "recent:"}));
+        QCOMPARE(fs.setPlaceHidden("/media/x", false), QString());
+        QCOMPARE(fs.hiddenPlaces(), QStringList({"recent:"}));
+        QCOMPARE(spy.count(), 3);
+        QCOMPARE(fs.setPlaceHidden("recent:", true), QString()); // already: nothing to save
+        QCOMPARE(spy.count(), 3);
+        qunsetenv("UQPORTAL_HIDDEN_PLACES");
+    }
+
+    void capacityOfALocalDrive()
+    {
+        Fs fs;
+        const QVariantMap c = fs.capacity(QDir::tempPath());
+        QVERIFY(c.value("total").toDouble() > 0);
+        QVERIFY(c.value("free").toDouble() <= c.value("total").toDouble());
+        QVERIFY(fs.capacity("recent:").isEmpty());
+    }
+
+    void changedWindows()
+    {
+        const QDateTime now(QDate(2026, 12, 17), QTime(15, 30));
+        const auto [a, b] = changed::window(changed::kToday, now);
+        QCOMPARE(a, QDateTime(QDate(2026, 12, 17), QTime(0, 0)));
+        QCOMPARE(b, QDateTime(QDate(2026, 12, 18), QTime(0, 0)));
+        const auto [c, e] = changed::window(changed::kYesterday, now);
+        QCOMPARE(c, QDateTime(QDate(2026, 12, 16), QTime(0, 0)));
+        QCOMPARE(e, a);
+        // Below home: today's files, not hidden folders' nor older ones.
+        QTemporaryDir d;
+        const QByteArray home = qgetenv("HOME");
+        qputenv("HOME", d.path().toUtf8());
+        QVERIFY(QDir(d.path()).mkpath("a/b") && QDir(d.path()).mkpath(".cache"));
+        for (const char *n : {"a/b/new.txt", "a/old.txt", ".cache/new.txt"}) {
+            QFile f(d.filePath(n));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        QFile old(d.filePath("a/old.txt"));
+        QVERIFY(old.open(QIODevice::ReadWrite));
+        QVERIFY(old.setFileTime(QDateTime(QDate(2020, 1, 2), QTime(10, 0)), QFileDevice::FileModificationTime));
+        old.close();
+        QFuture<FolderBatch> f = loadFolder(changed::kToday);
+        f.waitForFinished();
+        QStringList found;
+        for (const FolderBatch &b : f.results())
+            for (const FileItem &it : b.items)
+                found << it.where + "/" + it.name;
+        qputenv("HOME", home);
+        QCOMPARE(found, QStringList({"~/a/b/new.txt"}));
     }
 };
 

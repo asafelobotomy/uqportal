@@ -13,6 +13,12 @@ UqMenu {
     /// Asked before a change that closes the drive: leave it if this window is in it.
     signal leaving(var drive)
     signal opening(var drive)
+    /// Hiding places from the side list: whether this one is hidden, and how many are.
+    property bool isHidden: false
+    property int hiddenCount: 0
+    property bool showingHidden: false
+    signal hiding(var place, bool hide)
+    signal showingAll(bool on)
 
     function show(place) {
         drive = place;
@@ -47,6 +53,15 @@ UqMenu {
         text: menu.drive.removable ? "Eject" : "Unmount"
         enabled: !!menu.drive.mounted || !!menu.drive.removable
         onTriggered: { menu.leaving(menu.drive); menu.drives.eject(menu.drive.id); }
+    }
+
+    MenuSeparator {}
+    UqMenuItem { text: menu.isHidden ? "Show in the side list" : "Hide from the side list"; onTriggered: menu.hiding(menu.drive, !menu.isHidden) }
+    UqMenuItem {
+        text: menu.showingHidden ? "Leave out hidden places" : "Show hidden places (" + menu.hiddenCount + ")"
+        visible: menu.hiddenCount > 0
+        height: visible ? implicitHeight : 0
+        onTriggered: menu.showingAll(!menu.showingHidden)
     }
 
     NamePopup { id: names }

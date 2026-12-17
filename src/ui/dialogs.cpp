@@ -1,6 +1,7 @@
 #include "dialogs.h"
 
 #include "clipboard.h"
+#include "dirtree.h"
 #include "config.h"
 #include "fileops.h"
 #include "drives.h"
@@ -195,6 +196,7 @@ Dialogs::Dialogs(QObject *parent) : QObject(parent), m_app(new AppState(this))
     qmlRegisterSingletonInstance("UqPortal", 1, 0, "App", m_app);
     qmlRegisterType<FolderModel>("UqPortal", 1, 0, "FolderModel");
     qmlRegisterType<RowModel>("UqPortal", 1, 0, "RowModel");
+    qmlRegisterType<DirTree>("UqPortal", 1, 0, "DirTree");
 }
 
 bool Dialogs::open(const QString &type, Ctl *ctl, const QString &parentWindow)
