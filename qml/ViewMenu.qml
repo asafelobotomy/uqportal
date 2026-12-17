@@ -1,76 +1,114 @@
 import QtQuick
 import QtQuick.Controls
 import UqPortal
+import "columns.js" as Columns
 
-// List or grid, thumbnails, show hidden files, sort order and folders first. Each choice is saved, so the next dialog
-// (from any app) opens the same way.
+// List or grid, zoom, columns, groups, thumbnails, show hidden files, sort order and folders
+// first. Each choice is saved, so the next dialog (from any app) opens the same way; the view,
+// sort, groups and zoom go with the folder instead when "Remember the view of each folder" is on.
 UqMenu {
-    id: menu
+    id: vm
     readonly property var cfg: App.config
     /// The file manager window, which can show two folders side by side; null in a picker.
     property var manager: null
+    /// The folder on show (Pane.qml): its view comes from App.views.
+    property var pane: null
+    function viewOf(key) { return pane ? pane.viewOf(key) : ""; }
+    function setView(key, value) { if (pane) pane.setView(key, value); }
+    readonly property bool grid: viewOf("view") === "grid"
 
     UqMenuItem {
         text: "List"
         keys: "Ctrl+1"
         checkable: true
-        checked: menu.cfg.view !== "grid"
+        checked: !vm.grid
         current: checked
-        onTriggered: App.setConfig("view", "list")
+        onTriggered: vm.setView("view", "list")
     }
     UqMenuItem {
         text: "Grid"
         keys: "Ctrl+2"
         checkable: true
-        checked: menu.cfg.view === "grid"
+        checked: vm.grid
         current: checked
-        onTriggered: App.setConfig("view", "grid")
+        onTriggered: vm.setView("view", "grid")
+    }
+    UqMenuItem { text: "Zoom in"; keys: "Ctrl++"; onTriggered: vm.pane.zoom(1) }
+    UqMenuItem { text: "Zoom out"; keys: "Ctrl+-"; onTriggered: vm.pane.zoom(-1) }
+    UqMenu {
+        title: "Columns"
+        enabled: !vm.grid
+        Repeater {
+            model: Columns.ALL
+            delegate: UqMenuItem {
+                required property var modelData
+                readonly property string chosen: vm.cfg.columns || Columns.USUAL
+                text: modelData.label
+                checkable: true
+                checked: chosen.split(",").indexOf(modelData.key) >= 0
+                onTriggered: App.setConfig("columns", Columns.toggled(chosen, modelData.key))
+            }
+        }
+    }
+    UqMenu {
+        title: "Group by"
+        Repeater {
+            model: [["none", "Nothing"], ["date", "Date"], ["type", "Type"], ["size", "Size"], ["name", "First letter"]]
+            delegate: UqMenuItem {
+                required property var modelData
+                text: modelData[1]
+                checkable: true
+                checked: (vm.viewOf("group") || "none") === modelData[0]
+                current: checked
+                onTriggered: vm.setView("group", modelData[0])
+            }
+        }
     }
     UqMenuItem {
         text: "Thumbnails"
         checkable: true
-        checked: menu.cfg.thumbnails !== "false"
+        checked: vm.cfg.thumbnails !== "false"
         onTriggered: App.setConfig("thumbnails", checked ? "true" : "false")
     }
     UqMenuItem {
         text: "Two folders side by side"
         keys: "F3"
-        visible: !!menu.manager
+        visible: !!vm.manager
         height: visible ? implicitHeight : 0
         checkable: true
-        checked: !!menu.manager && menu.manager.split
-        onTriggered: menu.manager.toggleSplit()
+        checked: !!vm.manager && vm.manager.split
+        onTriggered: vm.manager.toggleSplit()
     }
     MenuSeparator {}
     UqMenuItem {
         text: "Show hidden files"
         keys: "Ctrl+H"
         checkable: true
-        checked: menu.cfg.show_hidden === "true"
+        checked: vm.cfg.show_hidden === "true"
         onTriggered: App.setConfig("show_hidden", checked ? "true" : "false")
     }
     UqMenuItem {
         text: "Folders first"
         checkable: true
-        checked: menu.cfg.folders_first !== "false"
+        checked: vm.cfg.folders_first !== "false"
         onTriggered: App.setConfig("folders_first", checked ? "true" : "false")
     }
     UqMenuItem {
         text: "Search subfolders too"
         checkable: true
-        checked: menu.cfg.search_below !== "false"
+        checked: vm.cfg.search_below !== "false"
         onTriggered: App.setConfig("search_below", checked ? "true" : "false")
     }
     UqMenuItem {
         text: "Search inside files too"
         checkable: true
-        checked: menu.cfg.search_inside === "true"
+        checked: vm.cfg.search_inside === "true"
         onTriggered: App.setConfig("search_inside", checked ? "true" : "false")
     }
     UqMenuItem {
         text: "Preview on hover"
         checkable: true
-        checked: menu.cfg.preview !== "false"
+        checked: vm.cfg.preview !== "false"
         onTriggered: App.setConfig("preview", checked ? "true" : "false")
     }
     MenuSeparator {}
@@ -80,15 +118,30 @@ UqMenu {
             required property var modelData
             text: modelData[1]
             checkable: true
-            checked: menu.cfg.sort === modelData[0]
+            checked: vm.viewOf("sort") === modelData[0]
             current: checked
-            onTriggered: App.setConfig("sort", modelData[0])
+            onTriggered: vm.setView("sort", modelData[0])
         }
     }
     UqMenuItem {
         text: "The other way round"
         checkable: true
-        checked: menu.cfg.sort_reverse === "true"
-        onTriggered: App.setConfig("sort_reverse", checked ? "true" : "false")
+        checked: vm.viewOf("sort_reverse") === "true"
+        onTriggered: vm.setView("sort_reverse", checked ? "true" : "false")
+    }
+    MenuSeparator {}
+    UqMenuItem {
+        text: "Remember the view of each folder"
+        checkable: true
+        checked: vm.cfg.per_folder_view === "true"
+        onTriggered: App.setConfig("per_folder_view", checked ? "true" : "false")
+    }
+    UqMenuItem {
+        text: "Use the usual view here"
+        readonly property bool own: !!vm.pane && App.views.revision >= 0 && App.views.custom(vm.pane.folder)
+        visible: own
+        height: visible ? implicitHeight : 0
+        enabled: visible
+        onTriggered: App.views.forget(vm.pane.folder)
     }
 }

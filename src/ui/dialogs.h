@@ -16,6 +16,7 @@
 namespace uqportal {
 
 class Fs;
+class Views;
 
 class Ctl : public QObject {
     Q_OBJECT
@@ -69,6 +70,8 @@ class AppState : public QObject {
     Q_PROPERTY(QObject *opener READ opener CONSTANT)
     Q_PROPERTY(QObject *clipboard READ clipboard CONSTANT)
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
+    /// Each folder's view settings, or the config's (core/views.h).
+    Q_PROPERTY(QObject *views READ views CONSTANT)
 
 public:
     explicit AppState(QObject *parent = nullptr);
@@ -85,6 +88,7 @@ public:
     QObject *props();
     QObject *opener();
     QObject *clipboard();
+    QObject *views();
     QVariantMap config() const { return m_config; }
     void reloadConfig();
     /// Saves one setting from the dialog (Ctrl+H, the sort menu) so the next dialog keeps it.
@@ -108,6 +112,7 @@ private:
     QObject *m_props = nullptr;
     QObject *m_opener = nullptr;
     QObject *m_clipboard = nullptr;
+    Views *m_views = nullptr;
     QVariantMap m_config;
 };
 

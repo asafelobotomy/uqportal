@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.23.0] - 2026-12-17
+
+- **Zoom.** Ctrl+wheel, Ctrl++ and Ctrl+- make the list's rows and icons, or the grid's thumbnails, bigger or smaller in five steps; Ctrl+0 goes back to the usual size. The list and the grid keep their own sizes (`zoom_list`, `zoom_grid`), also in View › Zoom in / Zoom out.
+- **Groups.** View › Group by puts files under headings, as Dolphin's "Show in groups" does: by date (Today, Yesterday, Earlier this week, Last week, Earlier this month, then each month and year), by type (Folders, Pictures, Videos, Music and sound, Documents, Text and code, Archives and disk images, Programs and packages, Fonts), by size (Huge, Large, Medium, Small, Tiny, Empty) or by first letter. Each group starts on a line of its own in the grid too. The `group` setting, also on the uQ Settings page.
+- **Columns.** Besides Type, Size and Modified, the list can show Created, Owner and Permissions (rwxr-xr-x). Right-click a column heading, or View › Columns, to choose; drag a heading's left edge to widen it, and double-click there for its usual width. Columns that don't fit drop off from the right so the name keeps room. The `columns` setting; widths are kept in `window.conf`.
+- **Each folder keeps its view** when View › "Remember the view of each folder" is on (`per_folder_view`): list or grid, sort, groups and zoom chosen in a folder stay with it, kept in `~/.local/state/uqportal/views`, never in the folder. "Use the usual view here" forgets one folder's.
+- Shift+arrows, Shift+Page Up/Down and Shift+Home/End pick from the anchor as Dolphin does; Ctrl+arrows move without picking and Ctrl+Space picks or unpicks the current file.
+- CI: `tests/gui/view.sh` zooms with real keys and the wheel, groups, adds columns and keeps a grid for one folder.
+
 ## [0.22.0] - 2026-12-17
 
 - **Preview on hover, like Dolphin's tooltips, but small.** The preview panel beside the list is gone; instead, rest the pointer on a file or folder for a moment and a small card (about 224 px wide) appears beside the pointer: a picture, video or PDF's thumbnail, or the first lines of a text file, with the name, type and size, a picture's size in pixels ("1600 × 1000 pixels"), how many things a folder holds, and when it changed. It goes as soon as the pointer moves to another row, leaves the list, clicks, or the list scrolls, and doesn't come back on a row you just clicked. Network folders get no count or pixel size, so a drive that has gone away never holds the window. It works the same in the file picker. View › "Preview on hover" (the `preview` setting, also on the uQ Settings page) turns it off; Space still opens Quick look for a large view.

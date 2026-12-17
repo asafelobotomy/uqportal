@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include "groups.h"
 #include "insidesearch.h"
 #include "mounts.h"
 #include "recent.h"
@@ -132,7 +133,8 @@ int FolderModel::rowCount(const QModelIndex &parent) const { return parent.isVal
 QHash<int, QByteArray> FolderModel::roleNames() const
 {
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
-            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}, {Line, "found"}};
+            {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}, {Line, "found"},
+            {Group, "group"}, {Created, "created"}, {Owner, "owner"}, {Perms, "perms"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -155,6 +157,10 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case Used: return double(it.used);
     case Where: return it.where;
     case Line: return it.line;
+    case Group: return it.group;
+    case Created: return it.created.isValid() ? double(it.created.toMSecsSinceEpoch()) : 0.0;
+    case Owner: return ownerName(it.ownerId);
+    case Perms: return permsText(it.perms);
     }
     return {};
 }
@@ -233,6 +239,16 @@ void FolderModel::setGlobs(const QStringList &v)
         const QString re = QRegularExpression::wildcardToRegularExpression(g, QRegularExpression::UnanchoredWildcardConversion);
         m_globRes << QRegularExpression(QLatin1Char('^') + re + QLatin1Char('$'), QRegularExpression::CaseInsensitiveOption);
     }
+    refilter();
+    emit optionsChanged();
+}
+
+void FolderModel::setGroupBy(const QString &v)
+{
+    const QString by = groups::isKey(v) ? v : QStringLiteral("none");
+    if (by == m_groupBy)
+        return;
+    m_groupBy = by;
     refilter();
     emit optionsChanged();
 }
@@ -356,8 +372,15 @@ void FolderModel::refilter()
     }
     if (m_folder == recent::kPlace || m_folder == trash::kPlace) // newest first, whatever the sort
         std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
-    else
+    else {
         sortItems(shown, m_sortKey, m_foldersFirst, m_sortReverse);
+        // Groups keep the sort inside them; they turn round with a sort by the same thing.
+        static const QHash<QString, QString> same = {{QStringLiteral("date"), QStringLiteral("modified")},
+                                                     {QStringLiteral("size"), QStringLiteral("size")},
+                                                     {QStringLiteral("name"), QStringLiteral("name")},
+                                                     {QStringLiteral("type"), QStringLiteral("type")}};
+        groups::arrange(shown, m_groupBy, QDateTime::currentDateTime(), m_sortReverse && same.value(m_groupBy) == m_sortKey);
+    }
     // Finds below the folder come after its own, nearest folder first, in the order found.
     for (const Item &it : std::as_const(m_deep))
         if ((!m_dirsOnly || it.dir) && (it.dir || matches(it.name, m_globRes)) && !m_search.isEmpty())
@@ -398,7 +421,7 @@ QVariantMap FolderModel::get(int row) const
             {QStringLiteral("modified"), it.modified.toMSecsSinceEpoch()},
             {QStringLiteral("icon"), it.icon},       {QStringLiteral("mime"), it.mime},
             {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))},
-            {QStringLiteral("thumb"), it.thumb}};
+            {QStringLiteral("thumb"), it.thumb},     {QStringLiteral("group"), it.group}};
 }
 
 } // namespace uqportal

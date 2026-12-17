@@ -11,6 +11,8 @@
 #include "network.h"
 #include "jobs.h"
 #include "foldermodel.h"
+#include "rowmodel.h"
+#include "views.h"
 #include "iconprovider.h"
 #include "thumbprovider.h"
 #include "places.h"
@@ -149,12 +151,21 @@ QObject *AppState::clipboard()
     return m_clipboard;
 }
 
+QObject *AppState::views()
+{
+    if (!m_views)
+        m_views = new Views({}, this);
+    return m_views;
+}
+
 void AppState::reloadConfig()
 {
     const QVariantMap now = config::load();
     if (now == m_config)
         return;
     m_config = now;
+    if (m_views)
+        m_views->setConfig(now);
     emit configChanged();
 }
 
@@ -183,6 +194,7 @@ Dialogs::Dialogs(QObject *parent) : QObject(parent), m_app(new AppState(this))
     m_engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider);
     qmlRegisterSingletonInstance("UqPortal", 1, 0, "App", m_app);
     qmlRegisterType<FolderModel>("UqPortal", 1, 0, "FolderModel");
+    qmlRegisterType<RowModel>("UqPortal", 1, 0, "RowModel");
 }
 
 bool Dialogs::open(const QString &type, Ctl *ctl, const QString &parentWindow)

@@ -182,6 +182,28 @@ SettingsPage {
                 }
             }
             SettingRow {
+                settingId: "group"
+                label: "Group files"
+                iconName: "view-group"
+                highlight: page.highlight
+                UqComboBox {
+                    model: Logic.GROUPS.map(c => c[1])
+                    currentIndex: Logic.indexOf(Logic.GROUPS, page.value("group"))
+                    enabled: page.config !== null && !page.working
+                    onActivated: i => page.run("config-set", ["group", Logic.GROUPS[i][0]])
+                }
+            }
+            SwitchRow {
+                settingId: "per_folder_view"
+                label: "Remember the view of each folder"
+                iconName: "folder-favorites"
+                highlight: page.highlight
+                value: page.value("per_folder_view") === "true"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["per_folder_view", v ? "true" : "false"])
+                HelpTip { tip: "List or grid, sort, groups and zoom chosen in a folder stay with that folder. View › Use the usual view here forgets them." }
+            }
+            SettingRow {
                 settingId: "sort"
                 label: "Sort files"
                 iconName: "view-sort"

@@ -27,6 +27,7 @@ Window {
     property bool onRight: false
     /// The folder view the window works on; null only before the first tab is made.
     property var pane: null
+    readonly property var viewPane: pane
     /// The other side while split, else null: where "Copy to other side" goes.
     readonly property var other: !split ? null : onRight ? (current < panes.count ? panes.itemAt(current) : null) : splitPane
     property var titles: []
@@ -228,8 +229,11 @@ Window {
     Shortcut { sequence: "Alt+Home"; onActivated: win.go(fs.home) }
     Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
     Shortcut { sequence: "Alt+Right"; onActivated: win.forward() }
-    Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: win.pane.setView("view", "list") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: win.pane.setView("view", "grid") }
+    Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: win.pane.zoom(1) }
+    Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: win.pane.zoom(-1) }
+    Shortcut { sequence: "Ctrl+0"; onActivated: win.pane.zoom(0) }
     Shortcut { sequences: [StandardKey.Refresh]; onActivated: win.pane.model.reload() }
     Shortcut { sequences: [StandardKey.AddTab]; onActivated: win.newTab() }
     Shortcut { sequence: "Ctrl+Shift+PgUp"; onActivated: win.moveTab(-1) }

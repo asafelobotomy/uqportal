@@ -12,6 +12,22 @@ namespace uqportal::config {
 namespace {
 
 const QStringList kBool = {QStringLiteral("true"), QStringLiteral("false")};
+// The list's columns after the name, in their one order: any of them ("none" for the name alone).
+QStringList columnSets()
+{
+    static const QStringList all = {QStringLiteral("type"),    QStringLiteral("size"),  QStringLiteral("modified"),
+                                    QStringLiteral("created"), QStringLiteral("owner"), QStringLiteral("perms")};
+    QStringList out = {QStringLiteral("none")};
+    for (int bits = 1; bits < (1 << all.size()); ++bits) {
+        QStringList one;
+        for (int i = 0; i < all.size(); ++i)
+            if (bits & (1 << i))
+                one << all[i];
+        out << one.join(QLatin1Char(','));
+    }
+    return out;
+}
+const QStringList kZoom = {QStringLiteral("0"), QStringLiteral("1"), QStringLiteral("2"), QStringLiteral("3"), QStringLiteral("4")};
 
 QString home() { return QDir::homePath(); }
 
@@ -73,6 +89,17 @@ const QList<Key> &keys()
          QStringLiteral("Show a preview when the pointer rests on a file")},
         {QStringLiteral("view"), QStringLiteral("list"), {QStringLiteral("list"), QStringLiteral("grid")},
          QStringLiteral("Show files as a list or as a grid of thumbnails")},
+        {QStringLiteral("group"), QStringLiteral("none"),
+         {QStringLiteral("none"), QStringLiteral("date"), QStringLiteral("type"), QStringLiteral("size"), QStringLiteral("name")},
+         QStringLiteral("Show files in groups under headings: none, by date, type, size or first letter")},
+        {QStringLiteral("zoom_list"), QStringLiteral("1"), kZoom,
+         QStringLiteral("How big the list's rows and icons are, 0 (smallest) to 4 (Ctrl+wheel)")},
+        {QStringLiteral("zoom_grid"), QStringLiteral("1"), kZoom,
+         QStringLiteral("How big the grid's thumbnails are, 0 (smallest) to 4 (Ctrl+wheel)")},
+        {QStringLiteral("columns"), QStringLiteral("type,size,modified"), columnSets(),
+         QStringLiteral("The list's columns after the name: type, size, modified, created, owner, perms (comma-separated, in that order) or none")},
+        {QStringLiteral("per_folder_view"), QStringLiteral("false"), kBool,
+         QStringLiteral("Each folder keeps its own view, sort, groups and zoom")},
         {QStringLiteral("thumbnails"), QStringLiteral("true"), kBool,
          QStringLiteral("Show thumbnails of pictures, videos and documents")},
         {QStringLiteral("search_below"), QStringLiteral("true"), kBool,

@@ -7,6 +7,8 @@
 
 #include <QDirIterator>
 #include <QFile>
+#include <QHash>
+#include <QMutex>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QMimeDatabase>
@@ -15,6 +17,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
+#include <pwd.h>
 
 namespace uqportal {
 
@@ -224,6 +227,30 @@ QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, boo
     return QtConcurrent::run(loadPool(), search, folder, text, hidden, depth, limit);
 }
 
+QString ownerName(uint id)
+{
+    static QHash<uint, QString> names;
+    static QMutex lock;
+    QMutexLocker hold(&lock);
+    if (const auto n = names.constFind(id); n != names.constEnd())
+        return *n;
+    struct passwd pw;
+    struct passwd *found = nullptr;
+    char buf[1024];
+    const QString name = getpwuid_r(id, &pw, buf, sizeof buf, &found) == 0 && found ? QString::fromLocal8Bit(pw.pw_name) : QString::number(id);
+    names.insert(id, name);
+    return name;
+}
+
+QString permsText(int perms)
+{
+    const QFile::Permissions p(perms);
+    const auto bit = [&](QFile::Permission f, char c) { return p.testFlag(f) ? QLatin1Char(c) : QLatin1Char('-'); };
+    return QString() + bit(QFile::ReadOwner, 'r') + bit(QFile::WriteOwner, 'w') + bit(QFile::ExeOwner, 'x')
+           + bit(QFile::ReadGroup, 'r') + bit(QFile::WriteGroup, 'w') + bit(QFile::ExeGroup, 'x')
+           + bit(QFile::ReadOther, 'r') + bit(QFile::WriteOther, 'w') + bit(QFile::ExeOther, 'x');
+}
+
 FileItem readItem(const QFileInfo &fi, bool cheap)
 {
     static thread_local QMimeDatabase db;
@@ -233,6 +260,9 @@ FileItem readItem(const QFileInfo &fi, bool cheap)
     it.dir = fi.isDir();
     it.size = it.dir ? 0 : fi.size();
     it.modified = fi.lastModified();
+    it.created = fi.birthTime();
+    it.ownerId = fi.ownerId();
+    it.perms = int(fi.permissions());
     it.hidden = it.name.startsWith(QLatin1Char('.'));
     if (it.dir) {
         it.icon = QStringLiteral("folder");

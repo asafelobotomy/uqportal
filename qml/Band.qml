@@ -1,6 +1,5 @@
 import QtQuick
 import UqPortal
-import "logic.js" as Logic
 
 // Drag on empty space in the file list draws a band, and the files it touches are picked (Ctrl or
 // Shift adds them to what was picked). Near the top or bottom edge the list scrolls on. A plain
@@ -8,8 +7,10 @@ import "logic.js" as Logic
 // reach it.
 MouseArea {
     id: band
-    required property GridView view
+    required property ListView view
     required property var pane
+    /// The list's screen rows (RowModel), which say which files a band touches.
+    required property var rows
     /// Where the band's rectangle is drawn (above the list).
     required property Item over
     acceptedButtons: Qt.LeftButton
@@ -22,7 +23,7 @@ MouseArea {
     function contentPoint(x, y) { return mapToItem(view.contentItem, x, y); }
     function update() {
         const s = Object.assign({}, base);
-        for (const r of Logic.rowsInBand(from.x, from.y, to.x, to.y, view.cellWidth, view.cellHeight, view.columns, view.count))
+        for (const r of rows.filesIn(from.x, from.y, to.x, to.y, pane.cellW, pane.cellH, pane.headH))
             s[r] = true;
         pane.dialog.selected = s;
     }
