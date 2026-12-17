@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.22.0] - 2026-12-17
+
+- **Preview on hover, like Dolphin's tooltips, but small.** The preview panel beside the list is gone; instead, rest the pointer on a file or folder for a moment and a small card (about 224 px wide) appears beside the pointer: a picture, video or PDF's thumbnail, or the first lines of a text file, with the name, type and size, a picture's size in pixels ("1600 × 1000 pixels"), how many things a folder holds, and when it changed. It goes as soon as the pointer moves to another row, leaves the list, clicks, or the list scrolls, and doesn't come back on a row you just clicked. Network folders get no count or pixel size, so a drive that has gone away never holds the window. It works the same in the file picker. View › "Preview on hover" (the `preview` setting, also on the uQ Settings page) turns it off; Space still opens Quick look for a large view.
+- The list keeps its full width when a file is picked, in the file manager and the picker.
+- CI: `tests/gui/hover.sh` rests a real pointer on a picture, a text file and a folder, and checks the rows still light up under the pointer.
+
 ## [0.21.0] - 2026-12-14
 
 - **Every click has a keyboard path**, so a mouse alone, a keyboard alone and a controller alone (which uQ turns into arrows, Return, Escape and Tab) do the same things:

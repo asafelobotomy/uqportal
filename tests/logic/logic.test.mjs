@@ -12,6 +12,19 @@ test("sizes", () => {
   assert.equal(L.formatSize(10, true), "");
 });
 
+test("hover preview", () => {
+  assert.equal(L.countText(0, false), "Empty");
+  assert.equal(L.countText(1, false), "1 item");
+  assert.equal(L.countText(12, false), "12 items");
+  assert.equal(L.countText(1001, true), "1000+ items");
+  assert.equal(L.countText(-1, false), "");
+  assert.deepEqual(L.tipPlace(100, 100, 200, 150, 800, 600), { x: 114, y: 122 });
+  // Near the right and bottom edges it goes left of and above the pointer.
+  assert.deepEqual(L.tipPlace(700, 550, 200, 150, 800, 600), { x: 490, y: 390 });
+  // A pane smaller than the preview keeps it inside from the top left.
+  assert.deepEqual(L.tipPlace(50, 50, 200, 150, 150, 100), { x: 4, y: 4 });
+});
+
 test("dates", () => {
   const now = new Date(2026, 11, 2, 15, 0).getTime();
   assert.equal(L.formatDate(new Date(2026, 11, 2, 9, 5).getTime(), now), "09:05");

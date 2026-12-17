@@ -133,7 +133,7 @@ SettingsPage {
             }
             SwitchRow {
                 settingId: "preview"
-                label: "Show a preview of the selected picture"
+                label: "Show a preview when the pointer rests on a file"
                 iconName: "view-preview"
                 highlight: page.highlight
                 value: page.value("preview") !== "false"

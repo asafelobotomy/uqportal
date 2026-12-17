@@ -26,8 +26,8 @@ keywords = ["sort", "folders", "directories"]
 
 [[setting]]
 id = "preview"
-label = "Picture previews"
-keywords = ["thumbnail", "preview", "image"]
+label = "Preview on hover"
+keywords = ["thumbnail", "preview", "image", "hover", "tooltip"]
 
 [[setting]]
 id = "thumbnails"

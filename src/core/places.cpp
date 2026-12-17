@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QDirIterator>
+#include <QImageReader>
 #include <QMimeDatabase>
 #include <QStorageInfo>
 #include <QStandardPaths>
@@ -246,6 +248,31 @@ QString Fs::textPreview(const QString &path, int bytes, int lines) const
     if (utf8.hasError() && head.size() < bytes)
         return QString();
     return text.split(QLatin1Char('\n')).mid(0, lines).join(QLatin1Char('\n'));
+}
+
+QVariantMap Fs::hoverFacts(const QString &path, bool isDir) const
+{
+    if (!path.startsWith(QLatin1Char('/')) || mounts::isSlow(path))
+        return {};
+    if (isDir) {
+        // Counted up to a limit, so a folder of 50,000 files costs no more than a big one.
+        QDirIterator it(path, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+        int n = 0;
+        while (n <= 1000 && it.hasNext()) {
+            it.next();
+            ++n;
+        }
+        const bool readable = QFileInfo(path).isReadable();
+        return {{QStringLiteral("items"), readable ? n : -1}, {QStringLiteral("more"), n > 1000}};
+    }
+    // Only a plain file (a FIFO would hold the window); the reader looks at the header alone.
+    if (!QFileInfo(path).isFile())
+        return {};
+    QImageReader r(path);
+    const QSize size = r.canRead() ? r.size() : QSize();
+    if (!size.isValid())
+        return {};
+    return {{QStringLiteral("width"), size.width()}, {QStringLiteral("height"), size.height()}};
 }
 
 QString nameProblem(const QString &name)

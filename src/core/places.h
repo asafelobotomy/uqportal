@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 
 namespace uqportal {
 
@@ -50,6 +51,11 @@ public:
     /// The start of a text file for the preview (at most 4 KB and 40 lines), or "" when it isn't
     /// text.
     Q_INVOKABLE QString textPreview(const QString &path, int bytes = 4096, int lines = 40) const;
+
+    /// What the hover preview adds to a row's own facts: {items} for a folder (how many things
+    /// it holds, counted up to 1000; -1 when unknown), {width, height} for a picture (read from
+    /// its header). Nothing for a network folder, which may not answer.
+    Q_INVOKABLE QVariantMap hoverFacts(const QString &path, bool isDir) const;
 
     /// What a file of this type is called ("PNG image"), for the Type column.
     Q_INVOKABLE QString typeName(const QString &mime) const;

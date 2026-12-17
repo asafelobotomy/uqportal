@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QImage>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -90,7 +91,7 @@ private slots:
             f.write("a line of text\n");
         f.close();
         Fs fs;
-        QCOMPARE(fs.textPreview(p).count(QLatin1Char('\n')), 39); // the side pane: 40 lines
+        QCOMPARE(fs.textPreview(p).count(QLatin1Char('\n')), 39); // the default: 40 lines
         QCOMPARE(fs.textPreview(p, 65536, 2000).count(QLatin1Char('\n')), 300); // quick look: all of it
         QCOMPARE(fs.textPreview(p, 65536, 100).count(QLatin1Char('\n')), 99);
     }
@@ -105,6 +106,29 @@ private slots:
         QVERIFY(!nameProblem(QString("x") + QChar(0x2067) + "y").isEmpty());
         QVERIFY(!nameProblem("a/b").isEmpty());
         QVERIFY(!nameProblem("..").isEmpty());
+    }
+    void hoverFactsCountAFolderAndMeasureAPicture()
+    {
+        QTemporaryDir tmp;
+        QDir(tmp.path()).mkdir(QStringLiteral("box"));
+        for (const char *n : {"a", ".hidden", "b"})
+            QVERIFY(QFile(tmp.filePath(QStringLiteral("box/") + QLatin1String(n))).open(QIODevice::WriteOnly));
+        Fs fs;
+        const QVariantMap box = fs.hoverFacts(tmp.filePath(QStringLiteral("box")), true);
+        QCOMPARE(box.value("items").toInt(), 3);
+        QCOMPARE(box.value("more").toBool(), false);
+        QImage img(64, 48, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        const QString pic = tmp.filePath(QStringLiteral("pic.png"));
+        QVERIFY(img.save(pic));
+        const QVariantMap facts = fs.hoverFacts(pic, false);
+        QCOMPARE(facts.value("width").toInt(), 64);
+        QCOMPARE(facts.value("height").toInt(), 48);
+        // Not a picture, and a pipe: nothing (and nothing opened).
+        QVERIFY(fs.hoverFacts(tmp.filePath(QStringLiteral("box/a")), false).isEmpty());
+        const QString pipe = tmp.filePath(QStringLiteral("p.png"));
+        QCOMPARE(::mkfifo(QFile::encodeName(pipe).constData(), 0600), 0);
+        QVERIFY(fs.hoverFacts(pipe, false).isEmpty());
     }
     void textPreviewNeverOpensAPipe()
     {

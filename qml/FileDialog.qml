@@ -253,12 +253,6 @@ Window {
                     top.clearSearch();
                 }
             }
-            Preview {
-                Layout.preferredWidth: 240
-                Layout.fillHeight: true
-                dialog: pane
-                folderModel: model
-            }
         }
         JobBar { id: jobBar; Layout.fillWidth: true }
         Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
