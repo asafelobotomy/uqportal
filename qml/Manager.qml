@@ -348,14 +348,6 @@ Window {
                     onFocused: if (win.split && !win.onRight) win.side(true)
                 }
             }
-            // Two lists need the room the preview takes.
-            Preview {
-                visible: wanted && !win.split
-                Layout.preferredWidth: 240
-                Layout.fillHeight: true
-                dialog: win.pane
-                folderModel: win.pane ? win.pane.model : null
-            }
         }
         JobBar { id: jobBar; Layout.fillWidth: true }
         Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }

@@ -70,7 +70,7 @@ const QList<Key> &keys()
         {QStringLiteral("folders_first"), QStringLiteral("true"), kBool,
          QStringLiteral("List folders before files")},
         {QStringLiteral("preview"), QStringLiteral("true"), kBool,
-         QStringLiteral("Show a preview of the selected picture")},
+         QStringLiteral("Show a preview when the pointer rests on a file")},
         {QStringLiteral("view"), QStringLiteral("list"), {QStringLiteral("list"), QStringLiteral("grid")},
          QStringLiteral("Show files as a list or as a grid of thumbnails")},
         {QStringLiteral("thumbnails"), QStringLiteral("true"), kBool,

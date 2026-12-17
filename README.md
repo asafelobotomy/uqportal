@@ -33,7 +33,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 
 - **Open**: one file, many (Ctrl and Shift click), or a folder. Type to search the folder, or
   type `/` or `~` for a location with Tab completion. The app's file type filters are a
-  drop-down. Pictures and text files get a preview.
+  drop-down. Rest the pointer on a file or folder for a small preview card, as in Dolphin.
 - **Save** and **Save files**: the suggested name with its extension left alone, Replace
   before overwriting, New folder (Ctrl+Shift+N), and the name's extension follows the chosen
   file type.
@@ -84,6 +84,10 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   is picked. Extract here unpacks an archive beside it; Compress packs what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z.
   Network folders: type sftp://name@computer/folder or smb://computer/share in the location bar,
   or use "Connect to…" in the side list (`gvfs-smb` is needed for shares).
+- **Preview on hover**: rest the pointer on a file or folder for a moment and a small card
+  beside it shows a thumbnail (pictures, videos, PDFs) or the start of a text file, with the
+  name, type, size, a picture's size in pixels or how much a folder holds, and when it changed.
+  It goes when the pointer moves on, clicks or scrolls. View › "Preview on hover" turns it off.
 - **Quick look**: Space shows the picked file large (pictures, text, thumbnails of videos and
   documents); the arrow keys go on to the next file, Enter opens it, Space or Esc closes.
 - **Administrator's folders**: in /etc or /usr/share, New folder, Rename, Paste and Delete ask

@@ -364,6 +364,9 @@ Rectangle {
         }
     }
 
+    // Dolphin's preview on hover, small (HoverTip.qml).
+    HoverTip { pane: pane; view: view }
+
     Column {
         anchors.centerIn: parent
         spacing: Theme.gap

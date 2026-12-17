@@ -4,6 +4,20 @@
 var UNITS = ["B", "KB", "MB", "GB", "TB"];
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/// A folder's count for the hover preview: "Empty", "1 item", "12 items", "1000+ items".
+function countText(n, more) {
+    if (n === undefined || n < 0)
+        return "";
+    return more ? n - 1 + "+ items" : n === 0 ? "Empty" : n === 1 ? "1 item" : n + " items";
+}
+
+/// Where the hover preview goes: below and right of the pointer, else above or left, inside the area.
+function tipPlace(x, y, w, h, areaW, areaH) {
+    var px = x + 14 + w <= areaW - 4 ? x + 14 : x - 10 - w;
+    var py = y + 22 + h <= areaH - 4 ? y + 22 : y - 10 - h;
+    return { x: Math.max(4, Math.min(px, areaW - w - 4)), y: Math.max(4, Math.min(py, areaH - h - 4)) };
+}
+
 /// 1536 → "1.5 KB"; folders show nothing.
 function formatSize(bytes, isDir) {
     if (isDir || bytes === undefined || bytes === null || bytes < 0)

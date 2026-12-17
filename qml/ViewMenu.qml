@@ -68,7 +68,7 @@ UqMenu {
         onTriggered: App.setConfig("search_inside", checked ? "true" : "false")
     }
     UqMenuItem {
-        text: "Show previews"
+        text: "Preview on hover"
         checkable: true
         checked: menu.cfg.preview !== "false"
         onTriggered: App.setConfig("preview", checked ? "true" : "false")
