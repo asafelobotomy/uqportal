@@ -1,0 +1,175 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import UqPortal
+import "logic.js" as Logic
+
+// One file in the list or the grid (FileList.qml): its icon or thumbnail, name and columns, as a
+// line of the list or a tile of the grid. A click picks it (Ctrl and Shift add), a double click
+// or Enter opens it, a middle click opens a folder in a tab, and a drag carries the picked files
+// out. `file` is its row in FolderModel; the row of the screen it sits in comes from RowModel.
+ItemDelegate {
+    id: row
+    /// The list around it (FileList.qml) and its view.
+    required property var list
+    required property int file
+    readonly property var it: list.folderModel.get(file)
+    readonly property string name: it.name || ""
+    readonly property string path: it.path || ""
+    readonly property bool isDir: !!it.isDir
+    readonly property bool hidden: name.charAt(0) === "."
+    readonly property bool picked: !!list.dialog.selected[file]
+    readonly property string where: list.folderModel.data(list.folderModel.index(file, 0), 268) || ""
+    readonly property string found: list.folderModel.data(list.folderModel.index(file, 0), 269) || ""
+    readonly property double used: list.folderModel.data(list.folderModel.index(file, 0), 267) || 0
+    /// What oysterAV flagged this file for ("" when it didn't).
+    readonly property string threat: App.scan.available && App.scan.revision >= 0 ? App.scan.threat(path) : ""
+
+    hoverEnabled: true
+    horizontalPadding: list.grid ? 2 : 12
+    verticalPadding: 0
+    // The current row has the keyboard (the list gives it), and as a button it would take
+    // Space for a click: Space is quick look.
+    Keys.onSpacePressed: event => {
+        if (!(event.modifiers & Qt.ControlModifier))
+            list.dialog.quickLook();
+        event.accepted = true;
+    }
+    Accessible.name: name
+    Accessible.selected: picked
+    // uQ's one look for a choice: picked is solid, under the pointer (or a drop) seen through.
+    background: UqPick {
+        id: pick
+        selected: row.picked
+        hovered: row.hovered || row.list.dropRow === row.file
+        focused: row.list.current === row.file && row.list.listFocus
+        fade: false
+    }
+    contentItem: row.list.grid ? tile : line
+    // The grid's cell: a big thumbnail (or icon) over the name, two lines at most.
+    readonly property Item tile: ColumnLayout {
+        visible: row.list.grid
+        spacing: 4
+        Thumb {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 4
+            Layout.preferredWidth: row.list.iconPx
+            Layout.preferredHeight: row.list.iconPx
+            iconName: row.it.icon || ""
+            path: row.list.thumbs && row.it.thumb ? row.path : ""
+            mime: row.it.mime || ""
+            modified: row.it.modified || 0
+            dim: row.hidden
+        }
+        Txt {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.leftMargin: 2
+            Layout.rightMargin: 2
+            text: row.name
+            color: row.threat !== "" && !row.picked ? Theme.error : pick.ink
+            small: true
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignTop
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            maximumLineCount: 2
+            elide: Text.ElideMiddle
+            opacity: row.hidden ? 0.7 : 1
+        }
+    }
+    readonly property Item line: RowLayout {
+        visible: !row.list.grid
+        spacing: Theme.gap
+        Thumb {
+            Layout.preferredWidth: row.list.iconPx
+            Layout.preferredHeight: row.list.iconPx
+            Layout.leftMargin: 6
+            iconName: row.it.icon || ""
+            path: row.list.thumbs && row.it.thumb ? row.path : ""
+            mime: row.it.mime || ""
+            modified: row.it.modified || 0
+            dim: row.hidden
+        }
+        GitDot { visible: row.list.dialog.dotsOn && row.list.manager; state: row.isDir ? row.list.dialog.gitDots[row.name] || "" : "" }
+        Txt {
+            Layout.fillWidth: !row.where && !row.found && row.threat === ""
+            Layout.maximumWidth: parent.width * 0.6
+            text: row.name
+            color: row.threat !== "" && !row.picked ? Theme.error : pick.ink
+            elide: Text.ElideMiddle
+            opacity: row.hidden ? 0.7 : 1
+        }
+        Txt {
+            objectName: "flagged"
+            visible: row.threat !== ""
+            text: Logic.flaggedText(row.threat)
+            color: row.picked ? pick.ink : Theme.error
+            small: true
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
+        // A find below the folder: where it is. A find inside the file: the line found.
+        Txt {
+            Layout.fillWidth: true
+            visible: row.where !== "" || row.found !== ""
+            text: row.list.trash ? "from " + Logic.tilde(row.where, App.fs.home) : Logic.findText(row.where, row.found)
+            color: pick.inkMuted
+            small: true
+            elide: row.found !== "" ? Text.ElideRight : Text.ElideLeft
+        }
+        Repeater {
+            model: row.list.cols
+            Txt {
+                required property var modelData
+                Layout.preferredWidth: modelData.width
+                Layout.rightMargin: modelData.key === row.list.cols[row.list.cols.length - 1].key ? 4 : 0
+                text: row.list.cellText(modelData.key, row)
+                color: pick.inkMuted
+                font.family: modelData.mono ? Theme.fontMono : Theme.fontUi
+                horizontalAlignment: modelData.right ? Text.AlignRight : Text.AlignLeft
+                elide: Text.ElideRight
+            }
+        }
+    }
+// uq-nav: the arrows move, Shift with them picks more, Return or Enter opens (FileList's Keys)
+    TapHandler {
+        acceptedModifiers: Qt.KeyboardModifierMask
+        // Ctrl and Shift as they were when the button went down: the point the tap
+        // hands over doesn't carry them.
+        property int mods: 0
+        onPressedChanged: if (pressed) mods = point.modifiers
+        onTapped: {
+            row.list.takeKeys();
+            row.list.current = row.file;
+            row.list.dialog.clickRow(row.file, mods);
+            // The file manager can open with one click; Ctrl and Shift still only pick.
+            if (row.list.manager && mods === 0 && App.config.single_click === "true")
+                row.list.dialog.activateRow(row.file);
+        }
+        onDoubleTapped: if (!(row.list.manager && App.config.single_click === "true")) row.list.dialog.activateRow(row.file)
+    }
+// uq-nav: "Open in new tab" in the Menu key's menu does the same
+    TapHandler {
+        acceptedButtons: Qt.MiddleButton
+        onTapped: row.list.dialog.openInTab(row.file)
+    }
+    // Drag the picked files (or this one) out to another app, as file:// URIs: a chat,
+    // an editor, Dolphin. From the file manager the drag may also move them (onto a folder,
+    // another tab's window).
+    DragHandler {
+        target: null
+        acceptedButtons: Qt.LeftButton
+        enabled: !row.list.dialog.inArchive
+        onActiveChanged: {
+            if (!active)
+                return;
+            if (!row.picked) {
+                row.list.current = row.file;
+                row.list.dialog.clickRow(row.file, 0);
+            }
+            // Run from the list, not from this row: the folder may be read again
+            // while the files are in the air, and that takes the row away.
+            row.list.startDrag(row.file);
+        }
+    }
+}

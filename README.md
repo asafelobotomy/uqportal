@@ -48,6 +48,10 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   (`ffmpegthumbnailer` for videos, `papers` or `evince` for PDFs), in the
   list or a grid (Ctrl+1, Ctrl+2), from the cache Dolphin, Nautilus and Thunar share
   (`~/.cache/thumbnails`), so what they have seen shows at once.
+- **Zoom, groups and columns**: Ctrl+wheel or Ctrl++ / Ctrl+- sizes the rows or thumbnails;
+  View › Group by puts files under headings (by date, type, size or first letter); right-click
+  a heading to add Created, Owner or Permissions. With "Remember the view of each folder" on,
+  each folder keeps its own list or grid, sort, groups and zoom.
 - **Never freezes**: folders load in the background, the first rows at once. A network drive
   that has gone away (NFS, SMB, sshfs, rclone…) says it is waiting while the rest of the dialog
   keeps working, the way KDE's and GTK's pickers don't.

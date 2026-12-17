@@ -40,9 +40,11 @@ class FolderModel : public QAbstractListModel {
     // Searching inside text files too (three or more letters).
     Q_PROPERTY(bool searchInside MEMBER m_searchInside WRITE setSearchInside NOTIFY optionsChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
+    // Headings over the list (groups.h): "none", "date", "type", "size" or "name".
+    Q_PROPERTY(QString groupBy MEMBER m_groupBy WRITE setGroupBy NOTIFY optionsChanged)
 
 public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line, Group, Created, Owner, Perms };
     Q_ENUM(Role)
 
     using Item = FileItem;
@@ -63,6 +65,7 @@ public:
     void setDirsOnly(bool v);
     void setGlobs(const QStringList &v);
     void setSearch(const QString &v);
+    void setGroupBy(const QString &v);
     int count() const { return int(m_items.size()); }
     QString error() const { return m_error; }
     bool loading() const { return m_loading; }
@@ -112,6 +115,7 @@ private:
     QStringList m_globs;
     QList<QRegularExpression> m_globRes;
     QString m_search;
+    QString m_groupBy = QStringLiteral("none");
     QList<Item> m_all;   // everything in the folder
     QList<Item> m_items; // what is shown
     QList<Item> m_pending; // a reload's entries, shown once they are all in

@@ -38,8 +38,9 @@ Item {
         id: model
         folder: pane.folder
         showHidden: App.config.show_hidden === "true"
-        sortKey: App.config.sort
-        sortReverse: App.config.sort_reverse === "true"
+        sortKey: pane.viewOf("sort")
+        sortReverse: pane.viewOf("sort_reverse") === "true"
+        groupBy: pane.listed ? "none" : pane.viewOf("group")
         foldersFirst: App.config.folders_first !== "false"
         dirsOnly: pane.pickFolder
         globs: pane.filter ? pane.filter.globs : []
@@ -51,6 +52,12 @@ Item {
         onModelReset: { pane.restoreSelection(); pane.askScanner(); }
     }
     Component.onCompleted: askScanner()
+    /// How this folder is shown (view, sort, sort_reverse, group, zoom_list, zoom_grid): its own
+    /// choice with per-folder views on, else the config's (core/views). `revision` keeps it live.
+    function viewOf(key) { return App.views.revision >= 0 ? App.views.get(folder, key) : ""; }
+    function setView(key, value) { App.views.set(folder, key, value); }
+    /// Bigger (1), smaller (-1) or back to the usual size (0): Ctrl+wheel, Ctrl++ / Ctrl+- / Ctrl+0.
+    function zoom(step) { list.zoom(step); }
     /// What oysterAV knows about this folder (flagged files, its last scan): asked, not scanned.
     function askScanner() {
         if (App.scan.available && folder.charAt(0) === "/" && !fs.isSlow(folder))

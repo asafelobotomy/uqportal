@@ -40,6 +40,16 @@ label = "Show files as"
 keywords = ["grid", "list", "icons", "thumbnails", "view"]
 
 [[setting]]
+id = "group"
+label = "Group files"
+keywords = ["group", "headings", "date", "today", "yesterday", "type", "size", "sections"]
+
+[[setting]]
+id = "per_folder_view"
+label = "Remember the view of each folder"
+keywords = ["per folder", "each folder", "remember", "view", "zoom", "display style"]
+
+[[setting]]
 id = "sort"
 label = "Sort files"
 keywords = ["order", "name", "newest", "largest", "size", "date", "type", "reverse"]
@@ -125,4 +135,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots|group|per_folder_view)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid|none|date)$" }]

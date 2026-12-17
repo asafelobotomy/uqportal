@@ -14,7 +14,7 @@ import "logic.js" as Logic
 // the pointer, and its PointHandler only watches presses.
 Item {
     id: tip
-    /// FileList.qml (its dialog and folderModel) and its GridView.
+    /// FileList.qml (its dialog, folderModel and fileAt) and its ListView.
     required property var pane
     required property var view
     readonly property bool on: App.config.preview !== "false"
@@ -38,8 +38,7 @@ Item {
     }
     function track() {
         const p = hover.point.position;
-        const inside = p.x >= view.x && p.y >= view.y && p.x < view.x + view.width && p.y < view.y + view.height;
-        const r = inside ? view.indexAt(p.x - view.x + view.contentX, p.y - view.y + view.contentY) : -1;
+        const r = pane.fileAt(p.x, p.y);
         if (r !== row) {
             row = r;
             quiet = -1;
@@ -79,7 +78,10 @@ Item {
     Connections {
         target: tip.view
         function onContentYChanged() { tip.hide(); }
-        function onCurrentIndexChanged() { if (tip.view.activeFocus) tip.hide(); }
+    }
+    Connections {
+        target: tip.pane
+        function onCurrentChanged() { if (tip.view.activeFocus) tip.hide(); }
     }
     Connections {
         target: tip.pane.folderModel

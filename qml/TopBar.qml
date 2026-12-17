@@ -109,6 +109,7 @@ Rectangle {
                     id: viewMenu
                     y: viewBtn.height + 4
                     manager: bar.dialog.manager ? bar.dialog : null
+                    pane: bar.dialog.viewPane
                 }
             }
         }

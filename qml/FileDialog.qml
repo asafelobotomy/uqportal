@@ -25,6 +25,7 @@ Window {
     /// Save: the path waiting for "Replace", or "" when nothing waits.
     property string replacing: ""
     readonly property var model: pane.model
+    readonly property var viewPane: pane
     readonly property string openLabel: "Pick"
     readonly property bool manager: false
     readonly property var filter: filterIndex >= 0 ? req.filters[filterIndex] : null
@@ -201,8 +202,11 @@ Window {
     Shortcut { sequence: "Ctrl+H"; onActivated: App.setConfig("show_hidden", model.showHidden ? "false" : "true") }
     Shortcut { sequences: ["Alt+Up"]; onActivated: win.up() }
     Shortcut { sequence: "Alt+Home"; onActivated: win.go(fs.home) }
-    Shortcut { sequence: "Ctrl+1"; onActivated: App.setConfig("view", "list") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: App.setConfig("view", "grid") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: pane.setView("view", "list") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: pane.setView("view", "grid") }
+    Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: pane.zoom(1) }
+    Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: pane.zoom(-1) }
+    Shortcut { sequence: "Ctrl+0"; onActivated: pane.zoom(0) }
     Shortcut { sequence: "Alt+Left"; onActivated: win.back() }
     Shortcut { sequence: "Alt+Right"; onActivated: win.forward() }
 

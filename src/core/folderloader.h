@@ -24,6 +24,10 @@ struct FileItem {
     qint64 used = 0;    // Recent: when an app last used it (ms since the epoch)
     QString where;      // a search's find below the folder: its folder, relative ("Reports/2025")
     QString line;       // a search's find inside the file: the line found
+    QString group;      // its heading when the list is grouped (groups.h)
+    QDateTime created;  // when it was made, where the filesystem knows (else invalid)
+    uint ownerId = 0;
+    int perms = 0;      // QFile::Permissions bits
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and
@@ -46,6 +50,11 @@ QFuture<FolderBatch> loadFolder(const QString &folder, int firstMs = 120, int fi
 /// Hidden folders only with `hidden`; symlinked folders and network mounts are not entered.
 QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, bool hidden, int depth = 8,
                                  int limit = 500);
+
+/// The name of the user with this id ("" when unknown), looked up once per id.
+QString ownerName(uint id);
+/// Permissions as `ls -l` shows them after the type letter: "rwxr-xr-x".
+QString permsText(int perms);
 
 /// One entry, the way the list shows it. `cheap` looks at the name only for the file type (for
 /// very big folders), else at the contents too when the name doesn't tell.
