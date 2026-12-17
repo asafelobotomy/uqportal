@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.25.0] - 2026-12-17
+
+- **Copy to… and Move to…** on the file menu: type the folder (it starts at this one), and the picked things go there as a job you can stop and undo.
+- **Duplicate** puts a copy beside each picked thing ("notes (copy).txt"); **Make a link** puts a link beside it ("Link to notes.txt"); **Paste as link** on the folder's menu links to the copied files here. Ctrl+Z takes each back.
+- **Filter bar** (Ctrl+I, or "Filter names…" on the folder's menu): narrows this folder's list as you type, by part of the name or a pattern such as `*.jpg`; Esc or ✕ closes it. The search box takes `*` and `?` patterns too.
+- **Invert selection** (Ctrl+Shift+A) and **Select matching…** (a pattern such as `IMG_2024*`).
+- **Keys for apps' right-click entries**, as Dolphin's service menu shortcuts: "Shortcuts for actions…" on the folder's menu lists every entry; type keys such as Ctrl+Alt+K or F9. The keys run the entry on what is picked (or the folder) and show beside it in Actions. Kept in `~/.config/uqportal/action-keys`.
+- CI: `tests/gui/actions.sh` filters, inverts, duplicates, links and runs an entry by its key.
+
 ## [0.24.0] - 2026-12-17
 
 - **Last time's tabs.** Opening uQportal without a folder shows the tabs (and the right side of a split view) it had when it last closed, as Dolphin does. Folders that are gone are skipped. The `restore_tabs` setting (on by default, also on the uQ Settings page) turns it off; the tabs are kept in `~/.local/state/uqportal/session`.

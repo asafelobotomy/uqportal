@@ -258,6 +258,11 @@ void FolderModel::setSearch(const QString &v)
     if (v == m_search)
         return;
     m_search = v;
+    // "*.jpg", "IMG_20??": a pattern for the folder's own names (the filter bar, Ctrl+I).
+    m_searchGlob = v.contains(QLatin1Char('*')) || v.contains(QLatin1Char('?'))
+        ? QRegularExpression(QRegularExpression::wildcardToRegularExpression(v, QRegularExpression::UnanchoredWildcardConversion).prepend(QLatin1Char('^')).append(QLatin1Char('$')),
+                             QRegularExpression::CaseInsensitiveOption)
+        : QRegularExpression();
     m_deepWatch.cancel();
     m_insideWatch.cancel();
     m_deep.clear();
@@ -366,7 +371,9 @@ void FolderModel::refilter()
             continue;
         if (!it.dir && !matches(it.name, m_globRes))
             continue;
-        if (!m_search.isEmpty() && !it.name.contains(m_search, Qt::CaseInsensitive))
+        if (!m_search.isEmpty() && !(m_searchGlob.isValid() && !m_searchGlob.pattern().isEmpty()
+                                         ? m_searchGlob.match(it.name).hasMatch()
+                                         : it.name.contains(m_search, Qt::CaseInsensitive)))
             continue;
         shown << it;
     }

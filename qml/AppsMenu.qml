@@ -13,6 +13,8 @@ UqMenu {
     property int ticked: -1
     /// Says what an entry reads as.
     property var label: (e, index) => e.name
+    /// The keys an entry runs with ("" for none).
+    property var keysOf: e => ""
     signal picked(var entry)
 
     Instantiator {
@@ -21,6 +23,7 @@ UqMenu {
             required property var modelData
             required property int index
             text: sub.label(modelData, index)
+            keys: sub.keysOf(modelData)
             checkable: sub.ticked >= 0
             checked: index === sub.ticked
             current: checked

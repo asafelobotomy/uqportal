@@ -48,6 +48,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   (`ffmpegthumbnailer` for videos, `papers` or `evince` for PDFs), in the
   list or a grid (Ctrl+1, Ctrl+2), from the cache Dolphin, Nautilus and Thunar share
   (`~/.cache/thumbnails`), so what they have seen shows at once.
+- **Dolphin's handy actions**: Copy to…, Move to…, Duplicate, Make a link and Paste as link;
+  a filter bar (Ctrl+I, `*.jpg` works); Invert selection (Ctrl+Shift+A) and Select matching…;
+  keys for apps' right-click entries.
 - **Tabs and windows**: uQportal opens on last time's tabs, Ctrl+Shift+T reopens a closed
   tab, a tab's right-click menu duplicates it, moves it to a new window or closes the others,
   and Ctrl+N opens another window.

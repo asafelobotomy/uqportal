@@ -40,11 +40,11 @@ Item {
     function selectName(name) { pane.keep = [pane.folder + "/" + name]; }
     function openMenu() {
         if (inTrash) {
-            trashMenu.popup();
+            special.trashMenu.popup();
             return;
         }
         if (inArchive) {
-            archiveMenu.popup();
+            special.archiveMenu.popup();
             return;
         }
         fillOpens();
@@ -283,46 +283,11 @@ Item {
     RenamePopup { id: many }
     ConfirmPopup { id: confirm }
     PassPopup { id: pass }
+    readonly property alias pass: pass
+    readonly property alias names: names
     PropsPopup { id: props }
-    UqMenu {
-        id: trashMenu
-        UqMenuItem { text: "Restore"; enabled: acts.rows.length > 0; onTriggered: acts.restore() }
-        UqMenuItem { text: "Copy"; keys: "Ctrl+C"; enabled: acts.rows.length > 0; onTriggered: acts.copy(false) }
-        MenuSeparator {}
-        UqMenuItem { text: "Delete for good…"; keys: "Delete"; enabled: acts.rows.length > 0; onTriggered: acts.trash() }
-        UqMenuItem { text: "Empty trash…"; enabled: !!acts.folderModel && acts.folderModel.count > 0; onTriggered: acts.emptyTrash() }
-        MenuSeparator {}
-        UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
-        UqMenuItem { text: "Properties"; keys: "Alt+Enter"; enabled: acts.rows.length > 0; onTriggered: acts.properties() }
-    }
-    // An archive that can't even be listed without its password asks for it when it is shown.
-    Connections {
-        target: acts.folderModel
-        function onLoaded() {
-            if (!acts.inArchive || !acts.folderModel.locked || !acts.host.manager)
-                return;
-            const folder = acts.pane.folder;
-            const archive = Logic.archiveOf(folder);
-            pass.askArchive(archive.slice(archive.lastIndexOf("/") + 1), acts.jobs.triedPassword(archive), pw => {
-                acts.jobs.unlock(archive, pw);
-                if (acts.pane.folder === folder)
-                    acts.folderModel.reload();
-            }, null);
-        }
-    }
-    UqMenu {
-        id: archiveMenu
-        UqMenuItem {
-            text: acts.rows.length === 1 && acts.rows[0].isDir ? "Open folder" : "Open"
-            enabled: acts.rows.length === 1
-            onTriggered: acts.pane.activateRow(acts.pane.selectedRows()[0])
-        }
-        MenuSeparator {}
-        UqMenuItem { text: "Extract next to the archive"; enabled: acts.archiveWritable; onTriggered: acts.extractNextTo() }
-        UqMenuItem { text: "Extract to…"; onTriggered: acts.extractTo() }
-        MenuSeparator {}
-        UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
-    }
+    SpecialMenus { id: special; acts: acts }
+    MoreActions { id: more; acts: acts }
     ConflictPopup {}
 
     // What is right-clicked: the picked items (`menu`), or the folder itself on empty space
@@ -361,6 +326,7 @@ Item {
             property var targets: []
             title: "Actions"
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
+            keysOf: more.keysOf
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, actions.targets), e.name)
         }
         WindowsMenu { id: windows; acts: acts; reports: true }
@@ -379,11 +345,16 @@ Item {
         UqMenuItem { text: "Cut"; keys: "Ctrl+X"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.copy(true) }
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; onTriggered: acts.copy(false) }
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
+        UqMenuItem { text: "Copy to…"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.copyTo(false) }
+        UqMenuItem { text: "Move to…"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.copyTo(true) }
+        UqMenuItem { text: "Duplicate"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.duplicate() }
+        UqMenuItem { text: "Make a link"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.linkHere() }
         UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.toOther(false) }
         UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.toOther(true) }
         MenuSeparator {}
         UqMenuItem { text: menu.one ? "Rename…" : "Rename " + acts.rows.length + "…"; keys: "F2"; enabled: acts.canChange; onTriggered: acts.rename() }
         UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.trash() }
+        UqMenuItem { text: "Invert selection"; keys: "Ctrl+Shift+A"; onTriggered: more.invert() }
         UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.bookmark() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
     }
@@ -399,6 +370,7 @@ Item {
             onPicked: e => acts.newFile(e)
         }
         UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
+        UqMenuItem { text: "Paste as link"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.clip.hasFiles && acts.mine; onTriggered: more.pasteLink() }
         UqMenuItem {
             text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
             keys: "Ctrl+Z"
@@ -414,6 +386,7 @@ Item {
             property var targets: []
             title: "Actions"
             label: e => e.submenu === "" ? e.name : e.submenu + " › " + e.name
+            keysOf: more.keysOf
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, folderActions.targets), e.name)
         }
         WindowsMenu { id: folderWindows; acts: acts }
@@ -422,6 +395,9 @@ Item {
         UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
         UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; enabled: !!acts.pane && !acts.pane.listed; onTriggered: acts.bookmark() }
         UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
+        UqMenuItem { text: "Select matching…"; onTriggered: more.selectMatching() }
+        UqMenuItem { text: "Shortcuts for actions…"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.editKeys() }
+        UqMenuItem { text: "Filter names…"; keys: "Ctrl+I"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.pane.toggleFilter() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.properties() }
     }
 

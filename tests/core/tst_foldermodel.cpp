@@ -67,6 +67,10 @@ private slots:
         QCOMPARE(names(m), QStringList({"zdir", "a2.PNG", "a10.png"}));
         m.setSearch("10");
         QCOMPARE(names(m), QStringList({"a10.png"}));
+        m.setSearch("A?.png"); // a pattern: the whole name, any case
+        QCOMPARE(names(m), QStringList({"a2.PNG"}));
+        m.setSearch("*0*");
+        QCOMPARE(names(m), QStringList({"a10.png"}));
         m.setSearch("");
         m.setGlobs({});
         m.setDirsOnly(true);

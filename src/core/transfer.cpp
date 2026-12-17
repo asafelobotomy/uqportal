@@ -132,6 +132,25 @@ bool trashItem(const QString &path, QString *inTrash)
     return QFile::moveToTrash(path, inTrash);
 }
 
+Result link(const QStringList &paths, const QString &folder)
+{
+    Result r;
+    QStringList failed;
+    for (const QString &p : paths) {
+        const QString name = QFileInfo(p).fileName();
+        const QDir dir(folder);
+        const QString free = freeName(folder, present(dir.filePath(name)) ? QStringLiteral("Link to ") + name : name);
+        const QString to = dir.filePath(free);
+        if (!free.isEmpty() && QFile::link(p, to))
+            r.steps.append({Step::Copied, p, to, -1, {}});
+        else
+            failed << name;
+    }
+    if (!failed.isEmpty())
+        r.error = QStringLiteral("Couldn't make a link to %1 in %2.").arg(failed.join(QStringLiteral(", ")), folder);
+    return r;
+}
+
 QString freeName(const QString &folder, const QString &name)
 {
     const QDir dir(folder);

@@ -5,7 +5,14 @@
 #include "servicemenus.h"
 #include "terminal.h"
 
+#include "config.h"
+
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QKeySequence>
 
 namespace uqportal {
 
@@ -64,6 +71,17 @@ QVariantList Opener::actionsFor(const QStringList &mimes, const QVariantList &di
     return out;
 }
 
+QVariantList Opener::allActions() const
+{
+    QVariantList out;
+    for (const servicemenus::Menu &m : servicemenus::installed())
+        for (const servicemenus::Action &a : m.actions)
+            out << QVariantMap{{QStringLiteral("file"), a.file}, {QStringLiteral("id"), a.id},
+                               {QStringLiteral("name"), a.name}, {QStringLiteral("icon"), a.icon},
+                               {QStringLiteral("submenu"), a.submenu}};
+    return out;
+}
+
 bool Opener::runAction(const QString &file, const QString &id, const QStringList &paths) const
 {
     for (const servicemenus::Menu &m : servicemenus::installed())
@@ -71,6 +89,50 @@ bool Opener::runAction(const QString &file, const QString &id, const QStringList
             if (a.file == file && a.id == id)
                 return execline::start(execline::commands(a.exec, paths, {a.name, a.icon, a.file}), a.terminal, folderOf(paths));
     return false;
+}
+
+QString Opener::actionKeysFile()
+{
+    const QString o = qEnvironmentVariable("UQPORTAL_ACTION_KEYS");
+    if (!o.isEmpty())
+        return o;
+    const QString c = qEnvironmentVariable("XDG_CONFIG_HOME");
+    return (QDir::isAbsolutePath(c) ? c : QDir::homePath() + QStringLiteral("/.config")) + QStringLiteral("/uqportal/action-keys");
+}
+
+QVariantMap Opener::actionKeys() const
+{
+    QFile f(actionKeysFile());
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 64 * 1024)
+        return {};
+    return QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
+}
+
+QString Opener::actionKey(const QString &file, const QString &id) { return QFileInfo(file).fileName() + QLatin1Char('#') + id; }
+
+QString Opener::setActionKeys(const QString &file, const QString &id, const QString &keys)
+{
+    QVariantMap all = actionKeys();
+    const QString key = actionKey(file, id);
+    const QKeySequence seq(keys.trimmed(), QKeySequence::PortableText);
+    if (keys.trimmed().isEmpty()) {
+        all.remove(key);
+    } else {
+        const QKeyCombination one = seq.isEmpty() ? QKeyCombination() : seq[0];
+        const bool fkey = one.key() >= Qt::Key_F1 && one.key() <= Qt::Key_F12;
+        if (seq.count() != 1 || one.key() == Qt::Key_unknown
+            || (!fkey && !(one.keyboardModifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))))
+            return QStringLiteral("“%1” can't be a shortcut: use Ctrl, Alt or Meta with a key (Ctrl+Alt+K), or F1 to F12.").arg(keys);
+        const QString text = seq.toString(QKeySequence::PortableText);
+        for (auto it = all.cbegin(); it != all.cend(); ++it)
+            if (it.key() != key && it.value().toString() == text)
+                return QStringLiteral("%1 already runs another action.").arg(text);
+        all.insert(key, text);
+    }
+    if (!config::writeAtomically(actionKeysFile(), QJsonDocument(QJsonObject::fromVariantMap(all)).toJson()))
+        return QStringLiteral("Couldn't save the shortcut in %1.").arg(actionKeysFile());
+    emit actionKeysChanged();
+    return {};
 }
 
 bool Opener::openTerminal(const QString &folder) const

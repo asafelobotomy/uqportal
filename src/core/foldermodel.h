@@ -114,6 +114,7 @@ private:
     bool m_dirsOnly = false;
     QStringList m_globs;
     QList<QRegularExpression> m_globRes;
+    QRegularExpression m_searchGlob; // the search when it has * or ?
     QString m_search;
     QString m_groupBy = QStringLiteral("none");
     QList<Item> m_all;   // everything in the folder

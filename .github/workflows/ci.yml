@@ -64,6 +64,8 @@ jobs:
         run: sh tests/gui/view.sh build shots
       - name: Tabs reopen, move to new windows and come back next time
         run: sh tests/gui/tabs.sh build shots
+      - name: Filter, invert, duplicate, link and action keys work with real keys
+        run: sh tests/gui/actions.sh build shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
