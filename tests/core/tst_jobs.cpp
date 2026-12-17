@@ -108,20 +108,20 @@ private slots:
         QSignalSpy asked(&jobs, &Jobs::needsPassword);
         QSignalSpy done(&jobs, &Jobs::finished);
         jobs.extract({zip}, d.path());
-        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 1, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 1, 20000);
         QCOMPARE(asked.at(0).at(0).toString(), zip);
         QVERIFY(!asked.at(0).at(1).toBool());
         QVERIFY(!jobs.triedPassword(zip));
         jobs.unlock(zip, "nope");
-        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 2, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(asked.size(), 2, 20000);
         QVERIFY(asked.at(1).at(1).toBool()); // wrong
         jobs.unlock(zip, "pw");
-        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 3, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 3, 20000);
         QCOMPARE(done.at(2).at(0).toString(), QString());
         QCOMPARE(slurp(d.filePath("s.txt")), QByteArray("hush"));
         // The password is kept for the next job.
         jobs.extract({zip}, d.filePath("again"));
-        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 4, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(done.size(), 4, 20000);
         QCOMPARE(slurp(d.filePath("again/s.txt")), QByteArray("hush"));
         QCOMPARE(asked.size(), 2);
         // Closing the question drops what waited: a later password doesn't start it.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.0] - 2026-12-17
+
+- **Last time's tabs.** Opening uQportal without a folder shows the tabs (and the right side of a split view) it had when it last closed, as Dolphin does. Folders that are gone are skipped. The `restore_tabs` setting (on by default, also on the uQ Settings page) turns it off; the tabs are kept in `~/.local/state/uqportal/session`.
+- **Reopen closed tab** with Ctrl+Shift+T (the last ten), also in View and in a tab's menu.
+- **A tab's menu.** Right-click a tab (or Menu / Shift+F10 on it): New tab, Duplicate tab, Reopen closed tab, Move to a new window, Close other tabs, Close tab.
+- **More than one window.** Ctrl+N (View › New window) opens another window on the same folder; "Move to a new window" takes a tab out into one. Show in folder from other apps goes to the window used last.
+- CI: `tests/gui/tabs.sh` closes and reopens tabs, uses the tab menu, opens windows and starts again on last time's tabs. The archive password test waits longer, as a busy CI runner can take over 5 s per try.
+
 ## [0.23.0] - 2026-12-17
 
 - **Zoom.** Ctrl+wheel, Ctrl++ and Ctrl+- make the list's rows and icons, or the grid's thumbnails, bigger or smaller in five steps; Ctrl+0 goes back to the usual size. The list and the grid keep their own sizes (`zoom_list`, `zoom_grid`), also in View › Zoom in / Zoom out.

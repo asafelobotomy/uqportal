@@ -8,13 +8,23 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlComponent>
 #include <QUrl>
 
 namespace uqportal {
 
 namespace {
+
+QString sessionFile()
+{
+    const QString state = qEnvironmentVariable("XDG_STATE_HOME");
+    return (QDir::isAbsolutePath(state) ? state : QDir::homePath() + QStringLiteral("/.local/state"))
+           + QStringLiteral("/uqportal/session");
+}
 
 QStringList toPaths(const QStringList &uris)
 {
@@ -76,49 +86,107 @@ bool Manager::forward(QDBusConnection &bus, const QStringList &paths, bool selec
     return ok;
 }
 
-bool Manager::ensureWindow()
+bool Manager::hasWindow() const
 {
-    if (m_window)
-        return true;
+    for (const auto &w : m_windows)
+        if (w)
+            return true;
+    return false;
+}
+
+QQuickWindow *Manager::makeWindow()
+{
     m_dialogs->app()->reloadConfig();
     QQmlComponent comp(m_dialogs->engine(), QStringLiteral("UqPortal"), QStringLiteral("Manager"));
     QObject *obj = comp.create();
-    m_window = qobject_cast<QQuickWindow *>(obj);
-    if (!m_window) {
+    auto *win = qobject_cast<QQuickWindow *>(obj);
+    if (!win) {
         qWarning("[UQPORTAL-003] couldn't open the file manager window: %s", qPrintable(comp.errorString()));
         delete obj;
-        return false;
+        return nullptr;
     }
-    m_window->resize(config::windowSize(QStringLiteral("files")));
-    QQuickWindow *win = m_window;
+    win->setProperty("files", QVariant::fromValue(static_cast<QObject *>(this)));
+    win->resize(config::windowSize(QStringLiteral("files")));
+    m_windows.removeAll(nullptr);
+    m_windows << win;
+    m_last = win;
+    connect(win, &QWindow::activeChanged, this, [this, win] {
+        if (win->isActive())
+            m_last = win;
+    });
     connect(win, &QWindow::visibleChanged, win, [win](bool visible) {
         if (visible)
             return;
         config::rememberWindowSize(win->size(), QStringLiteral("files"));
         win->deleteLater();
     });
-    return true;
+    return win;
 }
+
+namespace {
+
+void openTabs(QQuickWindow *win, const QStringList &paths, bool items)
+{
+    for (const QString &p : paths) {
+        const QFileInfo fi(p);
+        const bool folder = archivefs::isAddress(p) || p.endsWith(QLatin1Char(':')) || (fi.isDir() && !items);
+        QMetaObject::invokeMethod(win, "openTab", Q_ARG(QVariant, folder ? p : fi.absolutePath()),
+                                  Q_ARG(QVariant, folder ? QString() : p));
+    }
+}
+
+void raise(QQuickWindow *win)
+{
+    win->show();
+    win->raise();
+    win->requestActivate();
+}
+
+} // namespace
 
 bool Manager::show(const QStringList &paths, bool items, bool properties)
 {
-    if (!ensureWindow())
+    QQuickWindow *win = m_last;
+    if (!win)
+        for (const auto &w : m_windows)
+            if (w)
+                win = w;
+    const bool fresh = !win;
+    if (fresh && !(win = makeWindow()))
         return false;
-    QStringList list = paths;
-    if (list.isEmpty())
-        list << QDir::homePath();
-    for (const QString &p : list) {
-        const QFileInfo fi(p);
-        const bool folder = archivefs::isAddress(p) || (fi.isDir() && !items);
-        QMetaObject::invokeMethod(m_window, "openTab", Q_ARG(QVariant, folder ? p : fi.absolutePath()),
-                                  Q_ARG(QVariant, folder ? QString() : p));
-    }
+    QVariant restored = false;
+    if (paths.isEmpty() && fresh)
+        QMetaObject::invokeMethod(win, "restoreTabs", Q_RETURN_ARG(QVariant, restored));
+    if (!restored.toBool())
+        openTabs(win, paths.isEmpty() ? QStringList{QDir::homePath()} : paths, items);
     if (properties && !paths.isEmpty())
-        QMetaObject::invokeMethod(m_window, "showProperties", Q_ARG(QVariant, paths.last()));
-    m_window->show();
-    m_window->raise();
-    m_window->requestActivate();
+        QMetaObject::invokeMethod(win, "showProperties", Q_ARG(QVariant, paths.last()));
+    raise(win);
     return true;
+}
+
+bool Manager::openWindow(const QStringList &folders)
+{
+    QQuickWindow *win = makeWindow();
+    if (!win)
+        return false;
+    openTabs(win, folders.isEmpty() ? QStringList{QDir::homePath()} : folders, false);
+    raise(win);
+    return true;
+}
+
+void Manager::saveSession(const QVariantMap &session)
+{
+    if (!config::writeAtomically(sessionFile(), QJsonDocument(QJsonObject::fromVariantMap(session)).toJson(QJsonDocument::Compact)))
+        qWarning("[UQPORTAL-002] couldn't save the open tabs in %s", qPrintable(sessionFile()));
+}
+
+QVariantMap Manager::session() const
+{
+    QFile f(sessionFile());
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 256 * 1024)
+        return {};
+    return QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
 }
 
 void FileManager1::ShowFolders(const QStringList &uris, const QString &) { m_manager->show(toPaths(uris)); }

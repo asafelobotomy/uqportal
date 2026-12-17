@@ -98,6 +98,8 @@ const QList<Key> &keys()
          QStringLiteral("How big the grid's thumbnails are, 0 (smallest) to 4 (Ctrl+wheel)")},
         {QStringLiteral("columns"), QStringLiteral("type,size,modified"), columnSets(),
          QStringLiteral("The list's columns after the name: type, size, modified, created, owner, perms (comma-separated, in that order) or none")},
+        {QStringLiteral("restore_tabs"), QStringLiteral("true"), kBool,
+         QStringLiteral("The file manager opened without a folder shows the tabs it had when it last closed")},
         {QStringLiteral("per_folder_view"), QStringLiteral("false"), kBool,
          QStringLiteral("Each folder keeps its own view, sort, groups and zoom")},
         {QStringLiteral("thumbnails"), QStringLiteral("true"), kBool,

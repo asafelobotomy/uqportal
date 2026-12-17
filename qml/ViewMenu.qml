@@ -79,6 +79,22 @@ UqMenu {
         checked: !!vm.manager && vm.manager.split
         onTriggered: vm.manager.toggleSplit()
     }
+    UqMenuItem {
+        text: "New window"
+        keys: "Ctrl+N"
+        visible: !!vm.manager
+        height: visible ? implicitHeight : 0
+        enabled: visible
+        onTriggered: if (vm.manager.files) vm.manager.files.openWindow([vm.manager.folder])
+    }
+    UqMenuItem {
+        text: "Reopen closed tab"
+        keys: "Ctrl+Shift+T"
+        visible: !!vm.manager
+        height: visible ? implicitHeight : 0
+        enabled: visible && vm.manager.closedTabs > 0
+        onTriggered: vm.manager.reopenTab()
+    }
     MenuSeparator {}
     UqMenuItem {
         text: "Show hidden files"
