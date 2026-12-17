@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import UqPortal
 import "logic.js" as Logic
 
@@ -17,6 +18,16 @@ Item {
     property var keep: []
     property int anchorRow: -1
     property string search: ""
+    /// The filter bar (Ctrl+I): only this folder's names holding the text, or fitting a * ? pattern.
+    property bool filtering: false
+    property string filterText: ""
+    function toggleFilter() {
+        filtering = !filtering;
+        if (!filtering) {
+            filterText = "";
+            list.forceActiveFocus();
+        }
+    }
     readonly property alias model: model
     readonly property var fs: App.fs
     readonly property var actions: host.actions
@@ -44,9 +55,9 @@ Item {
         foldersFirst: App.config.folders_first !== "false"
         dirsOnly: pane.pickFolder
         globs: pane.filter ? pane.filter.globs : []
-        search: pane.search
-        searchBelow: App.config.search_below !== "false"
-        searchInside: App.config.search_inside === "true"
+        search: pane.filtering ? pane.filterText : pane.search
+        searchBelow: !pane.filtering && App.config.search_below !== "false"
+        searchInside: !pane.filtering && App.config.search_inside === "true"
         onFolderChanged: { pane.clearSelection(); pane.askScanner(); pane.askDots(); }
         onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
         onModelReset: { pane.restoreSelection(); pane.askScanner(); }
@@ -256,11 +267,47 @@ Item {
         id: list
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.bottom: filterBar.top
         anchors.top: trashBar.bottom
         dialog: pane
         folderModel: model
         onListFocusChanged: if (listFocus) pane.focused()
     }
     QuickLook { id: look; shown: pane }
+    // Dolphin's filter bar: narrows this folder's list as you type; Esc or ✕ closes it.
+    Rectangle {
+        id: filterBar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: pane.filtering ? 44 : 0
+        visible: pane.filtering
+        color: Theme.surface
+        onVisibleChanged: if (visible) filterField.forceActiveFocus()
+        Field {
+            id: filterField
+            anchors.left: parent.left
+            anchors.right: closeFilter.left
+            anchors.margins: Theme.gap
+            anchors.verticalCenter: parent.verticalCenter
+            placeholderText: "Filter names (*.jpg works too)"
+            Accessible.name: "Filter names"
+            text: pane.filterText
+            onTextEdited: pane.filterText = text
+            Keys.onEscapePressed: pane.toggleFilter()
+            Keys.onDownPressed: pane.focusList()
+            Keys.onReturnPressed: pane.focusList()
+        }
+        Btn {
+            id: closeFilter
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.gapOut
+            anchors.verticalCenter: parent.verticalCenter
+            implicitHeight: 30
+            iconName: "window-close"
+            ToolTip.text: "Close the filter (Esc)"
+            Accessible.name: "Close the filter"
+            onClicked: pane.toggleFilter()
+        }
+    }
 }

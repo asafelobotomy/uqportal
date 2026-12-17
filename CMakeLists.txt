@@ -101,7 +101,7 @@ qt_add_qml_module(uqportal
         qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
-        qml/Sidebar.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/FileCell.qml qml/ColumnHead.qml qml/Thumb.qml qml/HoverTip.qml qml/Footer.qml
+        qml/Sidebar.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/FileCell.qml qml/ColumnHead.qml qml/Thumb.qml qml/HoverTip.qml qml/SpecialMenus.qml qml/MoreActions.qml qml/ActionKeysPopup.qml qml/Footer.qml
         qml/AppDialog.qml qml/AccessDialog.qml qml/AccountDialog.qml qml/LauncherDialog.qml qml/PrintDialog.qml
         qml/Manager.qml qml/TabStrip.qml qml/TabSession.qml qml/StatusBar.qml qml/ConfirmPopup.qml qml/PropsPopup.qml
         qml/AppsMenu.qml qml/WindowsMenu.qml qml/ProviderMenu.qml qml/PlanPopup.qml qml/GitDot.qml qml/RenamePopup.qml qml/NetPopup.qml qml/QuickLook.qml
@@ -112,7 +112,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs drives network admin scan insidesearch winapps menuprovider)
+    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs drives network admin scan insidesearch winapps menuprovider)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

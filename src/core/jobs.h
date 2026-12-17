@@ -44,6 +44,10 @@ public:
     /// Queues a copy (or, with `move`, a move) of `paths` into `folder`; `finished` says how
     /// it went.
     Q_INVOKABLE void transfer(const QStringList &paths, const QString &folder, bool move);
+    /// A copy of each beside it, under a free name ("x (copy).txt"): nothing is asked.
+    Q_INVOKABLE void duplicate(const QStringList &paths);
+    /// A symbolic link to each in `folder` (transfer::link); "" or the problem. Ctrl+Z takes them away.
+    Q_INVOKABLE QString link(const QStringList &paths, const QString &folder);
     /// Queues the unpacking of each archive in `paths` into `folder` (packing.h).
     Q_INVOKABLE void extract(const QStringList &paths, const QString &folder);
     /// Queues taking `picked` (addresses in one archive, archivefs.h) out into `folder`, each

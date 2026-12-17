@@ -58,6 +58,20 @@ void Jobs::transfer(const QStringList &paths, const QString &folder, bool move)
         add({paths, folder, move ? Plan::Move : Plan::Copy, {}, {}});
 }
 
+void Jobs::duplicate(const QStringList &paths)
+{
+    if (!paths.isEmpty())
+        add({paths, QFileInfo(paths.first()).absolutePath(), Plan::Copy, {}, {}}); // beside itself: both kept, nothing asked
+}
+
+QString Jobs::link(const QStringList &paths, const QString &folder)
+{
+    const transfer::Result r = transfer::link(paths, folder);
+    if (!r.steps.isEmpty())
+        remember(QStringLiteral("Link to ") + countOf(r.steps.size(), QFileInfo(r.steps.first().from).fileName()), r.steps);
+    return r.error;
+}
+
 void Jobs::extract(const QStringList &paths, const QString &folder)
 {
     for (const QString &p : paths)

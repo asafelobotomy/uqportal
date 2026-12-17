@@ -252,3 +252,12 @@ test("the archive an address is in", () => {
     assert.equal(L.archiveOf("archive:/a/b.zip//x/y"), "/a/b.zip");
     assert.equal(L.archiveOf("archive:/a/b.zip"), "/a/b.zip");
 });
+
+test("select matching", () => {
+  const names = ["IMG_1.jpg", "img_2.JPG", "notes.txt", "a.jpg.bak"];
+  const of = (r) => names[r];
+  assert.deepEqual(Object.keys(L.matchingRows("*.jpg", 4, of)), ["0", "1"]);
+  assert.deepEqual(Object.keys(L.matchingRows("img_?.*", 4, of)), ["0", "1"]);
+  assert.deepEqual(Object.keys(L.matchingRows("NOTES", 4, of)), ["2"]);
+  assert.deepEqual(L.matchingRows("  ", 4, of), {});
+});

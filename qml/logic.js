@@ -480,3 +480,19 @@ function findText(where, line) {
         parts.push("“" + line + "”");
     return parts.join(" · ");
 }
+
+/// Select matching…: the rows (0..count-1) whose name fits `pattern`, as {row: true}. With * or ?
+/// a pattern for the whole name, any case; otherwise any name holding the text.
+function matchingRows(pattern, count, nameOf) {
+    var p = String(pattern || "").trim(), s = {}, re = null;
+    if (p === "")
+        return s;
+    if (/[*?]/.test(p))
+        re = new RegExp("^" + p.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i");
+    for (var r = 0; r < count; r++) {
+        var n = String(nameOf(r));
+        if (re ? re.test(n) : n.toLowerCase().indexOf(p.toLowerCase()) >= 0)
+            s[r] = true;
+    }
+    return s;
+}

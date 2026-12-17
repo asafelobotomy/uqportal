@@ -66,6 +66,21 @@ private slots:
         QCOMPARE(transfer::freeName(d.path(), "v1.2"), QString("v1.2 (copy)"));
     }
 
+    void linksAreMadeAndTakenBack()
+    {
+        QTemporaryDir d;
+        touch(d.filePath("a.txt"), "hello");
+        QDir(d.path()).mkdir("in");
+        auto r = transfer::link({d.filePath("a.txt")}, d.filePath("in"));
+        QCOMPARE(r.error, QString());
+        QCOMPARE(QFileInfo(d.filePath("in/a.txt")).symLinkTarget(), d.filePath("a.txt"));
+        r = transfer::link({d.filePath("a.txt")}, d.path()); // beside itself: "Link to a.txt"
+        QCOMPARE(QFileInfo(d.filePath("Link to a.txt")).symLinkTarget(), d.filePath("a.txt"));
+        QCOMPARE(journal::undo(r.steps), QString());
+        QVERIFY(!QFileInfo(d.filePath("Link to a.txt")).isSymLink());
+        QCOMPARE(slurp(d.filePath("a.txt")), QByteArray("hello"));
+    }
+
     void copyBesideItselfKeepsBothWithoutAsking()
     {
         QTemporaryDir d;
