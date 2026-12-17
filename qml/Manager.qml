@@ -28,6 +28,11 @@ Window {
     /// The folder view the window works on; null only before the first tab is made.
     property var pane: null
     readonly property var viewPane: pane
+    /// manager.cpp: opens more windows (openWindow).
+    property var files: null
+    readonly property string rightFolder: splitPane.folder
+    readonly property int closedTabs: session.closed.length
+    function reopenTab() { session.reopen(); }
     /// The other side while split, else null: where "Copy to other side" goes.
     readonly property var other: !split ? null : onRight ? (current < panes.count ? panes.itemAt(current) : null) : splitPane
     property var titles: []
@@ -152,11 +157,14 @@ Window {
     }
     /// "Properties" asked for by another app (FileManager1.ShowItemProperties).
     function showProperties(path) { acts.propertiesOf(path); }
-    function closeTab(i) {
+    /// Closes tab `i` (the window, when it is the last); `moved`: it lives on in another window.
+    function closeTab(i, moved) {
         if (tabs.count <= 1) {
             win.close();
             return;
         }
+        if (!moved)
+            session.remember(i);
         tabs.remove(i);
         if (i < current || current >= tabs.count)
             current--;
@@ -176,6 +184,14 @@ Window {
         sync();
     }
     function step(by) { current = (current + by + tabs.count) % tabs.count; }
+    /// The tabs from last time (manager.cpp, for `uqportal` with no folder).
+    function restoreTabs() { return session.restore(); }
+    function splitOn(folder) {
+        if (!split)
+            toggleSplit();
+        splitPane.folder = folder;
+        side(false);
+    }
     function toggleSplit() {
         if (!split) {
             splitPane.backStack = [];
@@ -203,6 +219,7 @@ Window {
         }
         titles = t;
         icons = ic;
+        session.changed();
     }
     onCurrentChanged: {
         onRight = false;
@@ -216,10 +233,13 @@ Window {
         if (App.jobs.busy) {
             close.accepted = false;
             problem = "Still copying or moving files. Wait for it to finish, or stop it first.";
+        } else {
+            session.save();
         }
     }
 
     ListModel { id: tabs }
+    TabSession { id: session; win: win; tabs: tabs; panes: panes }
 
     Shortcut { sequences: [StandardKey.Cancel]; onActivated: top.clearAll() }
     Shortcut { sequence: "Ctrl+L"; onActivated: top.openLocation(win.folder === fs.home ? "~/" : win.folder + "/") }
@@ -239,6 +259,8 @@ Window {
     Shortcut { sequence: "Ctrl+Shift+PgUp"; onActivated: win.moveTab(-1) }
     Shortcut { sequence: "Ctrl+Shift+PgDown"; onActivated: win.moveTab(1) }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.closeTab(win.current) }
+    Shortcut { sequence: "Ctrl+Shift+T"; onActivated: session.reopen() }
+    Shortcut { sequences: [StandardKey.New]; onActivated: if (win.files) win.files.openWindow([win.folder]) }
     Shortcut { sequences: ["Ctrl+Tab", "Ctrl+PgDown"]; onActivated: win.step(1) }
     Shortcut { sequences: ["Ctrl+Shift+Tab", "Ctrl+PgUp"]; onActivated: win.step(-1) }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
@@ -268,6 +290,7 @@ Window {
             onPicked: i => win.current = i
             icons: win.icons
             onClosed: i => win.closeTab(i)
+            onMenuAsked: i => session.openMenu(i)
             onAdded: win.newTab()
             onDropped: (i, urls, copy) => {
                 const paths = Logic.pathsFromUris(urls);

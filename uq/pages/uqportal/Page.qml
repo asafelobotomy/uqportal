@@ -255,6 +255,16 @@ SettingsPage {
                 HelpTip { tip: "Ctrl+click and Shift+click still pick things without opening them." }
             }
             SwitchRow {
+                settingId: "restore_tabs"
+                label: "Open last time's tabs"
+                iconName: "tab-duplicate"
+                highlight: page.highlight
+                value: page.value("restore_tabs") !== "false"
+                enabled: page.config !== null && !page.working
+                onChosen: v => page.run("config-set", ["restore_tabs", v ? "true" : "false"])
+                HelpTip { tip: "Opening uQportal without a folder shows the tabs it had when it last closed. Ctrl+Shift+T reopens a tab you closed." }
+            }
+            SwitchRow {
                 settingId: "show_recent"
                 label: "Show Recent in the side list"
                 iconName: "document-open-recent"

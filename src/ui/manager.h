@@ -1,5 +1,5 @@
-// The file manager window (Manager.qml) and the D-Bus side of it. One uqportal shows files at a
-// time: it holds the bus name below, and a second `uqportal ~/Music` hands its folders to the
+// The file manager windows (Manager.qml) and the D-Bus side of them. One uqportal shows files at a
+// time (in as many windows as asked for: Ctrl+N, a tab moved to a new window): it holds the bus name below, and a second `uqportal ~/Music` hands its folders to the
 // first and leaves. The same object answers org.freedesktop.FileManager1, the call browsers and
 // other apps make for "Show in folder"; the well-known name of that interface is taken too when
 // no other file manager has it. With no uqportal running, D-Bus starts `uqportal --daemon` for
@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QQuickWindow>
 #include <QStringList>
+#include <QVariantMap>
 
 namespace uqportal {
 
@@ -40,13 +41,23 @@ public:
     /// With `items`, folders too are shown picked in the folder they are in ("Show in folder").
     /// No paths: the home folder.
     /// With `properties`, the Properties of the last one open over it.
+    /// Goes to the window last used. No paths and a new window: the tabs it had when it last
+    /// closed (`restore_tabs`), else the home folder.
     bool show(const QStringList &paths, bool items = false, bool properties = false);
-    bool hasWindow() const { return !m_window.isNull(); }
+    bool hasWindow() const;
+    /// A new window with a tab for each folder (Ctrl+N, "Move to a new window"). QML has it as
+    /// the window's `files`.
+    Q_INVOKABLE bool openWindow(const QStringList &folders);
+    /// The tabs a window had (tabs, current, right), kept in $XDG_STATE_HOME/uqportal/session for
+    /// the next `uqportal` with no folder. The last window to save wins.
+    Q_INVOKABLE void saveSession(const QVariantMap &session);
+    Q_INVOKABLE QVariantMap session() const;
 
 private:
-    bool ensureWindow();
+    QQuickWindow *makeWindow();
     Dialogs *m_dialogs;
-    QPointer<QQuickWindow> m_window;
+    QList<QPointer<QQuickWindow>> m_windows;
+    QPointer<QQuickWindow> m_last;
 };
 
 class FileManager1 : public QDBusAbstractAdaptor {

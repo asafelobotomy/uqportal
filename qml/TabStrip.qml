@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import UqPortal
 
 // The file manager's tabs, shown once there are two: a click shows a tab, its ✕ or a middle click
-// closes it, + opens one more. Ctrl+T opens one, Ctrl+W closes, Ctrl+Tab steps, Ctrl+Shift+PgUp
+// closes it, + opens one more, a right-click (or Menu, Shift+F10) opens its menu (TabSession.qml). Ctrl+T opens one, Ctrl+W closes, Ctrl+Tab steps, Ctrl+Shift+PgUp
 // and PgDown move the tab. Files let go over a tab go into its folder.
 Rectangle {
     id: strip
@@ -14,6 +14,7 @@ Rectangle {
     signal picked(int index)
     signal closed(int index)
     signal added()
+    signal menuAsked(int index)
     signal dropped(int index, var urls, bool copy)
 
     implicitHeight: 38
@@ -40,6 +41,12 @@ Rectangle {
                 Accessible.role: Accessible.PageTab
                 Accessible.name: modelData
                 onClicked: strip.picked(index)
+                Keys.onPressed: ev => {
+                    if (ev.key === Qt.Key_Menu || (ev.key === Qt.Key_F10 && (ev.modifiers & Qt.ShiftModifier))) {
+                        strip.menuAsked(index);
+                        ev.accepted = true;
+                    }
+                }
                 background: UqPick {
                     id: pick
                     selected: tab.shown
@@ -70,6 +77,11 @@ Rectangle {
                 TapHandler {
                     acceptedButtons: Qt.MiddleButton
                     onTapped: strip.closed(tab.index)
+                }
+// uq-nav: Menu or Shift+F10 on a tab opens the same menu (Keys.onPressed above)
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: strip.menuAsked(tab.index)
                 }
                 DropArea {
                     id: dropHere
