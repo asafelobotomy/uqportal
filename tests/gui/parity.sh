@@ -28,6 +28,7 @@ fi
 
 work=$(mktemp -d)
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$work/home/.local/state"
+mkdir -p "$XDG_CONFIG_HOME/uqportal" && printf 'view = list\n' > "$XDG_CONFIG_HOME/uqportal/config" # rows where the clicks expect them
 export XDG_DATA_HOME="$work/home/.local/share" XDG_CURRENT_DESKTOP=Hyprland
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1
 export UQPORTAL_UQ_TOKENS="$here/tokens.json"
@@ -70,7 +71,7 @@ sleep 0.8
 shot 40-start
 
 # 1. Bookmarks: right-click Reports (the first bookmark), Rename bookmark…, then Move down, Remove.
-xdotool mousemove 80 362 click 3
+xdotool mousemove 80 218 click 3
 sleep 0.6
 shot 41-bookmark-menu
 xdotool key Down Down Down Return
@@ -79,11 +80,11 @@ xdotool key ctrl+a
 xdotool type --delay 30 "Work"
 xdotool key Return
 waitfor 'grep -q "/Reports Work$" "$marks"' "Rename bookmark didn't name it Work: $(cat "$marks")"
-xdotool mousemove 80 362 click 3
+xdotool mousemove 80 218 click 3
 sleep 0.6
 xdotool key Down Down Down Down Down Return
 waitfor '[ "$(head -n1 "$marks")" = "file://$HOME/Music" ]' "Move down didn't move it: $(cat "$marks")"
-xdotool mousemove 80 398 click 3
+xdotool mousemove 80 254 click 3
 sleep 0.6
 xdotool key Down Down Down Down Down Down Return
 waitfor '! grep -q Reports "$marks"' "Remove bookmark left it: $(cat "$marks")"
@@ -129,7 +130,7 @@ echo "ok: a band from empty space picked the four files it touched"
 xdotool key ctrl+t
 sleep 0.6
 shot 45-tabs
-xdotool mousemove 80 120 click 1 # the tab strip pushed the side list down
+xdotool mousemove 80 148 click 1 # the tab strip pushed the side list down
 waitfor 'case "$(titled)" in Home*) true ;; *) false ;; esac' "Home in the side list didn't go home in the new tab"
 xdotool key ctrl+shift+Prior
 sleep 0.6

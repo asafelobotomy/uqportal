@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.27.0] - 2026-12-18
+
+- **The side list in Dolphin's sections**: Places (Home, your folders, bookmarks, Trash), Remote (network folders, Connect to…), Recent (Recent, Changed today, Changed yesterday), Devices (this computer's drives) and Removable devices (USB sticks, phones' cards), each under its heading.
+- **Each drive shows its storage**: a fill bar and "56 GB free of 252 GB" under its name in the side list (red when nine tenths full), and the same text with a bar at the right of the status line for the folder's drive.
+- **Thumbnails by default**: the usual view is now the grid of thumbnails, as Dolphin opens. Anyone who chose the list keeps it (`view = list`, or View › List).
 ## [0.26.0] - 2026-12-17
 
 - **Drives show how full they are**: a thin bar under each mounted drive in the side list (red when nine tenths full), with "free of" on hover.
