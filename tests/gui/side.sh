@@ -23,6 +23,7 @@ fi
 
 work=$(mktemp -d)
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_CACHE_HOME="$work/home/.cache"
+mkdir -p "$XDG_CONFIG_HOME/uqportal" && printf 'view = list\n' > "$XDG_CONFIG_HOME/uqportal/config" # rows where the clicks expect them
 export XDG_DATA_HOME="$work/home/.local/share" XDG_STATE_HOME="$work/home/.local/state" XDG_CURRENT_DESKTOP=Hyprland
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1
 export UQPORTAL_UQ_TOKENS="$here/tokens.json"
@@ -59,16 +60,16 @@ sleep 1
 shot side-01-places
 
 # Changed today: today's notes.txt, not old.txt from 2020.
-xdotool mousemove 100 154 click 1
+xdotool mousemove 100 310 click 1
 title_is "Changed today" "a click on Changed today"
 sleep 0.8
 shot side-02-changed-today
 
 # Hide Changed yesterday from the side list.
-xdotool mousemove 100 190 click 3
+xdotool mousemove 100 346 click 3
 sleep 0.6
 shot side-03-place-menu
-xdotool mousemove 200 "${SIDE_HIDE_Y:-284}" click 1
+xdotool mousemove 200 "${SIDE_HIDE_Y:-443}" click 1
 for _ in $(seq 25); do grep -qx 'changed:yesterday' "$XDG_CONFIG_HOME/uqportal/hidden-places" 2>/dev/null && break; sleep 0.2; done
 grep -qx 'changed:yesterday' "$XDG_CONFIG_HOME/uqportal/hidden-places" 2>/dev/null || fail "Hide from the side list didn't keep changed:yesterday"
 echo "ok: Changed today opened, and Changed yesterday was hidden from the side list"

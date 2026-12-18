@@ -36,6 +36,7 @@ fi
 
 work=$(mktemp -d)
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$work/home/.local/state"
+mkdir -p "$XDG_CONFIG_HOME/uqportal" && printf 'view = list\n' > "$XDG_CONFIG_HOME/uqportal/config" # rows where the clicks expect them
 export XDG_DATA_HOME="$work/home/.local/share" XDG_CURRENT_DESKTOP=Hyprland
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1 UQPORTAL_SLOW_COPY_MS=400
 export UQPORTAL_UQ_TOKENS="$here/tokens.json"
@@ -309,7 +310,7 @@ call org.freedesktop.impl.portal.FileChooser.OpenFile /org/freedesktop/portal/de
     org.mozilla.firefox '' 'Recent files' "{'current_folder': $(ay "$HOME")}" > "$work/recent.out" &
 caller=$!
 window 'Recent files' 15-recent-start
-xdotool mousemove --window "$id" 77 164 click 1
+xdotool mousemove --window "$id" 77 428 click 1 # Recent, under the Recent heading
 sleep 1.2
 import -window root "$out/15-recent.png"
 xdotool windowsize "$id" 1100 700 # the next dialog opens at this size

@@ -18,8 +18,8 @@ for _ in $(seq 25); do [ -e "$D/Archive/old.txt" ] || break; sleep 0.2; done
 [ ! -e "$D/Archive/old.txt" ] || fail "Shift+Delete didn't delete the file"
 [ "$(in_trash)" = "$trashed" ] || fail "Shift+Delete moved the file to the trash"
 # Ctrl+D bookmarks the folder (parity.sh tries the bookmark menu itself). The bookmark goes again
-# from its right-click menu in the side list: Home, Recent, Documents, Music, Pictures, Trash, then
-# the Bookmarks heading and Archive; in the menu Open, Open in new tab, Rename bookmark…, Move up,
+# from its right-click menu in the side list: under Places, Home, Documents, Music, Pictures, then
+# the bookmark Archive and Trash; in the menu Open, Open in new tab, Rename bookmark…, Move up,
 # Move down, Remove bookmark.
 bookmarks="$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
 xdotool mousemove 540 450 click 1 # the empty list has the keyboard again after the question
@@ -28,7 +28,7 @@ xdotool key ctrl+d
 for _ in $(seq 25); do grep -qx "file://$D/Archive" "$bookmarks" 2>/dev/null && break; sleep 0.2; done
 grep -qx "file://$D/Archive" "$bookmarks" || fail "Ctrl+D didn't bookmark Archive: $(cat "$bookmarks" 2>/dev/null)"
 sleep 0.5
-xdotool mousemove 70 $((r0 + 283)) click 3
+xdotool mousemove 70 $((r0 + 137)) click 3
 sleep 0.6
 xdotool mousemove 540 600 # off the menu, still in the window
 sleep 0.3

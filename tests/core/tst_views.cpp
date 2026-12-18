@@ -17,9 +17,9 @@ private slots:
     void offMeansTheConfig()
     {
         Views v(tmp.path() + "/views");
-        QCOMPARE(v.get("/home/u/Pictures", "view"), QString("list"));
-        QVERIFY(v.set("/home/u/Pictures", "view", "grid")); // per-folder off: the config
-        QCOMPARE(v.get("/home/u/Music", "view"), QString("grid"));
+        QCOMPARE(v.get("/home/u/Pictures", "view"), QString("grid")); // Dolphin's default
+        QVERIFY(v.set("/home/u/Pictures", "view", "list")); // per-folder off: the config
+        QCOMPARE(v.get("/home/u/Music", "view"), QString("list"));
         QVERIFY(!v.custom("/home/u/Pictures"));
         QVERIFY(v.set("/x", "view", "list"));
     }

@@ -72,7 +72,9 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   (`~/.config/gtk-3.0/bookmarks`; Dolphin keeps its own; right-click one to rename or remove
   it) and your drives: a click mounts one that isn't mounted yet
   (an encrypted drive asks for its passphrase), each has an eject button and a bar for how full
-  it is. Changed today and Changed yesterday list the files in your home folder changed then.
+  it is (the status line shows the folder's drive the same way). The list is in Dolphin's sections:
+  Places, Remote, Recent, Devices and Removable devices. Changed today and Changed yesterday list
+  the files in your home folder changed then.
   Right-click any place to hide it. In the file manager F7 shows the folder tree instead.
 - Each app opens where it last picked a file (or always in Home). Show hidden files (Ctrl+H),
   sort order, folders first and previews are remembered for every app.

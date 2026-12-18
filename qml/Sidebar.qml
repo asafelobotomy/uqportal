@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtCore
 import UqPortal
 import "logic.js" as Logic
+import "side.js" as Side
 
 // Home, Recent (files apps used lately, Open only), the user folders, the user's bookmarks (GTK's bookmarks file, which Nautilus
 // and Thunar share too, not Dolphin) and the drives. The place that holds the current folder is marked.
@@ -59,9 +60,8 @@ Rectangle {
     function read() {
         const fixed = App.fs.places().filter(p => (side.showRecent || (p.path !== "recent:" && p.path.indexOf("changed:") !== 0))
                                              && (side.showTrash || p.path !== "trash:"));
-        const more = net.list.concat([{ name: "Connect to…", path: "", icon: "network-server", section: "network", connect: true }]);
         // The disk service knows more than /run/media: also what isn't mounted yet.
-        const all = drives.available ? fixed.filter(p => p.section !== "drives" || p.path === "/").concat(drives.list, more) : fixed.concat(more);
+        const all = Side.arrange(fixed, drives.available ? drives.list : null, net.list);
         return side.showingHidden ? all : all.filter(p => !!p.connect || hidden.indexOf(keyOf(p)) < 0);
     }
     /// Connects a network address; the folder is shown once it answers.
@@ -206,10 +206,9 @@ Rectangle {
         section.delegate: Txt {
             required property string section
             width: ListView.view.width
-            height: section === "places" ? 0 : 28
-            visible: section !== "places"
+            height: 28
             leftPadding: 10
-            text: section === "bookmarks" ? "Bookmarks" : section === "network" ? "Network" : "Drives"
+            text: Side.HEADINGS[section] || ""
             muted: true
             small: true
             font.weight: Font.DemiBold
@@ -218,14 +217,16 @@ Rectangle {
             id: row
             required property var modelData
             width: ListView.view.width
-            height: 34
+            // A drive with its fill and free space below its name is taller.
+            height: used >= 0 ? 46 : 34
             hoverEnabled: true
             readonly property bool busy: !!modelData.id && (side.drives.working === modelData.id || side.net.working === modelData.id)
             // How full a mounted drive is; read again when the list is.
-            readonly property var cap: modelData.section === "drives" && !!modelData.path ? App.fs.capacity(modelData.path) : ({})
-            readonly property real used: cap.total > 0 ? 1 - cap.free / cap.total : -1
+            readonly property var cap: (modelData.section === "devices" || modelData.section === "removable") && !!modelData.path ? App.fs.capacity(modelData.path) : ({})
+            readonly property real used: Side.usedOf(cap)
+            readonly property string freeText: Side.freeText(cap, Logic.formatSize)
             Accessible.name: modelData.name
-            Accessible.description: (modelData.detail || "") + (used >= 0 ? (modelData.detail ? ". " : "") + Logic.formatSize(cap.free, false) + " free of " + Logic.formatSize(cap.total, false) : "")
+            Accessible.description: (modelData.detail || "") + (freeText !== "" ? (modelData.detail ? ". " : "") + freeText : "")
             opacity: side.isHidden(modelData) ? 0.5 : 1
             background: UqPick {
                 id: pick
@@ -245,6 +246,7 @@ Rectangle {
                 }
                 Txt {
                     anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: row.used >= 0 ? -8 : 0
                     width: row.width - 44 - (ejectBtn.visible ? 30 : 0)
                     elide: Text.ElideRight
                     opacity: row.modelData.id && !row.modelData.mounted ? 0.7 : 1
@@ -253,25 +255,34 @@ Rectangle {
                     font.weight: side.isCurrent(row.modelData.path) ? Font.DemiBold : Font.Normal
                 }
             }
-            // The drive's fill, under its name: red when nine tenths full.
-            Rectangle {
+            // The drive's fill and free space, under its name: red when nine tenths full.
+            Column {
                 visible: row.used >= 0
-                x: 34
-                y: parent.height - 7
-                width: row.width - 40 - (ejectBtn.visible ? 30 : 0)
-                height: 3
-                radius: 1.5
-                color: Qt.alpha(Theme.border, 0.5)
+                x: 45
+                y: 24
+                width: row.width - 44 - (ejectBtn.visible ? 30 : 0)
+                spacing: 2
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, row.used))
-                    height: parent.height
-                    radius: parent.radius
-                    color: row.used >= 0.9 ? Theme.error : Theme.accent
+                    width: parent.width
+                    height: 4
+                    radius: 2
+                    color: Qt.alpha(Theme.border, 0.5)
+                    Rectangle {
+                        width: parent.width * row.used
+                        height: parent.height
+                        radius: parent.radius
+                        color: row.used >= 0.9 ? Theme.error : Theme.accent
+                    }
+                }
+                Txt {
+                    width: parent.width
+                    text: row.freeText
+                    small: true
+                    color: pick.inkMuted
+                    elide: Text.ElideRight
+                    font.pointSize: Theme.bodySize * 0.8
                 }
             }
-            ToolTip.visible: row.used >= 0 && row.hovered
-            ToolTip.delay: 700
-            ToolTip.text: Logic.formatSize(cap.free, false) + " free of " + Logic.formatSize(cap.total, false)
             onClicked: side.open(modelData)
 // uq-nav: the Menu key opens the same menu (Keys.onMenuPressed below)
             TapHandler {

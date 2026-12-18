@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
+import "side.js" as Side
 
 // The file manager's bottom line: how many items the folder holds and how much is picked, with
 // the free space on its drive at the right. When something went wrong it says that instead,
@@ -18,7 +19,8 @@ Rectangle {
     readonly property string scanned: pane && App.scan.revision >= 0 ? App.scan.summary(pane.folder) : ""
     // Asked again when a copy or move ends and when the folder's count changes, not only when
     // the folder does.
-    readonly property double free: pane ? (App.jobs.busy, pane.model.count, App.fs.freeBytes(pane.folder)) : -1
+    readonly property var cap: pane ? (App.jobs.busy, pane.model.count, App.fs.capacity(pane.folder)) : ({})
+    readonly property real used: Side.usedOf(cap)
 
     implicitHeight: 30
     color: problem !== "" ? Qt.alpha(Theme.error, 0.16) : Theme.surface
@@ -57,11 +59,25 @@ Rectangle {
             muted: true
             text: bar.scanned
         }
+        // The drive's free space and fill, as Dolphin's status bar has them.
         Txt {
-            visible: bar.problem === "" && bar.free >= 0
+            visible: bar.problem === "" && bar.used >= 0
             small: true
             muted: true
-            text: Logic.formatSize(bar.free, false) + " free"
+            text: Side.freeText(bar.cap, Logic.formatSize)
+        }
+        Rectangle {
+            visible: bar.problem === "" && bar.used >= 0
+            Layout.preferredWidth: 90
+            Layout.preferredHeight: 6
+            radius: 3
+            color: Qt.alpha(Theme.border, 0.5)
+            Rectangle {
+                width: parent.width * Math.max(0, bar.used)
+                height: parent.height
+                radius: parent.radius
+                color: bar.used >= 0.9 ? Theme.error : Theme.accent
+            }
         }
         UqCopy {
             id: copy

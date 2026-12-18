@@ -9,7 +9,7 @@ UqMenu {
     id: menu
     property var place: ({})
     property bool tabs: false
-    readonly property bool mark: place.section === "bookmarks"
+    readonly property bool mark: !!place.bookmark
     signal opening(var place)
     /// Hiding places from the side list: whether this one is hidden, and how many are.
     property bool isHidden: false

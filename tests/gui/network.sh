@@ -46,6 +46,7 @@ fi
 
 work=$(mktemp -d)
 export HOME="$work/home" XDG_CONFIG_HOME="$work/home/.config" XDG_STATE_HOME="$work/home/.local/state"
+mkdir -p "$XDG_CONFIG_HOME/uqportal" && printf 'view = list\n' > "$XDG_CONFIG_HOME/uqportal/config" # rows where the clicks expect them
 export XDG_DATA_HOME="$work/home/.local/share" XDG_RUNTIME_DIR="$work/run" XDG_CURRENT_DESKTOP=Hyprland
 export QT_QUICK_BACKEND=software QT_QPA_PLATFORM=xcb UQPORTAL_NO_RESTART=1
 export UQPORTAL_UQ_TOKENS="$here/tokens.json"
@@ -131,7 +132,7 @@ cmp -s "$HOME/Documents/big.bin" /home/uqtest/share/big.bin || fail "a 5 MB copy
 echo "ok: a 5 MB file copied off the server is the same"
 
 # 5. The side list has it; its button disconnects, and the window goes home.
-xdotool mousemove 173 ${NET_ROW_Y:-391} click 1
+xdotool mousemove 173 ${NET_ROW_Y:-246} click 1
 for _ in $(seq 25); do [ -z "$(there)" ] && break; sleep 0.2; done
 [ -z "$(there)" ] || fail "the side list's button didn't disconnect (try NET_ROW_Y; see fail.png)"
 sleep 0.6
