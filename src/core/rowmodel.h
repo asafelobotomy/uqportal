@@ -54,7 +54,7 @@ signals:
     void countChanged();
 
 private:
-    void rebuild();
+    void rebuild(bool inPlace);
     QPointer<FolderModel> m_source;
     int m_columns = 1;
     QList<int> m_first;

@@ -1,10 +1,24 @@
 # Changelog
 
+## [0.28.0] - 2026-12-21
+
+Faster and steadier with big and busy folders.
+
+- Fixed: **the list jumped back to the top** whenever a file came or went in the folder on show (a download finishing, a file saved by another app). The list now changes in place: it stays where it was, keeps the picked files and the keyboard's file, and only a new list (another folder, a search, a new sort) starts at the top. Widening the window keeps the place too.
+- **Search and the filter bar are about ten times faster** in big folders: the folder is put in order once, and each key only picks from it (about 20 ms a key in a folder of 50,000 files, was about 190 ms). Sorting and grouping take half the time.
+- **A folder that keeps changing updates while it does** (a copy into it, a build): it is read again at least every second or so, rather than only once the changes stop, and a read already on its way is let finish instead of starting over. A read that finds the same entries changes nothing on screen.
+- **Thumbnails of files scrolled past are dropped** before they are made, so the ones on screen come first (a fast scroll through a folder of videos used to queue every thumbnailer on the way).
+- **Copies use the kernel's own copy** where it can: within one Btrfs or XFS drive a copy is instant and takes no space until either file changes; elsewhere the bytes no longer pass through uQportal. Other drives and network folders copy as before.
+- Keeping the selection across a reload no longer looks through the whole list for each picked file (Select all in a big folder could stall the window for seconds when a file changed).
+- The Trash's full or empty icon no longer looks at the system's own filesystems (proc, cgroups, container layers, automount points) after each job.
+- CI: `tests/gui/live.sh` adds files to a folder scrolled to its end and checks the list stays put.
+
 ## [0.27.0] - 2026-12-18
 
 - **The side list in Dolphin's sections**: Places (Home, your folders, bookmarks, Trash), Remote (network folders, Connect to…), Recent (Recent, Changed today, Changed yesterday), Devices (this computer's drives) and Removable devices (USB sticks, phones' cards), each under its heading.
 - **Each drive shows its storage**: a fill bar and "56 GB free of 252 GB" under its name in the side list (red when nine tenths full), and the same text with a bar at the right of the status line for the folder's drive.
 - **Thumbnails by default**: the usual view is now the grid of thumbnails, as Dolphin opens. Anyone who chose the list keeps it (`view = list`, or View › List).
+
 ## [0.26.0] - 2026-12-17
 
 - **Drives show how full they are**: a thin bar under each mounted drive in the side list (red when nine tenths full), with "free of" on hover.

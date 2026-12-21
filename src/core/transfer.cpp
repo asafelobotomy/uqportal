@@ -7,15 +7,52 @@
 #include <QStandardPaths>
 #include <QThread>
 
+#include <cerrno>
+#include <unistd.h>
+
 namespace uqportal::transfer {
 
 namespace {
 
 constexpr qint64 kBlock = 1024 * 1024;
+constexpr qint64 kKernelPiece = 16 * kBlock;
 
 bool isCancelled(const Hooks &h)
 {
     return h.cancelled && h.cancelled();
+}
+
+enum class Kernel { Done, Failed, NotHere };
+
+/// The kernel's own copy (copy_file_range): within one Btrfs or XFS disk the copy shares the
+/// data (instant, no space taken until either changes), elsewhere the bytes still don't pass
+/// through uqportal. In 16 MiB pieces so Cancel and progress stay live. NotHere when the kernel
+/// or filesystem can't (another disk, FUSE, an old kernel) before anything was written: the
+/// caller copies the usual way then.
+Kernel kernelCopy(int from, int to, qint64 size, const Hooks &hooks, qint64 *done, qint64 total, const QString &name)
+{
+    if (size <= 0) // a file that says it's empty may not be (/proc): read it
+        return Kernel::NotHere;
+    qint64 copied = 0;
+    for (;;) {
+        if (isCancelled(hooks))
+            return Kernel::Failed;
+        const ssize_t n = ::copy_file_range(from, nullptr, to, nullptr, size_t(kKernelPiece), 0);
+        if (n < 0 && errno == EINTR)
+            continue;
+        if (n < 0 || (n == 0 && copied == 0))
+            return copied == 0 && (n == 0 || errno == EXDEV || errno == ENOSYS || errno == EINVAL || errno == EOPNOTSUPP
+                                   || errno == EPERM || errno == EBADF)
+                ? Kernel::NotHere
+                : Kernel::Failed;
+        if (n == 0)
+            return Kernel::Done;
+        copied += n;
+        if (done)
+            *done += n;
+        if (hooks.progress && done)
+            hooks.progress(*done, total, name);
+    }
 }
 
 bool present(const QString &path)
@@ -54,7 +91,10 @@ bool copyFile(const QString &from, const QString &to, const Hooks &hooks, qint64
     block.resize(kBlock);
     // For the test rig only: a pause per block, so a small file copies slowly enough to watch.
     static const int slowMs = qEnvironmentVariableIntValue("UQPORTAL_SLOW_COPY_MS");
-    for (;;) {
+    const Kernel k = slowMs > 0 ? Kernel::NotHere : kernelCopy(in.handle(), out.handle(), in.size(), hooks, done, total, name);
+    if (k == Kernel::Failed)
+        return false;
+    while (k == Kernel::NotHere) {
         if (isCancelled(hooks))
             return false;
         if (slowMs > 0)

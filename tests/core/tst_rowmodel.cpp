@@ -54,6 +54,43 @@ private slots:
         rows.setColumns(1);
         QCOMPARE(rows.count(), 5);
     }
+    // A file come on disk changes the rows in place (the view keeps its place and its rows);
+    // another folder resets them (the view goes back to the top).
+    void keepsRowsOnAReload()
+    {
+        QTemporaryDir d;
+        for (int i = 0; i < 9; ++i) {
+            QFile f(d.filePath(QString("f%1").arg(i)));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        FolderModel m;
+        QSignalSpy loaded(&m, &FolderModel::loaded);
+        m.setFolder(d.path());
+        QVERIFY(loaded.wait(3000));
+        RowModel rows;
+        rows.setSource(&m);
+        rows.setColumns(4);
+        QCOMPARE(rows.count(), 3);
+        QSignalSpy resets(&rows, &QAbstractItemModel::modelReset), added(&rows, &QAbstractItemModel::rowsInserted),
+            changed(&rows, &QAbstractItemModel::dataChanged);
+        for (const char *n : {"a1", "a2", "a3", "a4"}) {
+            QFile f(d.filePath(QLatin1String(n)));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(m.count(), 13, 5000);
+        QCOMPARE(rows.count(), 4);
+        QCOMPARE(resets.count(), 0);
+        QVERIFY(added.count() >= 1);
+        QVERIFY(changed.count() >= 1);
+        QCOMPARE(rows.cellsOf(3), 1);
+        // A wider window keeps its place too.
+        rows.setColumns(13);
+        QCOMPARE(rows.count(), 1);
+        QCOMPARE(resets.count(), 0);
+        QTemporaryDir other;
+        m.setFolder(other.path());
+        QVERIFY(resets.count() >= 1);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstRowModel)
