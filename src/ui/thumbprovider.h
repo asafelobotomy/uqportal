@@ -1,7 +1,8 @@
 // image://thumb/<encoded path>?<mime>&<modified>: a file's thumbnail (thumbnails.h), made on a
 // pool of its own, never on the window's thread (a video thumbnailer can take seconds). The
 // modified time in the URL makes a changed file load afresh. No thumbnail: an empty image, and
-// the delegate keeps showing the file's icon.
+// the delegate keeps showing the file's icon. A game has two more parts, "&<icon>&<cover>", and
+// gets its cartridge, card or disc with the cover on it (romart.h).
 #pragma once
 
 #include <QAtomicInt>
@@ -12,6 +13,7 @@
 #include <QThreadPool>
 #include <QUrl>
 
+#include "romart.h"
 #include "thumbnails.h"
 
 namespace uqportal {
@@ -23,7 +25,10 @@ public:
         setAutoDelete(false);
         const qsizetype q = id.indexOf(QLatin1Char('?'));
         m_path = QUrl::fromPercentEncoding(id.left(q < 0 ? id.size() : q).toUtf8());
-        m_mime = q < 0 ? QString() : id.mid(q + 1).section(QLatin1Char('&'), 0, 0);
+        const QStringList parts = q < 0 ? QStringList() : id.mid(q + 1).split(QLatin1Char('&'));
+        m_mime = parts.value(0);
+        m_icon = parts.value(2);
+        m_cover = QUrl::fromPercentEncoding(parts.value(3).toUtf8());
         m_px = requested.isValid() ? qMax(requested.width(), requested.height()) : 128;
     }
     QQuickTextureFactory *textureFactory() const override { return QQuickTextureFactory::textureFactoryForImage(m_image); }
@@ -33,13 +38,13 @@ public:
     void run() override
     {
         if (!m_cancelled.loadRelaxed())
-            m_image = thumbs::get(m_path, m_mime, m_px);
+            m_image = m_icon.isEmpty() ? thumbs::get(m_path, m_mime, m_px) : romart::get(m_path, m_icon, m_cover, m_px);
         emit finished();
     }
 
 private:
     QAtomicInt m_cancelled;
-    QString m_path, m_mime;
+    QString m_path, m_mime, m_icon, m_cover;
     int m_px = 128;
     QImage m_image;
 };

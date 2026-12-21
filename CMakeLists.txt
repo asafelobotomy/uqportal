@@ -9,7 +9,7 @@ set(CMAKE_AUTOMOC ON)
 
 option(UQPORTAL_TESTS "Build the core tests" ON)
 
-find_package(Qt6 6.9 REQUIRED COMPONENTS Core Concurrent Gui DBus Qml Quick QuickControls2)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Core Concurrent Gui Svg DBus Qml Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.5)
 # GIO talks to gvfs for network folders (src/core/network.cpp); Qt already needs GLib.
 find_package(PkgConfig REQUIRED)
@@ -47,6 +47,7 @@ add_library(uqportal_core STATIC
     src/core/insidesearch.cpp src/core/insidesearch.h
     src/core/mounts.cpp src/core/mounts.h
     src/core/thumbnails.cpp src/core/thumbnails.h
+    src/core/romart.cpp src/core/romart.h src/core/romfile.cpp src/core/romfile.h
     src/core/recent.cpp src/core/recent.h src/core/changed.h
     src/core/cli.cpp src/core/cli.h
     src/core/launch.cpp src/core/launch.h
@@ -71,7 +72,7 @@ add_library(uqportal_core STATIC
 )
 target_include_directories(uqportal_core PUBLIC src/core)
 target_compile_definitions(uqportal_core PUBLIC UQPORTAL_VERSION="${PROJECT_VERSION}")
-target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE PkgConfig::GIO PkgConfig::LIBARCHIVE Cups::Cups)
+target_link_libraries(uqportal_core PUBLIC Qt6::Core Qt6::Concurrent Qt6::DBus Qt6::Gui PRIVATE Qt6::Svg PkgConfig::GIO PkgConfig::LIBARCHIVE Cups::Cups)
 
 qt_add_executable(uqportal
     src/main.cpp
@@ -113,7 +114,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs drives network admin scan insidesearch winapps menuprovider)
+    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails romart recent cli launch trash props execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs drives network admin scan insidesearch winapps menuprovider)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

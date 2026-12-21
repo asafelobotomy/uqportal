@@ -51,7 +51,7 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool fresh READ fresh NOTIFY revisionChanged)
 
 public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line, Group, Created, Owner, Perms };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line, Group, Created, Owner, Perms, Game, Art };
     Q_ENUM(Role)
 
     using Item = FileItem;

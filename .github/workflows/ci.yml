@@ -70,6 +70,8 @@ jobs:
         run: sh tests/gui/side.sh build shots
       - name: The list keeps its place when files come on disk
         run: sh tests/gui/live.sh build shots
+      - name: Covers on games' cartridges
+        run: sh tests/gui/roms.sh build shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -104,6 +104,8 @@ Popup {
                     path: look.item && look.item.thumb && !look.isPicture && App.config.thumbnails !== "false" ? look.item.path : ""
                     mime: look.item ? look.item.mime : ""
                     modified: look.item ? look.item.modified : 0
+                    game: !!look.item && !!look.item.game
+                    art: look.item && look.item.art || ""
                 }
             }
             RowLayout {

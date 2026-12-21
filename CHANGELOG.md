@@ -2,7 +2,7 @@
 
 ## [0.28.0] - 2026-12-21
 
-Faster and steadier with big and busy folders.
+Faster and steadier with big and busy folders, and games show their covers.
 
 - Fixed: **the list jumped back to the top** whenever a file came or went in the folder on show (a download finishing, a file saved by another app). The list now changes in place: it stays where it was, keeps the picked files and the keyboard's file, and only a new list (another folder, a search, a new sort) starts at the top. Widening the window keeps the place too.
 - **Search and the filter bar are about ten times faster** in big folders: the folder is put in order once, and each key only picks from it (about 20 ms a key in a folder of 50,000 files, was about 190 ms). Sorting and grouping take half the time.
@@ -11,7 +11,11 @@ Faster and steadier with big and busy folders.
 - **Copies use the kernel's own copy** where it can: within one Btrfs or XFS drive a copy is instant and takes no space until either file changes; elsewhere the bytes no longer pass through uQportal. Other drives and network folders copy as before.
 - Keeping the selection across a reload no longer looks through the whole list for each picked file (Select all in a big folder could stall the window for seconds when a file changed).
 - The Trash's full or empty icon no longer looks at the system's own filesystems (proc, cgroups, container layers, automount points) after each job.
-- CI: `tests/gui/live.sh` adds files to a folder scrolled to its end and checks the list stays put.
+- **Games show their cover on the cartridge**: a ROM in the grid, the list, the hover card and quick look is drawn as its cartridge, card or disc (uQ's drawings), with its cover on the sticker when there is one: a picture of the same name beside it or in a `covers`, `boxart`, `images` or `media` folder, a `cover`/`folder` picture in the game's own folder, or romforge's (its Media folder, and inside its `.zip` files). A new or deleted cover shows at once, in those folders too.
+- **Files many systems share get the right one**: a `.zip`, `.iso`, `.chd`, `.cue` or `.bin` in a folder named after a system (`SNES`, `psx`, `Sega - Saturn`…) shows as that system's cartridge or disc, and an `.iso` or `.rvz` anywhere is recognised from its own header (PlayStation, PS2, PSP, GameCube, Wii, Saturn, Dreamcast, Sega CD, 3DO).
+- DS games and PSP packages without a cover show their own icon on the card.
+- Fixed: a file whose thumbnail couldn't be made showed an empty space instead of its icon.
+- CI: `tests/gui/roms.sh` adds and deletes covers while the folder is open; `tests/gui/live.sh` adds files to a folder scrolled to its end and checks the list stays put.
 
 ## [0.27.0] - 2026-12-18
 
