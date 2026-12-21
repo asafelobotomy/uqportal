@@ -227,8 +227,10 @@ void Covers::add(const QString &name, const QString &path, bool dir, bool game, 
         m_here.add(name, path, modified);
 }
 
-Covers::Pictures Covers::read(const QString &dir)
+Covers::Pictures Covers::read(const QString &dir, QStringList *looked)
 {
+    if (looked && looked->size() < 512 && QFileInfo(dir).isDir())
+        *looked << dir;
     Pictures p;
     QDirIterator it(dir, {QStringLiteral("*.png"), QStringLiteral("*.jpg"), QStringLiteral("*.jpeg"), QStringLiteral("*.webp")}, QDir::Files);
     for (int n = 0; it.hasNext() && n < 50000; ++n) {
@@ -239,10 +241,10 @@ Covers::Pictures Covers::read(const QString &dir)
 }
 
 // The front in a folder that belongs to one game: romforge's for a disc, or one a person made.
-QString Covers::ownFolder(const QString &dir)
+QString Covers::ownFolder(const QString &dir, QStringList *looked)
 {
     for (const QString &d : {dir, dir + QStringLiteral("/romforge")}) {
-        const Pictures p = read(d);
+        const Pictures p = read(d, looked);
         for (const QString &f : kFront)
             if (const QString v = p.exact.value(f); !v.isEmpty())
                 return v;
@@ -250,7 +252,7 @@ QString Covers::ownFolder(const QString &dir)
     return {};
 }
 
-QHash<QString, QString> Covers::covers() const
+QHash<QString, QString> Covers::covers(QStringList *looked) const
 {
     QHash<QString, QString> out;
     if (m_games.isEmpty())
@@ -258,12 +260,12 @@ QHash<QString, QString> Covers::covers() const
     QList<Pictures> places{m_here};
     for (const QString &f : kFolders)
         if (const auto d = m_dirs.constFind(f); d != m_dirs.constEnd())
-            places << read(*d);
+            places << read(*d, looked);
     // romforge's own folder: Games/<System>/ here, Media/<System>/boxart/ for the pictures.
     const QFileInfo here(m_folder);
     const QString home = here.dir().absolutePath() + QStringLiteral("/..");
     if (here.dir().dirName() == QLatin1String("Games") && QFileInfo::exists(home + QStringLiteral("/.romforge")))
-        places << read(QDir::cleanPath(home + QStringLiteral("/Media/") + here.fileName() + QStringLiteral("/boxart")));
+        places << read(QDir::cleanPath(home + QStringLiteral("/Media/") + here.fileName() + QStringLiteral("/boxart")), looked);
     // One game here (its discs and tracks count as one): a "cover" or "folder" picture is its.
     QSet<QString> titles;
     for (const QString &g : m_games)
@@ -274,6 +276,8 @@ QHash<QString, QString> Covers::covers() const
             if (only = m_here.exact.value(f); !only.isEmpty())
                 break;
     const QString romforge = m_dirs.value(QStringLiteral("romforge"));
+    if (looked && !romforge.isEmpty())
+        *looked << romforge;
     for (const QString &g : m_games) {
         const QString stem = QFileInfo(g).completeBaseName();
         QString found;
@@ -282,9 +286,9 @@ QHash<QString, QString> Covers::covers() const
                 break;
         if (found.isEmpty())
             if (const QString own = m_dirs.value(stem.toLower()); !own.isEmpty())
-                found = ownFolder(own);
+                found = ownFolder(own, looked);
         if (found.isEmpty() && !romforge.isEmpty())
-            found = ownFolder(romforge + QLatin1Char('/') + stem);
+            found = ownFolder(romforge + QLatin1Char('/') + stem, looked);
         if (found.isEmpty())
             found = only;
         if (!found.isEmpty())

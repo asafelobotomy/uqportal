@@ -39,7 +39,8 @@ public:
     /// name beside it (also "Name-boxart", "Name (cover)"…, and without the "(USA)" part); the same
     /// in a folder for pictures (covers, boxart, images, media…); in the game's own folder; a
     /// "cover" or "folder" picture when only one game is here; romforge's Media folder.
-    QHash<QString, QString> covers() const;
+    /// `looked` gets the other folders it looked in (at most 512), to watch for new covers.
+    QHash<QString, QString> covers(QStringList *looked = nullptr) const;
 
 private:
     struct Pictures {
@@ -47,8 +48,8 @@ private:
         void add(const QString &fileName, const QString &path, const QDateTime &modified);
         QString find(const QString &gameStem) const;
     };
-    static Pictures read(const QString &dir);
-    static QString ownFolder(const QString &dir);
+    static Pictures read(const QString &dir, QStringList *looked);
+    static QString ownFolder(const QString &dir, QStringList *looked);
 
     QString m_folder;
     Pictures m_here;

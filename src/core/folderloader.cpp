@@ -226,7 +226,7 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
         }
     }
     if (!mounts::isSlow(folder))
-        batch.art = covers.covers();
+        batch.art = covers.covers(&batch.artDirs);
     batch.done = true;
     batch.writable = info.isWritable();
     promise.addResult(batch);

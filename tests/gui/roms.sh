@@ -80,4 +80,12 @@ one=$(cover)
 import -window root "$out/roms-02-covers-folder.png"
 [ "$one" -gt 300 ] || fail "the cover in covers/ isn't on the cartridge ($one pixels)"
 [ "$both" -gt "$one" ] || fail "the picture and the cartridge together show less cover ($both) than the cartridge ($one)"
+# The covers folder is watched as well: a cover deleted from it goes, one added to it comes.
+rm "$G/covers/Tidepool.png"
+for _ in $(seq 25); do [ "$(cover)" = 0 ] && break; sleep 0.2; done
+[ "$(cover)" = 0 ] || fail "the cover stayed after it was deleted from covers/"
+magick -size 300x420 xc:'#ff00aa' "$work/c.png"
+mv "$work/c.png" "$G/covers/Tidepool.png"
+for _ in $(seq 25); do [ "$(cover)" -gt 300 ] && break; sleep 0.2; done
+[ "$(cover)" -gt 300 ] || fail "a cover added to covers/ didn't show"
 echo "roms ok"

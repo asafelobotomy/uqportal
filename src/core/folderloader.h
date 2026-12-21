@@ -41,6 +41,7 @@ struct FolderBatch {
     QString error;
     bool writable = false; // whether files can be made in the folder (set on the last batch)
     QHash<QString, QString> art; // games with a cover: path → FileItem::art (set on the last batch)
+    QStringList artDirs;         // the other folders covers were looked for in, to watch as well
     bool locked = false;   // an archive that can't be listed without its password (archivefs.h)
 };
 

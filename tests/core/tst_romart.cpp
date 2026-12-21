@@ -60,6 +60,21 @@ class TstRomArt : public QObject {
     }
 
 private slots:
+    void looksInFolders()
+    {
+        for (const char *d : {"covers", "Solo", "romforge/Duo"})
+            QVERIFY(QDir().mkpath(root() + "/r/" + d));
+        romart::Covers c(root() + "/r");
+        for (const QString &d : {QString("covers"), QString("Solo"), QString("romforge")})
+            c.add(d, root() + "/r/" + d, true, false, {});
+        for (const QString &g : {QString("Solo"), QString("Duo")})
+            c.add(g + ".sfc", root() + "/r/" + g + ".sfc", false, true, {});
+        QStringList looked;
+        QVERIFY(c.covers(&looked).isEmpty());
+        looked.sort();
+        const QString r = root() + "/r/";
+        QCOMPARE(looked, QStringList({r + "Solo", r + "covers", r + "romforge", r + "romforge/Duo"}));
+    }
     void initTestCase()
     {
         qputenv("XDG_CACHE_HOME", (tmp.path() + "/cache").toUtf8());

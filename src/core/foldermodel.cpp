@@ -303,7 +303,7 @@ void FolderModel::startLoad(bool keepRows)
 void FolderModel::takeBatches(int from, int to)
 {
     bool done = false;
-    QHash<QString, QString> art;
+    FolderBatch last;
     for (int i = from; i < to; ++i) {
         const FolderBatch b = m_load.resultAt(i);
         (m_keepRows ? m_pending : m_all) << b.items;
@@ -312,10 +312,10 @@ void FolderModel::takeBatches(int from, int to)
             m_error = b.error;
             m_writable = b.writable;
             m_locked = b.locked;
-            art = b.art;
+            last = b;
         }
     }
-    setCovers(m_keepRows ? m_pending : m_all, art);
+    setCovers(m_keepRows ? m_pending : m_all, last.art);
     if (done && m_keepRows)
         m_all = std::exchange(m_pending, {});
     if (!done && m_keepRows)
@@ -324,7 +324,7 @@ void FolderModel::takeBatches(int from, int to)
         m_loading = m_slow = false;
         m_slowTimer.stop();
         // A watch on a network mount would only ask the server again; local folders get one.
-        QStringList watch{m_folder};
+        QStringList watch = QStringList{m_folder} + last.artDirs;
         if (m_folder == trash::kPlace) {
             watch.clear();
             for (const QString &d : trash::dirs())
