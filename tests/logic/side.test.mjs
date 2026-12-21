@@ -8,6 +8,7 @@ const S = loadLogic(new URL("../../qml/side.js", import.meta.url));
 const fixed = [
   { name: "Home", path: "/home/u", section: "places" },
   { name: "Recent", path: "recent:", section: "places" },
+  { name: "Recent locations", path: "recent:folders", section: "places" },
   { name: "Changed today", path: "changed:today", section: "places" },
   { name: "Pictures", path: "/home/u/Pictures", section: "places" },
   { name: "Trash", path: "trash:", section: "places" },
@@ -21,12 +22,12 @@ test("Dolphin's sections, in order", () => {
   assert.deepEqual(rows.map((r) => r.section + ":" + r.name), [
     "places:Home", "places:Pictures", "places:Projects", "places:Trash",
     "remote:nas", "remote:Connect to…",
-    "recent:Recent", "recent:Changed today",
+    "recent:Recent", "recent:Recent locations", "recent:Changed today",
     "devices:Computer", "devices:Data",
     "removable:Ventoy",
   ]);
   assert.equal(rows[2].bookmark, true);
-  assert.equal(fixed[5].section, "bookmarks"); // the input is left alone
+  assert.equal(fixed[6].section, "bookmarks"); // the input is left alone
 });
 
 test("without the disk service, /run/media drives are removable", () => {

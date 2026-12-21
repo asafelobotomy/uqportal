@@ -17,7 +17,7 @@ function arrange(fixed, drives, net) {
     var trash = null;
     fixed.forEach(function (p) {
         var r = Object.assign({}, p);
-        if (p.path === "recent:" || p.path.indexOf("changed:") === 0)
+        if (p.path.indexOf("recent:") === 0 || p.path.indexOf("changed:") === 0)
             r.section = "recent";
         else if (p.path === "trash:")
             trash = r;

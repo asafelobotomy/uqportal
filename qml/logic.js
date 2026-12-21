@@ -53,11 +53,11 @@ function formatDate(ms, nowMs) {
 
 /// The places that are lists, not folders: [label, icon].
 var LISTS = {
-    "recent:": ["Recent", "document-open-recent"], "trash:": ["Trash", "user-trash"],
+    "recent:": ["Recent", "document-open-recent"], "recent:folders": ["Recent locations", "folder-open-recent"], "trash:": ["Trash", "user-trash"],
     "changed:today": ["Changed today", "view-calendar-day"], "changed:yesterday": ["Changed yesterday", "view-calendar-day"]
 };
 
-/// Whether `path` is one of those lists (Recent, the trash, Changed today or yesterday).
+/// Whether `path` is one of those lists (Recent, Recent locations, the trash, Changed today or yesterday).
 function isList(path) {
     return Object.prototype.hasOwnProperty.call(LISTS, path);
 }

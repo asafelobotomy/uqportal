@@ -58,7 +58,7 @@ Rectangle {
     /// This window started the connection that is running, so its questions are ours to ask.
     property bool connecting: false
     function read() {
-        const fixed = App.fs.places().filter(p => (side.showRecent || (p.path !== "recent:" && p.path.indexOf("changed:") !== 0))
+        const fixed = App.fs.places().filter(p => (side.showRecent || (p.path.indexOf("recent:") !== 0 && p.path.indexOf("changed:") !== 0))
                                              && (side.showTrash || p.path !== "trash:"));
         // The disk service knows more than /run/media: also what isn't mounted yet.
         const all = Side.arrange(fixed, drives.available ? drives.list : null, net.list);
@@ -296,7 +296,7 @@ Rectangle {
                 anchors.fill: parent
                 keys: ["text/uri-list"]
                 // Not Recent (a list of files), nor a drive that isn't mounted yet.
-                enabled: side.takesDrops && !!row.modelData.path && row.modelData.path !== "recent:" && row.modelData.path.indexOf("changed:") !== 0
+                enabled: side.takesDrops && !!row.modelData.path && row.modelData.path.indexOf("recent:") !== 0 && row.modelData.path.indexOf("changed:") !== 0
                 onDropped: drop => {
                     const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
                     // Nothing goes into itself.

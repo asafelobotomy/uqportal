@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.29.0] - 2026-12-21
+
+- **Recent locations** in the side list's Recent section, as Dolphin has: the last 50 folders opened in the file manager or the file picker, newest first, each with the folder it is in and when it was opened. A right click on empty space there offers "Forget recent locations". Kept in `~/.local/state/uqportal/recent-folders`; nothing is kept when recent things are turned off (`show_recent = false`).
+- CI: `tests/gui/side.sh` opens Recent locations and forgets them.
+
 ## [0.28.0] - 2026-12-21
 
 Faster and steadier with big and busy folders, and games show their covers.

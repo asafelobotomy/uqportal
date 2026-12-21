@@ -1,4 +1,5 @@
 #include "places.h"
+#include "lists.h"
 #include "archivefs.h"
 #include "changed.h"
 #include "mounts.h"
@@ -44,6 +45,7 @@ QVariantList Fs::places() const
     const QString h = home();
     out << place(QStringLiteral("Home"), h, QStringLiteral("user-home"), QStringLiteral("places"));
     out << place(QStringLiteral("Recent"), recent::kPlace, QStringLiteral("document-open-recent"), QStringLiteral("places"));
+    out << place(QStringLiteral("Recent locations"), recentfolders::kPlace, QStringLiteral("folder-open-recent"), QStringLiteral("places"));
     out << place(QStringLiteral("Changed today"), changed::kToday, QStringLiteral("view-calendar-day"), QStringLiteral("places"));
     out << place(QStringLiteral("Changed yesterday"), changed::kYesterday, QStringLiteral("view-calendar-day"), QStringLiteral("places"));
     struct Std {
@@ -117,14 +119,14 @@ QString Fs::resolve(const QString &typed, const QString &base) const
 {
     if (typed.isEmpty())
         return QString();
-    if (typed == recent::kPlace || typed == trash::kPlace || changed::isPlace(typed))
+    if (isListPlace(typed))
         return typed;
     if (archivefs::isAddress(typed)) {
         const std::optional<archivefs::Address> a = archivefs::parse(typed);
         return a ? archivefs::address(a->archive, a->inner) : typed;
     }
     QString p = typed;
-    QString from = base == recent::kPlace || base == trash::kPlace || changed::isPlace(base) ? home() : base;
+    QString from = isListPlace(base) ? home() : base;
     if (const std::optional<archivefs::Address> a = archivefs::parse(base))
         from = QFileInfo(a->archive).absolutePath();
     if (p == QLatin1String("~"))
@@ -255,6 +257,20 @@ QString hiddenFile()
 }
 
 } // namespace
+
+void Fs::noteFolder(const QString &path)
+{
+    if (path.startsWith(QLatin1Char('/')))
+        recentfolders::note(path);
+}
+
+QString Fs::forgetRecentFolders()
+{
+    if (!recentfolders::clear())
+        return QStringLiteral("Couldn't forget the recent locations: %1 can't be removed.").arg(recentfolders::statePath());
+    emit recentFoldersForgotten();
+    return QString();
+}
 
 QStringList Fs::hiddenPlaces() const
 {

@@ -3,14 +3,34 @@ import QtQuick.Controls
 import UqPortal
 import "logic.js" as Logic
 
-// FileActions' menus for two places that aren't plain folders: the trash (Restore, Delete for
-// good, Empty trash) and the inside of an archive (Extract), with the password an archive asks
-// for before it can even be listed.
+// FileActions' menus for places that aren't plain folders: the trash (Restore, Delete for good,
+// Empty trash), the inside of an archive (Extract), with the password an archive asks for before
+// it can even be listed, and Recent locations with nothing picked (Forget them).
 Item {
     id: special
     required property var acts
     readonly property alias trashMenu: trashMenu
     readonly property alias archiveMenu: archiveMenu
+    readonly property alias recentMenu: recentMenu
+    UqMenu {
+        id: recentMenu
+        UqMenuItem {
+            text: "Forget recent locations"
+            enabled: !!special.acts.folderModel && special.acts.folderModel.count > 0
+            onTriggered: {
+                const why = App.fs.forgetRecentFolders();
+                if (why !== "")
+                    special.acts.report(why);
+            }
+        }
+    }
+    Connections {
+        target: App.fs
+        function onRecentFoldersForgotten() {
+            if (special.acts.pane && special.acts.pane.folder === "recent:folders")
+                special.acts.folderModel.reload();
+        }
+    }
     UqMenu {
         id: trashMenu
         UqMenuItem { text: "Restore"; enabled: special.acts.rows.length > 0; onTriggered: special.acts.restore() }

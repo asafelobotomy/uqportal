@@ -20,7 +20,7 @@ Rectangle {
     property double now: Date.now()
     Timer { interval: 60000; repeat: true; running: true; onTriggered: pane.now = Date.now() }
     readonly property bool grid: dialog.viewOf("view") === "grid"
-    readonly property bool recent: dialog.folder === "recent:" || dialog.folder.indexOf("changed:") === 0
+    readonly property bool recent: dialog.folder.indexOf("recent:") === 0 || dialog.folder.indexOf("changed:") === 0
     readonly property bool trash: dialog.folder === "trash:"
     /// Recent and the trash are lists in their own order (newest first), not sorted by a column.
     readonly property bool listed: recent || trash

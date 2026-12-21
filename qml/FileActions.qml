@@ -47,6 +47,10 @@ Item {
             special.archiveMenu.popup();
             return;
         }
+        if (rows.length === 0 && pane.folder === "recent:folders") {
+            special.recentMenu.popup();
+            return;
+        }
         fillOpens();
         if (rows.length > 0)
             menu.popup();

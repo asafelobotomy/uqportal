@@ -6,7 +6,7 @@
 #include "groups.h"
 #include "insidesearch.h"
 #include "mounts.h"
-#include "changed.h"
+#include "lists.h"
 #include "recent.h"
 #include "trash.h"
 #include <algorithm>
@@ -346,7 +346,7 @@ void FolderModel::refilter(bool fresh)
     // hidden files or a filter then only pick from it.
     if (!m_sortedValid) {
         m_sorted = m_all;
-        if (m_folder == recent::kPlace || m_folder == trash::kPlace || changed::isPlace(m_folder)) // newest first, whatever the sort
+        if (isListPlace(m_folder)) // newest first, whatever the sort
             std::stable_sort(m_sorted.begin(), m_sorted.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
         else {
             sortItems(m_sorted, m_sortKey, m_foldersFirst, m_sortReverse);

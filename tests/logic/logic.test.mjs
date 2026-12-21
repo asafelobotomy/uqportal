@@ -40,7 +40,7 @@ test("crumbs", () => {
   assert.deepEqual(L.crumbs("recent:", "/home/u"), [{ label: "Recent", path: "recent:" }]);
   assert.deepEqual(L.crumbs("changed:today", "/home/u"), [{ label: "Changed today", path: "changed:today" }]);
   assert.equal(L.tabTitle("changed:yesterday", "/home/u"), "Changed yesterday");
-  assert.ok(L.isList("trash:") && !L.isList("/tmp") && !L.isList("toString"));
+  assert.ok(L.isList("trash:") && L.isList("recent:folders") && !L.isList("/tmp") && !L.isList("toString"));
   assert.deepEqual(L.crumbs("/usr/share", "/home/u").map((c) => c.path), ["/", "/usr", "/usr/share"]);
   assert.deepEqual(L.crumbs("/", "/home/u").map((c) => c.label), ["/"]);
   assert.deepEqual(L.crumbs("/home/user2", "/home/u").map((c) => c.label), ["/", "home", "user2"]);

@@ -59,24 +59,42 @@ xdotool windowactivate --sync "$id" 2>/dev/null || xdotool windowfocus "$id"
 sleep 1
 shot side-01-places
 
-# Changed today: today's notes.txt, not old.txt from 2020.
+# Recent locations: Photos, which the window opened in, kept in the state folder and listed.
+grep -q "	$D\$" "$XDG_STATE_HOME/uqportal/recent-folders" 2>/dev/null || fail "Photos wasn't kept for Recent locations"
 xdotool mousemove 100 310 click 1
+title_is "Recent locations" "a click on Recent locations"
+sleep 0.8
+shot side-02-recent-locations
+# A right click on empty space offers to forget them.
+xdotool mousemove 600 400 click 3
+sleep 0.5
+shot side-02a-forget-menu
+xdotool mousemove 640 "${SIDE_FORGET_Y:-418}" click 1
+for _ in $(seq 25); do [ -e "$XDG_STATE_HOME/uqportal/recent-folders" ] || break; sleep 0.2; done
+[ ! -e "$XDG_STATE_HOME/uqportal/recent-folders" ] || fail "Forget recent locations kept them"
+echo "ok: Recent locations listed the folder the window opened in, and forgot it"
+
+# Changed today: today's notes.txt, not old.txt from 2020.
+xdotool key Escape
+xdotool mousemove 100 346 click 1
 title_is "Changed today" "a click on Changed today"
 sleep 0.8
-shot side-02-changed-today
+shot side-02b-changed-today
 
 # Hide Changed yesterday from the side list.
-xdotool mousemove 100 346 click 3
+xdotool mousemove 100 382 click 3
 sleep 0.6
 shot side-03-place-menu
-xdotool mousemove 200 "${SIDE_HIDE_Y:-443}" click 1
+xdotool mousemove 200 "${SIDE_HIDE_Y:-479}" click 1
 for _ in $(seq 25); do grep -qx 'changed:yesterday' "$XDG_CONFIG_HOME/uqportal/hidden-places" 2>/dev/null && break; sleep 0.2; done
 grep -qx 'changed:yesterday' "$XDG_CONFIG_HOME/uqportal/hidden-places" 2>/dev/null || fail "Hide from the side list didn't keep changed:yesterday"
 echo "ok: Changed today opened, and Changed yesterday was hidden from the side list"
 
 # F7: the folder tree. Going into Sub from the list opens the tree up to it, at the bottom;
 # a click on Photos, the row above, goes back there.
-xdotool mousemove 29 28 click 1 # back
+xdotool mousemove 29 28 click 1 # back, past Recent locations
+title_is "Recent locations" "the back button"
+xdotool mousemove 29 28 click 1
 title_is "Photos" "the back button"
 xdotool key F7
 sleep 0.8
