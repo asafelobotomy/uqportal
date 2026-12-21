@@ -16,6 +16,8 @@ Item {
     property var selected: ({})
     /// Paths to pick again once the folder reloads (what was picked, or what was just made).
     property var keep: []
+    /// The keyboard's row's file across a reload ("" for none).
+    property string keepCurrent: ""
     property int anchorRow: -1
     property string search: ""
     /// The filter bar (Ctrl+I): only this folder's names holding the text, or fitting a * ? pattern.
@@ -59,7 +61,11 @@ Item {
         searchBelow: !pane.filtering && App.config.search_below !== "false"
         searchInside: !pane.filtering && App.config.search_inside === "true"
         onFolderChanged: { pane.clearSelection(); pane.askScanner(); pane.askDots(); }
-        onModelAboutToBeReset: if (pane.keep.length === 0) pane.keep = pane.selectedRows().map(r => model.get(r).path)
+        onModelAboutToBeReset: {
+            if (pane.keep.length === 0)
+                pane.keep = model.pathsOf(pane.selectedRows());
+            pane.keepCurrent = list.current >= 0 ? model.pathsOf([list.current])[0] : "";
+        }
         onModelReset: { pane.restoreSelection(); pane.askScanner(); }
     }
     Component.onCompleted: askScanner()
@@ -182,11 +188,12 @@ Item {
     function restoreSelection() {
         const s = {};
         let last = -1;
-        for (const p of keep) {
-            const row = fs.parentOf(p) === folder ? model.indexOf(p.slice(p.lastIndexOf("/") + 1)) : -1;
-            if (row >= 0) {
-                s[row] = true;
-                last = row;
+        const rows = model.rowsOf(keep);
+        for (let i = 0; i < rows.length; ++i) {
+            // Only this folder's own files (a find below it isn't one of them).
+            if (rows[i] >= 0 && fs.parentOf(keep[i]) === folder) {
+                s[rows[i]] = true;
+                last = rows[i];
             }
         }
         // Mid-load the kept paths may not be in yet: keep them for the next batch.
@@ -194,8 +201,12 @@ Item {
             keep = [];
         selected = s;
         anchorRow = last;
-        if (last >= 0)
+        // A new list shows the picked file; the same list kept up to date stays where it was
+        // on screen, with the keyboard still on the same file.
+        if (model.fresh && last >= 0)
             list.setCurrent(last);
+        else if (!model.fresh)
+            list.current = keepCurrent !== "" ? model.rowsOf([keepCurrent])[0] : -1;
     }
     function selectedRows() {
         return Object.keys(selected).map(k => parseInt(k)).filter(r => selected[r]).sort((a, b) => a - b);

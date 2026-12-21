@@ -13,53 +13,12 @@
 
 namespace uqportal {
 
-namespace {
-
-// "a2" before "a10", any case: runs of digits compare as numbers (whatever the locale).
-int naturalCompare(const QString &a, const QString &b)
-{
-    qsizetype i = 0, j = 0;
-    while (i < a.size() && j < b.size()) {
-        if (a[i].isDigit() && b[j].isDigit()) {
-            qsizetype ei = i, ej = j;
-            while (ei < a.size() && a[ei].isDigit())
-                ++ei;
-            while (ej < b.size() && b[ej].isDigit())
-                ++ej;
-            // Leading zeros don't count: "007" and "7" are the same number.
-            auto digits = [](const QString &s, qsizetype from, qsizetype to) {
-                while (from + 1 < to && s[from] == QLatin1Char('0'))
-                    ++from;
-                return QStringView(s).mid(from, to - from);
-            };
-            const QStringView ta = digits(a, i, ei), tb = digits(b, j, ej);
-            if (ta.size() != tb.size())
-                return ta.size() < tb.size() ? -1 : 1;
-            if (const int c = ta.compare(tb))
-                return c;
-            i = ei;
-            j = ej;
-            continue;
-        }
-        const int c = QString::compare(a.mid(i, 1), b.mid(j, 1), Qt::CaseInsensitive);
-        if (c)
-            return c;
-        ++i;
-        ++j;
-    }
-    if (a.size() - i != b.size() - j)
-        return (a.size() - i) < (b.size() - j) ? -1 : 1;
-    return a.compare(b);
-}
-
-} // namespace
-
 FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
 {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(200);
     connect(&m_debounce, &QTimer::timeout, this, &FolderModel::reload);
-    connect(&m_watch, &QFileSystemWatcher::directoryChanged, &m_debounce, qOverload<>(&QTimer::start));
+    connect(&m_watch, &QFileSystemWatcher::directoryChanged, this, &FolderModel::touched);
     m_slowTimer.setSingleShot(true);
     m_slowTimer.setInterval(1500);
     connect(&m_slowTimer, &QTimer::timeout, this, [this] {
@@ -74,14 +33,14 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
     connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::resultsReadyAt, this, [this](int from, int to) {
         for (int i = from; i < to; ++i)
             m_deep << m_deepWatch.resultAt(i).items;
-        refilter();
+        refilter(false);
     });
     connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::started, this, &FolderModel::searchingChanged);
     connect(&m_deepWatch, &QFutureWatcher<FolderBatch>::finished, this, &FolderModel::searchingChanged);
     connect(&m_insideWatch, &QFutureWatcher<FolderBatch>::resultsReadyAt, this, [this](int from, int to) {
         for (int i = from; i < to; ++i)
             m_inside << m_insideWatch.resultAt(i).items;
-        refilter();
+        refilter(false);
     });
     connect(&m_insideWatch, &QFutureWatcher<FolderBatch>::started, this, &FolderModel::searchingChanged);
     connect(&m_insideWatch, &QFutureWatcher<FolderBatch>::finished, this, &FolderModel::searchingChanged);
@@ -201,6 +160,7 @@ void FolderModel::setSortKey(const QString &v)
     if (v == m_sortKey)
         return;
     m_sortKey = v;
+    m_sortedValid = false;
     refilter();
     emit optionsChanged();
 }
@@ -210,6 +170,7 @@ void FolderModel::setSortReverse(bool v)
     if (v == m_sortReverse)
         return;
     m_sortReverse = v;
+    m_sortedValid = false;
     refilter();
     emit optionsChanged();
 }
@@ -219,6 +180,7 @@ void FolderModel::setFoldersFirst(bool v)
     if (v == m_foldersFirst)
         return;
     m_foldersFirst = v;
+    m_sortedValid = false;
     refilter();
     emit optionsChanged();
 }
@@ -252,6 +214,7 @@ void FolderModel::setGroupBy(const QString &v)
     if (by == m_groupBy)
         return;
     m_groupBy = by;
+    m_sortedValid = false;
     refilter();
     emit optionsChanged();
 }
@@ -277,19 +240,39 @@ void FolderModel::setSearch(const QString &v)
 
 void FolderModel::reload()
 {
+    // A read already on its way is let finish (in a folder that keeps changing, each new one
+    // would stop the last and none would end); one more follows it.
+    if (m_loading && m_keepRows) {
+        m_again = true;
+        return;
+    }
     startLoad(true);
+}
+
+void FolderModel::touched()
+{
+    // Read again once changes pause for a moment (longer for a folder slow to read), but at
+    // least every second or so while they don't: a copy into the folder shows as it goes.
+    const int wait = int(std::clamp<qint64>(m_lastLoadMs / 2, 200, 2000));
+    if (!m_debounce.isActive())
+        m_changing.start();
+    if (!m_debounce.isActive() || m_changing.elapsed() < std::max<qint64>(1000, 2 * m_lastLoadMs))
+        m_debounce.start(wait);
 }
 
 void FolderModel::startLoad(bool keepRows)
 {
     m_load.cancel();
     m_keepRows = keepRows;
+    m_again = false;
+    m_loadClock.start();
     m_pending.clear();
     // Loading before the list empties, so whoever reacts to the reset knows more is coming.
     m_loading = true;
     m_slow = false;
     if (!keepRows) {
         m_all.clear();
+        m_sortedValid = false;
         m_error.clear();
         m_writable = false;
         m_locked = false;
@@ -316,13 +299,21 @@ void FolderModel::takeBatches(int from, int to)
         }
     }
     setCovers(m_keepRows ? m_pending : m_all, last.art);
-    if (done && m_keepRows)
-        m_all = std::exchange(m_pending, {});
     if (!done && m_keepRows)
         return;
+    // A reload that found the same entries (a file's change of mode, a lock file come and gone)
+    // changes nothing on screen.
+    const bool same = done && m_keepRows && sameEntries(m_pending, m_all);
+    if (done && m_keepRows)
+        m_all = std::exchange(m_pending, {});
+    if (!same)
+        m_sortedValid = false;
     if (done) {
         m_loading = m_slow = false;
         m_slowTimer.stop();
+        m_lastLoadMs = m_loadClock.elapsed();
+        if (std::exchange(m_again, false))
+            m_debounce.start(int(std::clamp<qint64>(m_lastLoadMs / 2, 200, 2000)));
         // A watch on a network mount would only ask the server again; local folders get one.
         QStringList watch = QStringList{m_folder} + last.artDirs;
         if (m_folder == trash::kPlace) {
@@ -334,7 +325,8 @@ void FolderModel::takeBatches(int from, int to)
             if (m_error.isEmpty() && w.startsWith(QLatin1Char('/')) && !m_watch.directories().contains(w) && !mounts::isSlow(w))
                 m_watch.addPath(w);
     }
-    refilter();
+    if (!same)
+        refilter(!m_keepRows);
     if (done) {
         emit loadingChanged();
         emit loaded();
@@ -348,29 +340,28 @@ bool FolderModel::matches(const QString &name, const QList<QRegularExpression> &
     return std::any_of(globs.begin(), globs.end(), [&](const QRegularExpression &re) { return re.match(name).hasMatch(); });
 }
 
-void FolderModel::sortItems(QList<Item> &items, const QString &key, bool foldersFirst, bool reverse)
+void FolderModel::refilter(bool fresh)
 {
-    // Whether `a` goes before `b` in the key's own direction (ties: by name).
-    const auto before = [&](const Item &a, const Item &b) {
-        if (key == QLatin1String("modified") && a.modified != b.modified)
-            return a.modified > b.modified;
-        if (key == QLatin1String("size") && a.size != b.size)
-            return a.size > b.size;
-        if (key == QLatin1String("type") && a.mime != b.mime)
-            return a.mime < b.mime;
-        return naturalCompare(a.name, b.name) < 0;
-    };
-    std::stable_sort(items.begin(), items.end(), [&](const Item &a, const Item &b) {
-        if (foldersFirst && a.dir != b.dir)
-            return a.dir;
-        return reverse ? before(b, a) : before(a, b);
-    });
-}
-
-void FolderModel::refilter()
-{
+    // The whole folder in order once, again only when it or the order changes: a search, the
+    // hidden files or a filter then only pick from it.
+    if (!m_sortedValid) {
+        m_sorted = m_all;
+        if (m_folder == recent::kPlace || m_folder == trash::kPlace || changed::isPlace(m_folder)) // newest first, whatever the sort
+            std::stable_sort(m_sorted.begin(), m_sorted.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
+        else {
+            sortItems(m_sorted, m_sortKey, m_foldersFirst, m_sortReverse);
+            // Groups keep the sort inside them; they turn round with a sort by the same thing.
+            static const QHash<QString, QString> same = {{QStringLiteral("date"), QStringLiteral("modified")},
+                                                         {QStringLiteral("size"), QStringLiteral("size")},
+                                                         {QStringLiteral("name"), QStringLiteral("name")},
+                                                         {QStringLiteral("type"), QStringLiteral("type")}};
+            groups::arrange(m_sorted, m_groupBy, QDateTime::currentDateTime(), m_sortReverse && same.value(m_groupBy) == m_sortKey);
+        }
+        m_sortedValid = true;
+    }
     QList<Item> shown;
-    for (const Item &it : std::as_const(m_all)) {
+    shown.reserve(m_sorted.size());
+    for (const Item &it : std::as_const(m_sorted)) {
         if (it.hidden && !m_showHidden && !m_search.startsWith(QLatin1Char('.')))
             continue;
         if (m_dirsOnly && !it.dir)
@@ -382,17 +373,6 @@ void FolderModel::refilter()
                                          : it.name.contains(m_search, Qt::CaseInsensitive)))
             continue;
         shown << it;
-    }
-    if (m_folder == recent::kPlace || m_folder == trash::kPlace || changed::isPlace(m_folder)) // newest first, whatever the sort
-        std::stable_sort(shown.begin(), shown.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
-    else {
-        sortItems(shown, m_sortKey, m_foldersFirst, m_sortReverse);
-        // Groups keep the sort inside them; they turn round with a sort by the same thing.
-        static const QHash<QString, QString> same = {{QStringLiteral("date"), QStringLiteral("modified")},
-                                                     {QStringLiteral("size"), QStringLiteral("size")},
-                                                     {QStringLiteral("name"), QStringLiteral("name")},
-                                                     {QStringLiteral("type"), QStringLiteral("type")}};
-        groups::arrange(shown, m_groupBy, QDateTime::currentDateTime(), m_sortReverse && same.value(m_groupBy) == m_sortKey);
     }
     // Finds below the folder come after its own, nearest folder first, in the order found.
     for (const Item &it : std::as_const(m_deep))
@@ -410,9 +390,12 @@ void FolderModel::refilter()
                 shown << it;
         }
     }
+    m_fresh = fresh;
     beginResetModel();
-    m_items = shown;
+    m_items = std::move(shown);
+    ++m_revision;
     endResetModel();
+    emit revisionChanged();
     emit countChanged();
 }
 

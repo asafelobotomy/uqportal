@@ -5,6 +5,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QElapsedTimer>
 
 using namespace uqportal;
 
@@ -104,7 +105,8 @@ private slots:
     }
 
     // A big folder: setFolder returns at once, the first rows come before the rest, and a
-    // reload keeps the rows shown until the new list is complete.
+    // reload keeps the rows shown until the new list is complete (and finding the same entries
+    // changes nothing at all).
     void bigFolderStreams()
     {
         QTemporaryDir big;
@@ -120,8 +122,40 @@ private slots:
         m.reload();
         QCOMPARE(m.count(), 3000);
         QVERIFY(reloaded.wait(3000));
-        QCOMPARE(counts.count(), 1);
+        QCOMPARE(counts.count(), 0);
         QCOMPARE(m.count(), 3000);
+        QVERIFY(m.fresh());
+        // A file come on disk: the same list kept up to date, not a new one.
+        const int rev = m.revision();
+        touch(big.path() + "/zzz.txt");
+        QVERIFY(reloaded.wait(5000));
+        QCOMPARE(m.count(), 3001);
+        QVERIFY(!m.fresh());
+        QVERIFY(m.revision() > rev);
+        QCOMPARE(m.rowsOf({big.path() + "/zzz.txt", big.path() + "/f10.txt", "/nowhere"}),
+                 QList<int>({3000, 10, -1}));
+        QCOMPARE(m.pathsOf({3000, 99999}), QStringList({big.path() + "/zzz.txt", QString()}));
+        // A search is a new list again.
+        m.setSearch("f1");
+        QVERIFY(m.fresh());
+    }
+
+    // A folder that keeps changing (a copy into it) is still read again while it does, not only
+    // once the changes stop.
+    void busyFolderStillUpdates()
+    {
+        QTemporaryDir busy;
+        FolderModel m;
+        load(m, busy.path());
+        QElapsedTimer clock;
+        clock.start();
+        int i = 0;
+        while (m.count() == 0 && clock.elapsed() < 4000) {
+            touch(busy.path() + QString("/part%1").arg(i++));
+            QTest::qWait(50);
+        }
+        QVERIFY2(m.count() > 0, "the list never showed the files while they kept coming");
+        QVERIFY(clock.elapsed() < 2500);
     }
 
     // Searching looks below the folder too, after the folder's own finds, and stops at the

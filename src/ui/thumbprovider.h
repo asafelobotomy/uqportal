@@ -5,6 +5,7 @@
 // gets its cartridge, card or disc with the cover on it (romart.h).
 #pragma once
 
+#include <QAtomicInt>
 #include <QQuickAsyncImageProvider>
 #include <QQuickImageResponse>
 #include <QQuickTextureFactory>
@@ -31,13 +32,18 @@ public:
         m_px = requested.isValid() ? qMax(requested.width(), requested.height()) : 128;
     }
     QQuickTextureFactory *textureFactory() const override { return QQuickTextureFactory::textureFactoryForImage(m_image); }
+    // The view no longer wants it (scrolled past, the folder left): a request still waiting
+    // ends without work, so the thumbnails on screen don't queue behind hundreds gone by.
+    void cancel() override { m_cancelled.storeRelaxed(1); }
     void run() override
     {
-        m_image = m_icon.isEmpty() ? thumbs::get(m_path, m_mime, m_px) : romart::get(m_path, m_icon, m_cover, m_px);
+        if (!m_cancelled.loadRelaxed())
+            m_image = m_icon.isEmpty() ? thumbs::get(m_path, m_mime, m_px) : romart::get(m_path, m_icon, m_cover, m_px);
         emit finished();
     }
 
 private:
+    QAtomicInt m_cancelled;
     QString m_path, m_mime, m_icon, m_cover;
     int m_px = 128;
     QImage m_image;

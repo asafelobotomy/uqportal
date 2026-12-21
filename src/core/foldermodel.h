@@ -7,6 +7,7 @@
 
 #include <QAbstractListModel>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QFileSystemWatcher>
 #include <QFutureWatcher>
 #include <QList>
@@ -42,6 +43,12 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
     // Headings over the list (groups.h): "none", "date", "type", "size" or "name".
     Q_PROPERTY(QString groupBy MEMBER m_groupBy WRITE setGroupBy NOTIFY optionsChanged)
+    /// Goes up each time the rows change: a binding on it reads a row again (get(), data()).
+    Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
+    /// Whether the rows last changed for a new list (another folder, search, sort or filter)
+    /// rather than the same list kept up to date (a reload after a change on disk, more finds):
+    /// the view goes back to the top for a new one only.
+    Q_PROPERTY(bool fresh READ fresh NOTIFY revisionChanged)
 
 public:
     enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line, Group, Created, Owner, Perms, Game, Art };
@@ -67,6 +74,8 @@ public:
     void setSearch(const QString &v);
     void setGroupBy(const QString &v);
     int count() const { return int(m_items.size()); }
+    int revision() const { return m_revision; }
+    bool fresh() const { return m_fresh; }
     QString error() const { return m_error; }
     bool loading() const { return m_loading; }
     bool slow() const { return m_slow; }
@@ -79,6 +88,10 @@ public:
 
     /// The row of `name`, or -1.
     Q_INVOKABLE int indexOf(const QString &name) const;
+    /// The row of each path (-1 where it isn't shown), and the path of each row: for keeping a
+    /// selection of thousands across a reload without a look through the list for each.
+    Q_INVOKABLE QList<int> rowsOf(const QStringList &paths) const;
+    Q_INVOKABLE QStringList pathsOf(const QList<int> &rows) const;
     /// {name, path, isDir, size, modified, icon, mime, isImage}; {} out of range.
     Q_INVOKABLE QVariantMap get(int row) const;
     /// Reads the folder again; the rows shown stay until the new ones are all in.
@@ -99,9 +112,12 @@ signals:
     void searchingChanged();
     /// The folder's last entry is in (or it couldn't be read).
     void loaded();
+    void revisionChanged();
 
 private:
-    void refilter();
+    void refilter(bool fresh = true);
+    void touched();
+    static bool sameEntries(const QList<Item> &a, const QList<Item> &b);
     void startLoad(bool keepRows);
     void takeBatches(int from, int to);
     void startSearch();
@@ -118,7 +134,15 @@ private:
     QString m_search;
     QString m_groupBy = QStringLiteral("none");
     QList<Item> m_all;   // everything in the folder
+    QList<Item> m_sorted; // m_all in the order asked for (with groups set)
+    bool m_sortedValid = false;
     QList<Item> m_items; // what is shown
+    int m_revision = 0;
+    bool m_fresh = true;
+    bool m_again = false;      // another reload is due when this one ends
+    qint64 m_lastLoadMs = 0;   // how long the folder took to read last time
+    QElapsedTimer m_loadClock;
+    QElapsedTimer m_changing;  // since changes on disk began coming
     QList<Item> m_pending; // a reload's entries, shown once they are all in
     bool m_keepRows = false;
     bool m_loading = false;

@@ -59,13 +59,28 @@ QStringList dirsUnder(const QStringList &tops, uint uid)
     return out;
 }
 
+// Filesystems no trash lives on (the kernel's own, a container's layers): not looked at, as
+// there may be dozens of them and this runs after every job.
+static bool isVirtual(const QString &type)
+{
+    static const QStringList kinds = {QStringLiteral("proc"),       QStringLiteral("sysfs"),     QStringLiteral("cgroup"),
+                                      QStringLiteral("cgroup2"),    QStringLiteral("devtmpfs"),  QStringLiteral("devpts"),
+                                      QStringLiteral("mqueue"),     QStringLiteral("debugfs"),   QStringLiteral("tracefs"),
+                                      QStringLiteral("securityfs"), QStringLiteral("pstore"),    QStringLiteral("bpf"),
+                                      QStringLiteral("configfs"),   QStringLiteral("fusectl"),   QStringLiteral("hugetlbfs"),
+                                      QStringLiteral("efivarfs"),   QStringLiteral("binfmt_misc"), QStringLiteral("autofs"),
+                                      QStringLiteral("nsfs"),       QStringLiteral("overlay"),   QStringLiteral("squashfs"),
+                                      QStringLiteral("ramfs"),      QStringLiteral("rpc_pipefs")};
+    return kinds.contains(type);
+}
+
 QStringList dirs()
 {
     QStringList tops;
     QFile table(QStringLiteral("/proc/self/mountinfo"));
     if (table.open(QIODevice::ReadOnly)) {
         for (const mounts::Mount &m : mounts::parse(QString::fromUtf8(table.readAll())))
-            if (m.point != QLatin1String("/") && !mounts::isSlowType(m.type) && !tops.contains(m.point))
+            if (m.point != QLatin1String("/") && !mounts::isSlowType(m.type) && !isVirtual(m.type) && !tops.contains(m.point))
                 tops << m.point;
     }
     QStringList out{homeDir()};

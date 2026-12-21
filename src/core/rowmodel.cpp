@@ -38,8 +38,8 @@ void RowModel::setSource(QObject *source)
         disconnect(m_source, nullptr, this, nullptr);
     m_source = m;
     if (m)
-        connect(m, &QAbstractItemModel::modelReset, this, &RowModel::rebuild);
-    rebuild();
+        connect(m, &QAbstractItemModel::modelReset, this, [this] { rebuild(false); });
+    rebuild(false);
     emit sourceChanged();
 }
 
@@ -49,7 +49,7 @@ void RowModel::setColumns(int columns)
     if (columns == m_columns)
         return;
     m_columns = columns;
-    rebuild();
+    rebuild(true); // a wider or narrower window keeps its place
     emit columnsChanged();
 }
 
@@ -62,20 +62,45 @@ QList<int> RowModel::cut(const QStringList &groups, int columns)
     return first;
 }
 
-void RowModel::rebuild()
+void RowModel::rebuild(bool inPlace)
 {
     QStringList groups;
     const int n = m_source ? m_source->count() : 0;
     groups.reserve(n);
     for (int i = 0; i < n; ++i)
         groups << m_source->data(m_source->index(i), FolderModel::Group).toString();
-    beginResetModel();
-    m_first = cut(groups, m_columns);
-    m_groups.clear();
-    for (int f : std::as_const(m_first))
-        m_groups << groups[f];
-    endResetModel();
-    emit countChanged();
+    QList<int> first = cut(groups, m_columns);
+    QStringList rowGroups;
+    rowGroups.reserve(first.size());
+    for (int f : std::as_const(first))
+        rowGroups << groups[f];
+    // A new list (another folder, a search) starts at the top. The same list kept up to date
+    // (a file came or went on disk) changes its rows in place: the view stays where it was and
+    // its rows aren't made again.
+    const bool fresh = !m_source || (!inPlace && m_source->fresh()) || m_first.isEmpty() || first.isEmpty();
+    if (fresh) {
+        beginResetModel();
+        m_first = std::move(first);
+        m_groups = std::move(rowGroups);
+        endResetModel();
+        emit countChanged();
+        return;
+    }
+    const int was = count(), now = int(first.size());
+    if (now > was)
+        beginInsertRows({}, was, now - 1);
+    else if (now < was)
+        beginRemoveRows({}, now, was - 1);
+    m_first = std::move(first);
+    m_groups = std::move(rowGroups);
+    if (now > was)
+        endInsertRows();
+    else if (now < was)
+        endRemoveRows();
+    if (const int kept = std::min(was, now); kept > 0)
+        emit dataChanged(index(0), index(kept - 1));
+    if (now != was)
+        emit countChanged();
 }
 
 int RowModel::rowOf(int file) const

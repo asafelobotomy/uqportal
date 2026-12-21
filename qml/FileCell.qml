@@ -13,15 +13,16 @@ ItemDelegate {
     /// The list around it (FileList.qml) and its view.
     required property var list
     required property int file
-    readonly property var it: list.folderModel.get(file)
+    // `revision`: the same row may hold another file after a reload that kept the rows.
+    readonly property var it: list.folderModel.revision >= 0 ? list.folderModel.get(file) : ({})
     readonly property string name: it.name || ""
     readonly property string path: it.path || ""
     readonly property bool isDir: !!it.isDir
     readonly property bool hidden: name.charAt(0) === "."
     readonly property bool picked: !!list.dialog.selected[file]
-    readonly property string where: list.folderModel.data(list.folderModel.index(file, 0), 268) || ""
-    readonly property string found: list.folderModel.data(list.folderModel.index(file, 0), 269) || ""
-    readonly property double used: list.folderModel.data(list.folderModel.index(file, 0), 267) || 0
+    readonly property string where: (list.folderModel.revision >= 0 ? list.folderModel.data(list.folderModel.index(file, 0), 268) : "") || ""
+    readonly property string found: (list.folderModel.revision >= 0 ? list.folderModel.data(list.folderModel.index(file, 0), 269) : "") || ""
+    readonly property double used: (list.folderModel.revision >= 0 ? list.folderModel.data(list.folderModel.index(file, 0), 267) : "") || 0
     /// What oysterAV flagged this file for ("" when it didn't).
     readonly property string threat: App.scan.available && App.scan.revision >= 0 ? App.scan.threat(path) : ""
 
