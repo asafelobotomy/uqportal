@@ -126,6 +126,8 @@ Item {
                     path: tip.hasPic ? tip.item.path : ""
                     mime: tip.item ? tip.item.mime : ""
                     modified: tip.item ? tip.item.modified : 0
+                    game: !!tip.item && !!tip.item.game
+                    art: tip.item && tip.item.art || ""
                 }
                 Text {
                     anchors.fill: parent

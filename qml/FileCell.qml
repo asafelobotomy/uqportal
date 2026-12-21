@@ -59,6 +59,8 @@ ItemDelegate {
             path: row.list.thumbs && row.it.thumb ? row.path : ""
             mime: row.it.mime || ""
             modified: row.it.modified || 0
+            game: !!row.it.game
+            art: row.it.art || ""
             dim: row.hidden
         }
         Txt {
@@ -88,6 +90,8 @@ ItemDelegate {
             path: row.list.thumbs && row.it.thumb ? row.path : ""
             mime: row.it.mime || ""
             modified: row.it.modified || 0
+            game: !!row.it.game
+            art: row.it.art || ""
             dim: row.hidden
         }
         GitDot { visible: row.list.dialog.dotsOn && row.list.manager; state: row.isDir ? row.list.dialog.gitDots[row.name] || "" : "" }

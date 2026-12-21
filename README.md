@@ -54,6 +54,13 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - **Tabs and windows**: uQportal opens on last time's tabs, Ctrl+Shift+T reopens a closed
   tab, a tab's right-click menu duplicates it, moves it to a new window or closes the others,
   and Ctrl+N opens another window.
+- **Games as cartridges, cards and discs**: a ROM shows as the thing it came on (uQ draws 65 of
+  them, NES to Switch), and with a cover beside it, as that cartridge with the cover on its
+  sticker. A cover is a picture with the game's name (`Game.png`, `Game-boxart.jpg`; the "(USA)"
+  part may differ) in the same folder or in `covers`, `boxart`, `images`, `media`…, a `cover` or
+  `folder` picture in the game's own folder, or romforge's, also inside its `.zip` files. A
+  `.zip`, `.iso` or `.chd` is told by its folder's name (`SNES`, `psx`…) or the disc's own
+  header. Nothing is looked up online.
 - **Zoom, groups and columns**: Ctrl+wheel or Ctrl++ / Ctrl+- sizes the rows or thumbnails;
   View › Group by puts files under headings (by date, type, size or first letter); right-click
   a heading to add Created, Owner or Permissions. With "Remember the view of each folder" on,
