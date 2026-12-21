@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QFuture>
+#include <QHash>
 #include <QList>
 #include <QString>
 
@@ -20,7 +21,9 @@ struct FileItem {
     QString icon;
     QString mime;
     bool hidden = false;
-    bool thumb = false; // a thumbnail can be made of it (thumbs::canThumb)
+    bool thumb = false; // a thumbnail can be made of it (thumbs::canThumb), or a game's picture
+    bool game = false;  // its picture is a cartridge, card or disc (romart.h)
+    QString art;        // a game's cover (romart::Covers), known once the folder is read
     qint64 used = 0;    // Recent: when an app last used it (ms since the epoch)
     QString where;      // a search's find below the folder: its folder, relative ("Reports/2025")
     QString line;       // a search's find inside the file: the line found
@@ -37,8 +40,12 @@ struct FolderBatch {
     bool done = false;
     QString error;
     bool writable = false; // whether files can be made in the folder (set on the last batch)
+    QHash<QString, QString> art; // games with a cover: path → FileItem::art (set on the last batch)
     bool locked = false;   // an archive that can't be listed without its password (archivefs.h)
 };
+
+/// Gives the games among `items` their covers (FolderBatch::art).
+void setCovers(QList<FileItem> &items, const QHash<QString, QString> &art);
 
 /// Starts reading `folder` (or recent::kPlace, the recently used files) on a thread of its own pool. The first batch comes after `firstMs` or
 /// `firstCount` entries (whichever is first), the rest in one more. Cancelling the future stops

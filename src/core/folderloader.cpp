@@ -3,6 +3,7 @@
 #include "changed.h"
 #include "mounts.h"
 #include "recent.h"
+#include "romart.h"
 #include "trash.h"
 #include "thumbnails.h"
 
@@ -210,17 +211,22 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
     clock.start();
     bool first = true;
     int seen = 0;
+    romart::Covers covers(folder);
     QDirIterator it(folder, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     while (it.hasNext()) {
         if (promise.isCanceled())
             return;
         it.next();
         batch.items << readItem(it.fileInfo(), ++seen > kMaxSniffed);
+        const FileItem &item = batch.items.constLast();
+        covers.add(item.name, item.path, item.dir, item.game, item.modified);
         if (first && (batch.items.size() >= firstCount || clock.elapsed() >= firstMs)) {
             promise.addResult(std::exchange(batch, {}));
             first = false;
         }
     }
+    if (!mounts::isSlow(folder))
+        batch.art = covers.covers();
     batch.done = true;
     batch.writable = info.isWritable();
     promise.addResult(batch);
@@ -318,9 +324,19 @@ FileItem readItem(const QFileInfo &fi, bool cheap)
         const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
         it.mime = t.name();
         it.icon = t.iconName();
-        it.thumb = thumbs::canThumb(it.mime);
+        it.game = romart::isGame(it.path, it.icon);
+        it.thumb = it.game || thumbs::canThumb(it.mime);
     }
     return it;
+}
+
+void setCovers(QList<FileItem> &items, const QHash<QString, QString> &art)
+{
+    if (art.isEmpty())
+        return;
+    for (FileItem &it : items)
+        if (it.game)
+            it.art = art.value(it.path);
 }
 
 QFuture<FolderBatch> loadFolder(const QString &folder, int firstMs, int firstCount)

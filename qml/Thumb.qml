@@ -9,6 +9,8 @@ Item {
     property string path // "" for icon only
     property string mime
     property double modified
+    property bool game: false // a game: its cartridge, card or disc (core/romart.h)…
+    property string art // …with this cover on it
     property bool dim: false
 
     opacity: dim ? 0.6 : 1
@@ -17,7 +19,7 @@ Item {
         readonly property int edge: Math.round(Math.min(thumb.width, thumb.height) * (thumb.width > 40 ? 0.72 : 1))
         width: edge
         height: edge
-        visible: pic.status !== Image.Ready
+        visible: !pic.visible
         source: thumb.iconName ? "image://icon/" + thumb.iconName : ""
         sourceSize: Qt.size(edge, edge)
     }
@@ -27,9 +29,10 @@ Item {
         asynchronous: true
         cache: true
         fillMode: Image.PreserveAspectFit
-        visible: status === Image.Ready
+        visible: status === Image.Ready && implicitWidth > 0 // no picture: ready, but empty
         sourceSize: Qt.size(thumb.width > 40 ? 256 : 128, thumb.width > 40 ? 256 : 128)
         source: thumb.path === "" ? ""
             : "image://thumb/" + encodeURIComponent(thumb.path) + "?" + thumb.mime + "&" + thumb.modified
+                + (thumb.game ? "&" + thumb.iconName + "&" + encodeURIComponent(thumb.art) : "")
     }
 }
