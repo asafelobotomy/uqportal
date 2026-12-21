@@ -14,6 +14,7 @@ Faster and steadier with big and busy folders, and games show their covers.
 - **Games show their cover on the cartridge**: a ROM in the grid, the list, the hover card and quick look is drawn as its cartridge, card or disc (uQ's drawings), with its cover on the sticker when there is one: a picture of the same name beside it or in a `covers`, `boxart`, `images` or `media` folder, a `cover`/`folder` picture in the game's own folder, or romforge's (its Media folder, and inside its `.zip` files). A new or deleted cover shows at once, in those folders too.
 - **Files many systems share get the right one**: a `.zip`, `.iso`, `.chd`, `.cue` or `.bin` in a folder named after a system (`SNES`, `psx`, `Sega - Saturn`…) shows as that system's cartridge or disc, and an `.iso` or `.rvz` anywhere is recognised from its own header (PlayStation, PS2, PSP, GameCube, Wii, Saturn, Dreamcast, Sega CD, 3DO).
 - DS games and PSP packages without a cover show their own icon on the card.
+- Fixed: a wrong password for a ZipCrypto-locked `.zip` got past its check about one time in 256 and then said the archive was damaged; it now asks for the password again.
 - Fixed: a file whose thumbnail couldn't be made showed an empty space instead of its icon.
 - CI: `tests/gui/roms.sh` adds and deletes covers while the folder is open; `tests/gui/live.sh` adds files to a folder scrolled to its end and checks the list stays put.
 

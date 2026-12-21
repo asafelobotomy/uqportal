@@ -215,7 +215,10 @@ transfer::Result unpack(const QString &archive, const QStringList &picked, const
         ::close(fd);
         if (!ok) {
             const QString why = r.error();
-            if (saysLocked(why)) {
+            // A wrong password can get past ZipCrypto's one-byte check (1 time in 256): the
+            // data then comes out as garbage and fails its CRC. For a locked entry that is the
+            // wrong password too, not a damaged archive.
+            if (saysLocked(why) || (archive_entry_is_data_encrypted(e) > 0 && full == 0)) {
                 if (locked)
                     *locked = true;
                 return giveUp(QStringLiteral("%1 is locked with a password.").arg(quoted(name)));
