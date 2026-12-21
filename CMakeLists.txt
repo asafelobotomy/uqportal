@@ -41,6 +41,7 @@ add_library(uqportal_core STATIC
     src/core/opener.cpp src/core/opener.h
     src/core/places.cpp src/core/places.h
     src/core/foldermodel.cpp src/core/foldermodel.h src/core/sorting.cpp
+    src/core/recentfolders.cpp src/core/recentfolders.h
     src/core/rowmodel.cpp src/core/rowmodel.h src/core/groups.cpp src/core/groups.h
     src/core/views.cpp src/core/views.h
     src/core/folderloader.cpp src/core/folderloader.h

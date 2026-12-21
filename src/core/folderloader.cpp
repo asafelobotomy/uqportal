@@ -3,6 +3,7 @@
 #include "changed.h"
 #include "mounts.h"
 #include "recent.h"
+#include "recentfolders.h"
 #include "romart.h"
 #include "trash.h"
 #include "thumbnails.h"
@@ -61,6 +62,42 @@ void readRecent(QPromise<FolderBatch> &promise)
             continue;
         FileItem it = readItem(fi, false);
         it.used = e.used.toMSecsSinceEpoch();
+        batch.items << it;
+    }
+    batch.done = true;
+    promise.addResult(batch);
+}
+
+// Recent locations: the folders opened lately that are still there, newest first, each with
+// the folder it is in. Folders on network mounts are listed without a look (it could hang).
+void readRecentFolders(QPromise<FolderBatch> &promise)
+{
+    FolderBatch batch;
+    const QString home = QDir::homePath();
+    for (const recentfolders::Visit &v : recentfolders::read()) {
+        if (promise.isCanceled())
+            return;
+        FileItem it;
+        if (mounts::isSlow(v.path)) {
+            it.name = QFileInfo(v.path).fileName();
+            it.path = v.path;
+            it.dir = true;
+            it.icon = QStringLiteral("folder-remote");
+            it.mime = QStringLiteral("inode/directory");
+        } else {
+            const QFileInfo fi(v.path);
+            if (!fi.isDir())
+                continue;
+            it = readItem(fi, false);
+        }
+        if (it.name.isEmpty())
+            it.name = v.path; // "/"
+        it.hidden = false;
+        it.used = v.when;
+        const QString parent = QFileInfo(v.path).absolutePath();
+        it.where = parent == home ? QStringLiteral("~")
+                 : parent.startsWith(home + QLatin1Char('/')) ? QStringLiteral("~/") + parent.mid(home.size() + 1)
+                                                               : parent;
         batch.items << it;
     }
     batch.done = true;
@@ -192,6 +229,8 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
         return readRecent(promise);
     if (folder == trash::kPlace)
         return readTrash(promise);
+    if (folder == recentfolders::kPlace)
+        return readRecentFolders(promise);
     if (changed::isPlace(folder))
         return readChanged(promise, folder);
     if (archivefs::isAddress(folder))

@@ -95,7 +95,7 @@ Window {
     /// move within a drive and copy to another one, or copy when Ctrl is held.
     function dropped(paths, onto, copy) {
         const target = onto !== "" && paths.indexOf(onto) < 0 ? onto : folder;
-        if (target === "recent:" || target.indexOf("changed:") === 0 || target.indexOf("archive:") === 0 || paths.length === 0)
+        if (target.indexOf("recent:") === 0 || target.indexOf("changed:") === 0 || target.indexOf("archive:") === 0 || paths.length === 0)
             return false;
         if (target === "trash:") {
             problem = App.jobs.trash(paths);

@@ -30,5 +30,6 @@ test("zoom and headings", () => {
   assert.equal(C.LIST_ROW[1], 34);
   assert.equal(C.GRID_CELL[1], 116);
   assert.equal(C.heading(C.ALL[2], "recent:"), "Used");
+  assert.equal(C.heading(C.ALL[2], "recent:folders"), "Opened");
   assert.equal(C.heading(C.ALL[2], "/home"), "Modified");
 });

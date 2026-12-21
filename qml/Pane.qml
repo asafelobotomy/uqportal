@@ -67,6 +67,8 @@ Item {
             pane.keepCurrent = list.current >= 0 ? model.pathsOf([list.current])[0] : "";
         }
         onModelReset: { pane.restoreSelection(); pane.askScanner(); }
+        // Recent locations (unless recent things aren't kept): a real folder that opened.
+        onLoaded: if (model.error === "" && pane.folder.charAt(0) === "/" && App.config.show_recent !== "false") App.fs.noteFolder(pane.folder)
     }
     Component.onCompleted: askScanner()
     /// How this folder is shown (view, sort, sort_reverse, group, zoom_list, zoom_grid): its own

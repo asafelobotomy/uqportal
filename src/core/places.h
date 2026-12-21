@@ -70,11 +70,17 @@ public:
     /// The places the person hid from the side list (paths, or drive ids), kept one a line in
     /// ~/.config/uqportal/hidden-places (`UQPORTAL_HIDDEN_PLACES` for tests).
     Q_INVOKABLE QStringList hiddenPlaces() const;
+    /// Notes a folder for Recent locations (recentfolders.h); nothing for a list or an archive.
+    Q_INVOKABLE void noteFolder(const QString &path);
+    /// Forgets Recent locations; "" or why it couldn't.
+    Q_INVOKABLE QString forgetRecentFolders();
     /// Hides `key` from the side list, or shows it again. "" when saved, else why not.
     Q_INVOKABLE QString setPlaceHidden(const QString &key, bool hidden);
 
 signals:
     void hiddenPlacesChanged();
+    /// Recent locations was emptied: a view of it reads it again.
+    void recentFoldersForgotten();
 
 public:
 

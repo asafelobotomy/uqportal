@@ -54,10 +54,12 @@ function toggled(chosen, key) {
     return out === "" ? "none" : out;
 }
 
-/// A heading's text: Recent says "Used" and the trash "Deleted" for the date.
+/// A heading's text: Recent says "Used", Recent locations "Opened" and the trash "Deleted" for the date.
 function heading(col, place) {
     if (col.key === "modified" && place === "recent:")
         return "Used";
+    if (col.key === "modified" && place === "recent:folders")
+        return "Opened";
     if (col.key === "modified" && place === "trash:")
         return "Deleted";
     return col.label;

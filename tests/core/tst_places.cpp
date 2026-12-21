@@ -2,6 +2,7 @@
 #include "changed.h"
 #include "folderloader.h"
 #include "places.h"
+#include "recentfolders.h"
 
 #include <QDir>
 #include <QFile>
@@ -32,7 +33,8 @@ private slots:
         const QVariantList p = fs.places();
         QCOMPARE(p.first().toMap().value("path").toString(), QDir::homePath());
         QCOMPARE(p.at(1).toMap().value("path").toString(), QString("recent:"));
-        QCOMPARE(p.at(2).toMap().value("path").toString(), QString("changed:today"));
+        QCOMPARE(p.at(2).toMap().value("path").toString(), QString("recent:folders"));
+        QCOMPARE(p.at(3).toMap().value("path").toString(), QString("changed:today"));
         QCOMPARE(fs.resolve("changed:yesterday", "/tmp"), QString("changed:yesterday"));
         bool computer = false;
         for (const QVariant &v : p)
@@ -204,6 +206,51 @@ private slots:
                 found << it.where + "/" + it.name;
         qputenv("HOME", home);
         QCOMPARE(found, QStringList({"~/a/b/new.txt"}));
+    }
+
+    // Recent locations: newest first, each folder once, at most kKeep, gone folders left out of
+    // the list, and forgotten on request.
+    void recentLocations()
+    {
+        using namespace recentfolders;
+        QCOMPARE(parse("5\t/a\nbad\n3\trelative\nx\t/b\n2\t/c\n").size(), 2);
+        QList<Visit> v = noted({{"/a", 1}, {"/b", 2}}, "/b", 9);
+        QCOMPARE(v.size(), 2);
+        QCOMPARE(v[0].path, QString("/b"));
+        QCOMPARE(v[0].when, 9);
+        QCOMPARE(parse(format(v))[1].path, QString("/a"));
+        for (int i = 0; i < kKeep + 5; ++i)
+            v = noted(v, QString("/f%1").arg(i), i);
+        QCOMPARE(v.size(), kKeep);
+
+        QTemporaryDir d;
+        const QByteArray home = qgetenv("HOME");
+        qputenv("HOME", d.path().toUtf8());
+        qputenv("UQPORTAL_RECENT_FOLDERS", d.filePath("state/recent-folders").toUtf8());
+        QVERIFY(QDir(d.path()).mkpath("Work/Reports") && QDir(d.path()).mkpath("Gone"));
+        Fs fs;
+        QVERIFY(fs.places().size() > 0);
+        QCOMPARE(fs.resolve(kPlace, "/"), kPlace);
+        fs.noteFolder(d.filePath("Gone"));
+        fs.noteFolder(d.filePath("Work/Reports"));
+        fs.noteFolder(d.filePath("Work"));
+        fs.noteFolder(d.filePath("Work/Reports"));
+        fs.noteFolder("recent:"); // not a folder
+        QVERIFY(QDir(d.filePath("Gone")).removeRecursively());
+        QCOMPARE(read().size(), 3);
+        QFuture<FolderBatch> f = loadFolder(kPlace);
+        f.waitForFinished();
+        QStringList found;
+        for (const FolderBatch &b : f.results())
+            for (const FileItem &it : b.items)
+                found << it.where + "/" + it.name;
+        QCOMPARE(found, QStringList({"~/Work/Reports", "~/Work"}));
+        QSignalSpy forgot(&fs, &Fs::recentFoldersForgotten);
+        QCOMPARE(fs.forgetRecentFolders(), QString());
+        QCOMPARE(forgot.count(), 1);
+        QVERIFY(read().isEmpty());
+        qputenv("HOME", home);
+        qunsetenv("UQPORTAL_RECENT_FOLDERS");
     }
 };
 
