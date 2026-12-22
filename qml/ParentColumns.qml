@@ -24,7 +24,7 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     clip: true
     activeFocusOnTab: false
-    ScrollBar.horizontal: ScrollBar {}
+    ScrollBar.horizontal: UqScrollBar {}
     model: ListModel { id: shown }
 
     // Keeps the columns both chains share; only what differs is made again.
@@ -73,14 +73,14 @@ ListView {
             clip: true
             model: entries
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: UqScrollBar {}
             delegate: Item {
                 id: entry
                 required property string name
                 required property string path
                 required property bool isDir
                 required property string iconName
-                width: rows.width
+                width: rows.width - rows.ScrollBar.vertical.room
                 height: 28
                 readonly property bool onWay: path === column.next
                 UqPick {

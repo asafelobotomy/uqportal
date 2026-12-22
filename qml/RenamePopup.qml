@@ -121,11 +121,11 @@ Popup {
             clip: true
             model: pop.plan
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: UqScrollBar {}
             delegate: RowLayout {
                 id: line
                 required property var modelData
-                width: ListView.view.width
+                width: ListView.view.width - ListView.view.ScrollBar.vertical.room
                 height: 26
                 spacing: 8
                 Txt { Layout.preferredWidth: (line.width - 28) / 2; text: line.modelData.from; muted: true; elide: Text.ElideMiddle }

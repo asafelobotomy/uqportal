@@ -111,14 +111,14 @@ Window {
                 boundsBehavior: Flickable.StopAtBounds
                 Accessible.role: Accessible.List
                 Accessible.name: "Apps"
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: UqScrollBar {}
                 Keys.onReturnPressed: win.open(win.chosen)
 
                 delegate: ItemDelegate {
                     id: row
                     required property var modelData
                     readonly property bool picked: modelData.id === win.chosen
-                    width: ListView.view.width
+                    width: ListView.view.width - ListView.view.ScrollBar.vertical.room
                     height: 52
                     hoverEnabled: true
                     Accessible.name: modelData.name

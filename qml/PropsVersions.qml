@@ -92,7 +92,7 @@ ColumnLayout {
         spacing: 2
         activeFocusOnTab: true
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: list.contentHeight > list.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+        ScrollBar.vertical: UqScrollBar {}
         Accessible.role: Accessible.List
         Accessible.name: "Earlier versions"
         Keys.onReturnPressed: page.open()
@@ -105,7 +105,7 @@ ColumnLayout {
             readonly property real when: modelData.dir ? modelData.taken : modelData.modified
             readonly property string title: when > 0 ? Logic.formatFullDate(when) : "Snapshot " + modelData.snapshot
             readonly property string kept: page.keptText(modelData)
-            width: list.width
+            width: list.width - list.ScrollBar.vertical.room
             height: words.implicitHeight + 12
             selected: list.currentIndex === index
             focused: list.activeFocus && selected

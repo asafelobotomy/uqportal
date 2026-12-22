@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.31.1] - 2026-12-22
+
+- **Scroll bars are thin and stay where you can see them.** Every list shows a thin scroll bar while there is more than fits, in uQ's colours and with room of its own, so it never covers a row. Settings › Look and layouts › Windows in uQ sets how wide it is and whether it hides until you scroll (uQ 0.3.112 or newer).
+
 ## [0.31.0] - 2026-12-22
 
 - **Earlier versions of a file or folder** (right click › Earlier versions, Ctrl+E, or a page of its own in Properties). When the drive keeps snapshots (snapper on Btrfs, or ZFS), it lists what the file was before, once per version that is different, with when it was changed and the snapshot it is in. **Open** looks at one, **Copy out** puts it beside today's with the date in its name, and **Put back** swaps it in: today's goes to the trash, and Ctrl+Z brings it back.

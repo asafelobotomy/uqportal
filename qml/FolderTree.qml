@@ -59,7 +59,7 @@ Item {
         model: dirs
         boundsBehavior: Flickable.StopAtBounds
         selectionModel: ItemSelectionModel { model: dirs }
-        columnWidthProvider: () => tree.width
+        columnWidthProvider: () => tree.width - tree.ScrollBar.vertical.room
         activeFocusOnTab: true
         Accessible.role: Accessible.Tree
         Accessible.name: "Folders"
@@ -67,7 +67,7 @@ Item {
         Keys.onReturnPressed: if (at !== "") box.picked(at)
         Keys.onEnterPressed: if (at !== "") box.picked(at)
         Keys.onMenuPressed: if (at !== "") { menu.path = at; menu.popup(); }
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: UqScrollBar {}
 
         delegate: Item {
             id: node
@@ -79,7 +79,7 @@ Item {
             required property int row
             required property string filePath
             required property bool current
-            implicitWidth: treeView.width
+            implicitWidth: treeView.width - treeView.ScrollBar.vertical.room
             implicitHeight: 30
             readonly property bool here: filePath === box.current
 
