@@ -9,7 +9,7 @@ version = "1.2.0"
 files = ["src/core/uqtheme.h", "src/core/uqtheme.cpp"]
 
 [uq-diag]
-version = "1.0.1"
+version = "1.1.2"
 files = ["src/core/uqdiag.h", "src/core/uqdiag.cpp"]
 codes = "uq/diag/uqportal.toml"
 sources = ["src", "qml"]

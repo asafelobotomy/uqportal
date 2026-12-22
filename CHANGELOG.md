@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Every problem this app can report has a way out in uQ's Settings › Problems: a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
+- Logging out no longer counts as uQportal failing. Its background service used to stop with an error when the screen went away, and was started again for nothing.
+
 ## [0.30.0] - 2026-12-21
 
 - **Folder columns** (View › Folder columns, Ctrl+3), Dolphin's and Finder's column view: the folders above the one on show stand side by side to the list's left, from your home folder (or `/` outside it) down, each with the way you came picked. A click on a folder in a column goes there; a click on a file goes to its folder with the file picked. The columns take up to two thirds of the pane and scroll in from the left in deep folders; only the columns that change are read again. Ctrl+1 and Ctrl+2 go back to the list and the grid. Also in uQ Settings › uQportal › View.
