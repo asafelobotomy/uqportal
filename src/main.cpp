@@ -51,6 +51,8 @@ QtMessageHandler diagHandler = nullptr;
 /// starting). The socket can still take a connection while the compositor is closing at logout;
 /// Qt then fails to set up its platform plugin and calls qFatal.
 int noScreenExit = -1;
+/// Started by systemd or D-Bus, not by a person.
+bool inService = false;
 
 void onMessage(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
@@ -61,6 +63,13 @@ void onMessage(QtMsgType type, const QMessageLogContext &context, const QString 
         std::fflush(stderr);
         // Not exit(): this runs inside QGuiApplication's constructor, with Qt half set up.
         ::_exit(noScreenExit);
+    }
+    // The compositor went away under a running service, at every logout: Qt says so and leaves
+    // with 255, which systemd counts as a failure and answers with a start that has no screen.
+    if (inService && message.startsWith(QLatin1String("The Wayland connection broke"))) {
+        diagHandler(QtInfoMsg, context, QStringLiteral("the session has ended; stopping"));
+        std::fflush(stderr);
+        ::_exit(0);
     }
     diagHandler(type, context, message);
 }
@@ -85,6 +94,7 @@ int showFiles(int argc, char **argv, const QStringList &paths, bool select, bool
     if (noDisplay())
         return quietExit;
     noScreenExit = quietExit;
+    inService = daemon;
     QGuiApplication gui(argc, argv);
     noScreenExit = -1;
     // Its own app id: uQ floats the picker's (…uqportal), and a file manager window is tiled.
@@ -123,6 +133,7 @@ int serve(int argc, char **argv, bool replace)
     if (noDisplay())
         return 0;
     noScreenExit = 0;
+    inService = true;
     QGuiApplication gui(argc, argv);
     noScreenExit = -1;
     // The Wayland app id, which uQ's window rules float and centre.
