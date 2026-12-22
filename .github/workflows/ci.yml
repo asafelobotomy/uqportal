@@ -34,7 +34,7 @@ jobs:
       - name: Install Qt 6, the portal and the test tools
         run: |
           pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative \
-            qt6-svg qt6-tools xdg-desktop-portal xorg-server-xvfb xorg-xauth dbus glib2 libcups \
+            qt6-svg qt6-tools xdg-desktop-portal xorg-server-xvfb xorg-xauth dbus python glib2 libcups \
             python-gobject xdotool imagemagick ttf-dejavu inter-font papirus-icon-theme \
             ffmpeg ffmpegthumbnailer xdg-utils bubblewrap
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +56,9 @@ jobs:
         run: sh tests/gui/smoke.sh build shots
       - name: The file manager window works with real keys and the mouse
         run: sh tests/gui/files.sh build shots
+      # uQ's uq-speed kit: the window opens fast, rests while idle, and quits.
+      - name: Opens fast, rests, quits
+        run: python3 scripts/check-uq-speed.py -- build/uqportal /usr/share
       - name: The side list, tabs and list work with the mouse
         run: sh tests/gui/parity.sh build shots
       - name: The preview on hover shows, hides and leaves the rows their hover
