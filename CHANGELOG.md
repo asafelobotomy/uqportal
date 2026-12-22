@@ -3,6 +3,8 @@
 ## [0.30.1] - 2026-12-22
 
 - **Changed settings stand out.** On the app's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
+- Every problem this app can report has a way out in uQ's Settings › Problems: a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
+- Logging out no longer counts as uQportal failing. Its background service used to stop with an error when the screen went away, and was started again for nothing.
 
 ## [0.30.0] - 2026-12-21
 
