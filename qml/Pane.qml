@@ -276,9 +276,18 @@ Item {
             onClicked: pane.host.actions.emptyTrash()
         }
     }
+    // View › Folder columns: the folders above this one, to the list's left.
+    ParentColumns {
+        id: chainColumns
+        anchors.left: parent.left
+        anchors.top: trashBar.bottom
+        anchors.bottom: filterBar.top
+        pane: pane
+        active: pane.viewOf("view") === "columns"
+    }
     FileList {
         id: list
-        anchors.left: parent.left
+        anchors.left: chainColumns.visible ? chainColumns.right : parent.left
         anchors.right: parent.right
         anchors.bottom: filterBar.top
         anchors.top: trashBar.bottom

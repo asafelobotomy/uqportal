@@ -72,6 +72,8 @@ jobs:
         run: sh tests/gui/live.sh build shots
       - name: Covers on games' cartridges
         run: sh tests/gui/roms.sh build shots
+      - name: Folder columns go where they are clicked
+        run: sh tests/gui/columns.sh build shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

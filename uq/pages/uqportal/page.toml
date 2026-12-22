@@ -37,7 +37,7 @@ keywords = ["thumbnail", "video", "pdf", "pictures", "cache"]
 [[setting]]
 id = "view"
 label = "Show files as"
-keywords = ["grid", "list", "icons", "thumbnails", "view"]
+keywords = ["grid", "list", "icons", "thumbnails", "view", "columns", "miller"]
 
 [[setting]]
 id = "group"
@@ -140,4 +140,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots|group|per_folder_view|restore_tabs)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid|none|date)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots|group|per_folder_view|restore_tabs)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|last|home|list|grid|columns|none|date)$" }]

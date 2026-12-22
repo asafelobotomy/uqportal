@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.30.0] - 2026-12-21
+
+- **Folder columns** (View › Folder columns, Ctrl+3), Dolphin's and Finder's column view: the folders above the one on show stand side by side to the list's left, from your home folder (or `/` outside it) down, each with the way you came picked. A click on a folder in a column goes there; a click on a file goes to its folder with the file picked. The columns take up to two thirds of the pane and scroll in from the left in deep folders; only the columns that change are read again. Ctrl+1 and Ctrl+2 go back to the list and the grid. Also in uQ Settings › uQportal › View.
+- A review of the file picker, copies, archives and a long session found nothing to fix: a picker window opens in about 130 ms after the first, with no memory or thread growth over 40 requests; copying 20,000 small files or a 1 GB file takes within a quarter of `cp`'s time; closing tabs gives memory back to the same level each time.
+- CI: `tests/gui/columns.sh` clicks through the columns with a real pointer.
+
 ## [0.29.0] - 2026-12-21
 
 - **Recent locations** in the side list's Recent section, as Dolphin has: the last 50 folders opened in the file manager or the file picker, newest first, each with the folder it is in and when it was opened. A right click on empty space there offers "Forget recent locations". Kept in `~/.local/state/uqportal/recent-folders`; nothing is kept when recent things are turned off (`show_recent = false`).
