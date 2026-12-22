@@ -1,8 +1,15 @@
 # Changelog
 
-## [0.30.2] - 2026-12-22
+## [0.31.1] - 2026-12-22
 
 - **Scroll bars are thin and stay where you can see them.** Every list shows a thin scroll bar while there is more than fits, in uQ's colours and with room of its own, so it never covers a row. Settings › Look and layouts › Windows in uQ sets how wide it is and whether it hides until you scroll (uQ 0.3.112 or newer).
+
+## [0.31.0] - 2026-12-22
+
+- **Earlier versions of a file or folder** (right click › Earlier versions, Ctrl+E, or a page of its own in Properties). When the drive keeps snapshots (snapper on Btrfs, or ZFS), it lists what the file was before, once per version that is different, with when it was changed and the snapshot it is in. **Open** looks at one, **Copy out** puts it beside today's with the date in its name, and **Put back** swaps it in: today's goes to the trash, and Ctrl+Z brings it back.
+- **Look inside a folder as it was**: a folder's earlier version opens like any folder, read only, and "Put back where it was" there brings back a file that was deleted since.
+- Snapshots only the administrator may see: "Let me look in them…" asks for the password once and gives you, and only you, the right to look (snapper's own way, an access list entry on its folder). What is in a snapshot keeps the rights it had.
+- CI: `tests/gui/versions.sh` puts versions back, copies one out and looks inside a folder with a real pointer and keyboard.
 
 ## [0.30.1] - 2026-12-22
 

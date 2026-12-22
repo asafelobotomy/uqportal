@@ -17,7 +17,8 @@ namespace admin {
 /// Does one change as whoever runs this, and says "" or why not. `verb` and its `args`:
 /// "copy" and "move": the folder, then what goes into it (a name that is taken keeps both);
 /// "folder" and "file": the folder, then the new name; "rename": the path, then its new name;
-/// "delete": the paths, for good. Every path must be whole ("/a/b", no ".." or "//").
+/// "delete": the paths, for good; "snapshots": a drive's `.snapshots` folder, which the person who
+/// asked may look in from then on (what is in it keeps its own rights). Every path must be whole ("/a/b", no ".." or "//").
 QString perform(const QString &verb, const QStringList &args);
 
 /// Why `path` can't be deleted, renamed or moved away here, or "" when it can: "/", the folders

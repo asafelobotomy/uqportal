@@ -18,6 +18,7 @@
 #include "thumbprovider.h"
 #include "places.h"
 #include "props.h"
+#include "versions.h"
 #include "opener.h"
 
 #include <QDir>
@@ -108,6 +109,13 @@ QObject *AppState::admin()
     if (!m_admin)
         m_admin = new Admin(this);
     return m_admin;
+}
+
+QObject *AppState::versions()
+{
+    if (!m_versions)
+        m_versions = new Versions(this);
+    return m_versions;
 }
 
 QObject *AppState::network()

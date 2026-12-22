@@ -65,6 +65,9 @@ struct Result {
 /// Copies (or, with `move`, moves) `paths` into `folder`.
 Result run(const QStringList &paths, const QString &folder, bool move, const Hooks &hooks = {});
 
+/// Copies `path` into `folder` as `name` (or "name (copy)" … when that is taken).
+Result copyAs(const QString &path, const QString &folder, const QString &name, const Hooks &hooks = {});
+
 /// A symbolic link in `folder` to each of `paths` (absolute), named as it is, or "Link to x" when
 /// that name is taken (then "Link to x (copy)" …). Each made link is a Copied step.
 Result link(const QStringList &paths, const QString &folder);

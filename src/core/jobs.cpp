@@ -31,13 +31,13 @@ QString countOf(qsizetype n, const QString &one)
 /// "Copying ", and for the undo list "Copy of ".
 QString doing(int kind)
 {
-    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing ", "Opening "};
+    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing ", "Opening ", "Putting back "};
     return QString::fromLatin1(verbs[kind]);
 }
 
 QString didIt(int kind)
 {
-    static const char *const nouns[] = {"Copy of ", "Move of ", "Unpacking of ", "Packing of ", "Opening of "};
+    static const char *const nouns[] = {"Copy of ", "Move of ", "Unpacking of ", "Packing of ", "Opening of ", "Putting back "};
     return QString::fromLatin1(nouns[kind]);
 }
 
@@ -196,7 +196,11 @@ void Jobs::startNext()
             r = archivefs::unpack(plan.paths.first(), plan.picked, plan.folder, hooks, &locked);
         } else if (plan.kind == Plan::Pack) {
             r = archive::pack(plan.paths, plan.folder, plan.name, hooks);
+        } else if (plan.kind == Plan::Copy && !plan.name.isEmpty()) {
+            r = transfer::copyAs(plan.paths.first(), plan.folder, plan.name, hooks);
         } else {
+            if (plan.kind == Plan::PutBack)
+                hooks.ask = [](const transfer::Conflict &) { return transfer::Choice{transfer::Action::Replace, true}; };
             r = transfer::run(plan.paths, plan.folder, plan.kind == Plan::Move, hooks);
         }
         QMetaObject::invokeMethod(this, [this, r, plan, opened, locked] {
