@@ -71,6 +71,8 @@ jobs:
         run: sh tests/gui/actions.sh build shots
       - name: Side list bars, hidden places, Changed today, folder tree and Properties pages
         run: sh tests/gui/side.sh build shots
+      - name: Earlier versions
+        run: sh tests/gui/versions.sh build shots
       - name: The list keeps its place when files come on disk
         run: sh tests/gui/live.sh build shots
       - name: Covers on games' cartridges

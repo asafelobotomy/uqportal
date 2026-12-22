@@ -256,6 +256,27 @@ bool moveItem(const QString &from, const QString &to, const Hooks &hooks, qint64
     return true;
 }
 
+Result copyAs(const QString &path, const QString &folder, const QString &name, const Hooks &hooks)
+{
+    Result r;
+    if (!QFileInfo(folder).isDir() || !QFileInfo(folder).isWritable()) {
+        r.error = QStringLiteral("You can't put files in this folder.");
+        return r;
+    }
+    const QString target = QDir(folder).canonicalPath();
+    const QString dest = target + QLatin1Char('/') + freeName(target, name);
+    qint64 done = 0;
+    if (copyItem(path, dest, hooks, &done, sizeOf(path))) {
+        const QFileInfo made(dest);
+        r.steps.append({Step::Copied, path, dest, made.isFile() ? made.size() : -1, made.lastModified()});
+    } else if (isCancelled(hooks)) {
+        r.cancelled = true;
+    } else {
+        r.error = failure({QFileInfo(path).fileName()}, false);
+    }
+    return r;
+}
+
 Result run(const QStringList &paths, const QString &folder, bool move, const Hooks &hooks)
 {
     Result r;

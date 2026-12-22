@@ -61,6 +61,8 @@ class AppState : public QObject {
     Q_PROPERTY(QObject *drives READ drives CONSTANT)
     Q_PROPERTY(QObject *network READ network CONSTANT)
     Q_PROPERTY(QObject *admin READ admin CONSTANT)
+    /// Earlier versions of a file or folder, from snapshots (versions.h).
+    Q_PROPERTY(QObject *versions READ versions CONSTANT)
     /// What oysterAV says about the folders on show (core/scan.h).
     Q_PROPERTY(QObject *scan READ scan CONSTANT)
     /// uQexec's entries on the right-click menu (winapps.h).
@@ -82,6 +84,7 @@ public:
     QObject *drives();
     QObject *network();
     QObject *admin();
+    QObject *versions();
     QObject *scan();
     QObject *windows();
     QObject *menus();
@@ -106,6 +109,7 @@ private:
     QObject *m_drives = nullptr;
     QObject *m_network = nullptr;
     QObject *m_admin = nullptr;
+    QObject *m_versions = nullptr;
     QObject *m_scan = nullptr;
     QObject *m_windows = nullptr;
     QObject *m_menus = nullptr;

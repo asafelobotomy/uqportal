@@ -6,19 +6,23 @@ import "logic.js" as Logic
 
 // Properties of what is selected (Alt+Enter, or the right-click menu): what it is, how big,
 // where, when it changed, which app opens it; for one item also who may read and change it
-// (Access) and, for a file, its checksums. A folder's size is counted in the background and
+// (Access), for a file its checksums, and its earlier versions. A folder's size is counted in the background and
 // shows when it is known; closing stops the counts. `show` takes the list's rows.
 Popup {
     id: pop
+    /// The window's actions (FileActions.qml), for the pages that start something.
+    property var owner: null
     property var items: []
     readonly property var one: items.length === 1 ? items[0] : null
     /// Moved on after a change here, so the lines are read again.
     property int asked: 0
     readonly property var info: asked, one ? App.props.info(one.path) : ({})
     property string problem
-    /// The page on show: 0 General, 1 Access, 2 Checksums.
+    /// The page on show, one of `pages`.
     property int page: 0
-    readonly property var pages: !one || one.where ? ["General"] : one.isDir ? ["General", "Access"] : ["General", "Access", "Checksums"]
+    readonly property string pageName: pages[page] || "General"
+    readonly property var pages: !one || one.where ? ["General"]
+        : ["General", "Access"].concat(one.isDir ? [] : ["Checksums"], owner && !App.fs.isSlow(one.path) ? ["Earlier versions"] : [])
     /// The apps that open it, the default first (one file only).
     readonly property var apps: asked, one && !one.isDir && !one.where && info.mime ? App.opener.appsFor(info.mime) : []
     function changed(why) {
@@ -27,12 +31,13 @@ Popup {
     }
     readonly property var total: App.props.total
 
-    function show(rows) {
+    /// `rows`' Properties, open at the page called `at` when it has one.
+    function show(rows, at) {
         if (rows.length === 0)
             return;
         items = rows;
         problem = "";
-        page = 0;
+        page = Math.max(0, pages.indexOf(at || "General"));
         App.props.measure(rows.map(r => r.path));
         open();
         closeBtn.forceActiveFocus();
@@ -41,7 +46,7 @@ Popup {
 
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(pop.page === 2 ? 560 : 460, parent.width - 40)
+    width: Math.min(pop.page >= 2 ? 560 : 460, parent.width - 40)
     modal: true
     focus: true
     padding: Theme.gapOut
@@ -74,7 +79,7 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: Theme.gap
-        // Alt+1, Alt+2, Alt+3 open the pages, wherever the keyboard is in the window.
+        // Alt+1, Alt+2 and so on open the pages, wherever the keyboard is in the window.
         Keys.onPressed: event => {
             const i = event.key - Qt.Key_1;
             if ((event.modifiers & Qt.AltModifier) && i >= 0 && i < pop.pages.length) {
@@ -119,7 +124,7 @@ Popup {
             }
         }
         ColumnLayout {
-            visible: pop.page === 0
+            visible: pop.pageName === "General"
             Layout.fillWidth: true
             spacing: Theme.gap
         Line { label: "Type"; value: pop.one ? (pop.info.type || "") + (pop.info.isLink ? " (link)" : "") : "" }
@@ -150,7 +155,7 @@ Popup {
         }
         }
         PropsAccess {
-            visible: pop.page === 1
+            visible: pop.pageName === "Access"
             Layout.fillWidth: true
             info: pop.info
             path: pop.one ? pop.one.path : ""
@@ -158,9 +163,19 @@ Popup {
         }
         Loader {
             Layout.fillWidth: true
-            active: pop.page === 2 && !!pop.one
+            active: pop.pageName === "Checksums" && !!pop.one
             visible: active
             sourceComponent: PropsSums { path: pop.one.path }
+        }
+        Loader {
+            Layout.fillWidth: true
+            active: pop.opened && pop.pageName === "Earlier versions" && !!pop.one
+            visible: active
+            sourceComponent: PropsVersions {
+                path: pop.one.path
+                acts: pop.owner
+                onFinished: pop.close()
+            }
         }
         Txt {
             Layout.fillWidth: true
