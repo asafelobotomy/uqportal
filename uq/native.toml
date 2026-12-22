@@ -31,7 +31,7 @@ version = "1.0.0"
 files = ["src/uqwheel.h", "src/uqwheel_quick.cpp"]
 
 [uq-qml]
-version = "1.1.0"
+version = "1.1.1"
 # UqMenuItem stays uQportal's own: its menus keep a tick column for on/off entries.
 files = ["qml/UqCombo.qml", "qml/UqScrollBar.qml", "qml/UqScrollView.qml"]
 
