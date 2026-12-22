@@ -49,6 +49,7 @@ AbstractButton {
             Text {
                 visible: btn.text !== ""
                 anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
                 text: btn.text
                 color: btn.fg
                 font.family: Theme.fontUi

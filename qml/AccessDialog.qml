@@ -88,7 +88,8 @@ Window {
                 Component {
                     id: checkChoice
                     CheckBox {
-                        text: modelData.label
+                        // "<" + U+2060: this control would take text that looks like HTML as HTML.
+                        text: modelData.label.replace(/</g, "<\u2060")
                         checked: modelData.initial === "true"
                         font.family: Theme.fontUi
                         onToggled: win.choiceValues[modelData.id] = checked ? "true" : "false"
