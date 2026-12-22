@@ -105,6 +105,10 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   is picked. Extract here unpacks an archive beside it; Compress packs what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z.
   Network folders: type sftp://name@computer/folder or smb://computer/share in the location bar,
   or use "Connect to…" in the side list (`gvfs-smb` is needed for shares).
+- **Earlier versions** (right click, or Ctrl+E): what a file or folder was in the snapshots the
+  drive keeps (snapper on Btrfs, or ZFS). Open one, copy it out beside today's, or put it back
+  (today's goes to the trash; Ctrl+Z undoes it). A folder opens as it was, so a file deleted
+  since can be brought back.
 - **Preview on hover**: rest the pointer on a file or folder for a moment and a small card
   beside it shows a thumbnail (pictures, videos, PDFs) or the start of a text file, with the
   name, type, size, a picture's size in pixels or how much a folder holds, and when it changed.

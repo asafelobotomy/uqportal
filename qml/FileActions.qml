@@ -24,7 +24,9 @@ Item {
     /// A folder on this computer that only the administrator may change: the file manager does
     /// the plain changes there after the password (App.admin), with no undo and no trash.
     readonly property bool asAdmin: !!host.manager && !!folderModel && !folderModel.loading && !mine && !inTrash
-                                    && !pane.listed && App.admin.available && !App.fs.isSlow(pane.folder)
+                                    && !pane.listed && !inSnapshot && App.admin.available && !App.fs.isSlow(pane.folder)
+    /// The folder on show is an earlier version of one (versions.h): nothing in it changes.
+    readonly property bool inSnapshot: !!host.manager && !!pane && App.versions.originalOf(pane.folder) !== ""
     readonly property bool canChange: mine || asAdmin
     readonly property bool inTrash: !!pane && pane.trash
     /// Inside an archive (archivefs.h): what is in it is only looked at, not changed.
@@ -171,6 +173,19 @@ Item {
         else if (pane && !pane.listed)
             props.show([App.props.info(pane.folder)]);
     }
+    /// Properties › Earlier versions, of the one thing picked or of this folder.
+    function earlier() {
+        if (rows.length <= 1 && !pane.listed && !inArchive && !App.fs.isSlow(pane.folder))
+            props.show(rows.length === 1 ? rows : [App.props.info(pane.folder)], "Earlier versions");
+    }
+    /// From a snapshot's folder: each thing picked, back to where it was.
+    function putBack() {
+        const to = App.versions.originalOf(pane.folder);
+        if (!App.fs.isDir(to))
+            report("“" + to + "” is no longer there. Copy them and paste them where you want them.");
+        else
+            paths.forEach(p => jobs.putBack(p, to));
+    }
     function propertiesOf(path) { props.show([App.props.info(path)]); }
     function restore() {
         if (paths.length > 0)
@@ -289,7 +304,7 @@ Item {
     PassPopup { id: pass }
     readonly property alias pass: pass
     readonly property alias names: names
-    PropsPopup { id: props }
+    PropsPopup { id: props; owner: acts.host.manager ? acts : null }
     SpecialMenus { id: special; acts: acts }
     MoreActions { id: more; acts: acts }
     ConflictPopup {}
@@ -345,6 +360,7 @@ Item {
             onPicked: e => acts.compress(e.name)
         }
         UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: menu.fm && menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.terminalHere(acts.paths[0]) }
+        UqMenuItem { text: "Put back where it was"; visible: menu.any && acts.inSnapshot; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.putBack() }
         MenuSeparator {}
         UqMenuItem { text: "Cut"; keys: "Ctrl+X"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.copy(true) }
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; onTriggered: acts.copy(false) }
@@ -360,6 +376,7 @@ Item {
         UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.trash() }
         UqMenuItem { text: "Invert selection"; keys: "Ctrl+Shift+A"; onTriggered: more.invert() }
         UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.bookmark() }
+        UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: menu.fm && menu.one && !acts.inSnapshot && !acts.pane.listed; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
     }
     UqMenu {
@@ -402,6 +419,7 @@ Item {
         UqMenuItem { text: "Select matching…"; onTriggered: more.selectMatching() }
         UqMenuItem { text: "Shortcuts for actions…"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.editKeys() }
         UqMenuItem { text: "Filter names…"; keys: "Ctrl+I"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.pane.toggleFilter() }
+        UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: folderMenu.fm && !acts.inSnapshot && !!acts.pane && !acts.pane.listed; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.properties() }
     }
 
@@ -425,6 +443,7 @@ Item {
     }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
+    Shortcut { sequence: "Ctrl+E"; enabled: !!acts.host.manager && !!acts.pane && !acts.inSnapshot; onActivated: acts.earlier() }
     Shortcut { sequence: "Shift+F4"; enabled: !!acts.host.manager && !!acts.pane && !acts.pane.listed; onActivated: acts.terminalHere(acts.pane.folder) }
     Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: acts.openMenu() }
 }

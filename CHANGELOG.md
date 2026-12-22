@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0] - 2026-12-22
+
+- **Earlier versions of a file or folder** (right click › Earlier versions, Ctrl+E, or a page of its own in Properties). When the drive keeps snapshots (snapper on Btrfs, or ZFS), it lists what the file was before, once per version that is different, with when it was changed and the snapshot it is in. **Open** looks at one, **Copy out** puts it beside today's with the date in its name, and **Put back** swaps it in: today's goes to the trash, and Ctrl+Z brings it back.
+- **Look inside a folder as it was**: a folder's earlier version opens like any folder, read only, and "Put back where it was" there brings back a file that was deleted since.
+- Snapshots only the administrator may see: "Let me look in them…" asks for the password once and gives you, and only you, the right to look (snapper's own way, an access list entry on its folder). What is in a snapshot keeps the rights it had.
+- CI: `tests/gui/versions.sh` puts versions back, copies one out and looks inside a folder with a real pointer and keyboard.
+
 ## [0.30.0] - 2026-12-21
 
 - **Folder columns** (View › Folder columns, Ctrl+3), Dolphin's and Finder's column view: the folders above the one on show stand side by side to the list's left, from your home folder (or `/` outside it) down, each with the way you came picked. A click on a folder in a column goes there; a click on a file goes to its folder with the file picked. The columns take up to two thirds of the pane and scroll in from the left in deep folders; only the columns that change are read again. Ctrl+1 and Ctrl+2 go back to the list and the grid. Also in uQ Settings › uQportal › View.

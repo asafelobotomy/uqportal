@@ -5,6 +5,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QProcess>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -80,6 +81,27 @@ private slots:
         QVERIFY(QFile::link(d + QStringLiteral("/real"), d + QStringLiteral("/link")));
         QCOMPARE(admin::perform(QStringLiteral("delete"), {d + QStringLiteral("/link")}), QString());
         QVERIFY(QFile::exists(d + QStringLiteral("/real/keep.txt")));
+    }
+    // Only a `.snapshots` folder, and only for looking.
+    void opensSnapshots()
+    {
+        QTemporaryDir tmp;
+        const QString d = QDir(tmp.path()).canonicalPath();
+        const QString store = d + QStringLiteral("/.snapshots");
+        QVERIFY(QDir(d).mkpath(QStringLiteral(".snapshots/1")) && QDir(d).mkpath(QStringLiteral("other")));
+        QVERIFY(!admin::perform(QStringLiteral("snapshots"), {d + QStringLiteral("/other")}).isEmpty());
+        QVERIFY(!admin::perform(QStringLiteral("snapshots"), {store, store}).isEmpty());
+        QVERIFY(QDir(d).mkpath(QStringLiteral("x")) && QFile::link(store, d + QStringLiteral("/x/.snapshots")));
+        QVERIFY(!admin::perform(QStringLiteral("snapshots"), {d + QStringLiteral("/x/.snapshots")}).isEmpty());
+        if (!QFileInfo(QStringLiteral("/usr/bin/setfacl")).isExecutable())
+            QSKIP("no setfacl here");
+        qputenv("PKEXEC_UID", "4321");
+        QCOMPARE(admin::perform(QStringLiteral("snapshots"), {store}), QString());
+        qunsetenv("PKEXEC_UID");
+        QProcess get;
+        get.start(QStringLiteral("getfacl"), {QStringLiteral("-pn"), store});
+        QVERIFY(get.waitForFinished());
+        QVERIFY(get.readAllStandardOutput().contains("user:4321:r-x"));
     }
     void runsTheHelper()
     {

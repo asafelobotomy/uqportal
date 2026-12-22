@@ -46,6 +46,14 @@ public:
     Q_INVOKABLE void transfer(const QStringList &paths, const QString &folder, bool move);
     /// A copy of each beside it, under a free name ("x (copy).txt"): nothing is asked.
     Q_INVOKABLE void duplicate(const QStringList &paths);
+    /// An earlier version (versions.h) back into `folder`, where it was: what has its name now goes
+    /// to the trash first, without asking. Undo brings that back.
+    Q_INVOKABLE void putBack(const QString &path, const QString &folder) { add({{path}, folder, Plan::PutBack, {}, {}}); }
+    /// A copy of `path` in `folder` called `name`, or "name (copy)" when that is taken.
+    Q_INVOKABLE void copyAs(const QString &path, const QString &folder, const QString &name)
+    {
+        add({{path}, folder, Plan::Copy, name, {}});
+    }
     /// A symbolic link to each in `folder` (transfer::link); "" or the problem. Ctrl+Z takes them away.
     Q_INVOKABLE QString link(const QStringList &paths, const QString &folder);
     /// Queues the unpacking of each archive in `paths` into `folder` (packing.h).
@@ -116,11 +124,11 @@ signals:
 
 private:
     struct Plan {
-        enum Kind { Copy, Move, Extract, Pack, Open };
+        enum Kind { Copy, Move, Extract, Pack, Open, PutBack };
         QStringList paths;
         QString folder; // Open: the address the file has in the archive
         Kind kind = Copy;
-        QString name;       // Pack: the archive to make
+        QString name;       // Pack: the archive to make; Copy: the copy's name, or its own
         QStringList picked; // Extract, Open: the things in the archive (archivefs.h), or all of it
     };
     struct Done {

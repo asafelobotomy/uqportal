@@ -9,6 +9,9 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace uqportal {
 
@@ -61,6 +64,32 @@ QString remove(const QStringList &paths)
     return {};
 }
 
+/// Lets the person who asked (pkexec says who) open snapper's folder and list it, and nothing
+/// else: an entry in its access list, as snapper's own SYNC_ACL makes.
+QString openSnapshots(const QString &folder)
+{
+    const QString no = QStringLiteral("“%1” isn't a folder of snapshots.").arg(folder);
+    if (QFileInfo(folder).fileName() != QLatin1String(".snapshots"))
+        return no;
+    // Held open, so that what is checked is what is changed.
+    const int fd = ::open(QFile::encodeName(folder).constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    struct stat st;
+    if (fd < 0 || ::fstat(fd, &st) != 0 || st.st_uid != ::geteuid()) {
+        if (fd >= 0)
+            ::close(fd);
+        return no;
+    }
+    bool given = false;
+    const uint asked = qEnvironmentVariable("PKEXEC_UID").toUInt(&given);
+    QProcess acl;
+    acl.start(QStringLiteral("/usr/bin/setfacl"),
+              {QStringLiteral("-m"), QStringLiteral("u:%1:r-x").arg(given ? asked : ::getuid()),
+               QStringLiteral("/proc/%1/fd/%2").arg(QCoreApplication::applicationPid()).arg(fd)});
+    const bool ok = acl.waitForFinished(10000) && acl.exitStatus() == QProcess::NormalExit && acl.exitCode() == 0;
+    ::close(fd);
+    return ok ? QString() : QStringLiteral("Couldn't open the snapshots to you: setfacl (the acl package) didn't do it.");
+}
+
 } // namespace
 
 QString staysPut(const QString &path)
@@ -99,6 +128,8 @@ QString perform(const QString &verb, const QStringList &args)
                                                : FileOps().rename(args.at(0), args.at(1));
     if (verb == QLatin1String("delete"))
         return remove(args);
+    if (verb == QLatin1String("snapshots"))
+        return args.size() == 1 ? openSnapshots(args.first()) : bad;
     return bad;
 }
 

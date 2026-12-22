@@ -10,7 +10,7 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     const QStringList args = QCoreApplication::arguments().mid(1);
     if (args.size() < 2) {
-        std::fputs("usage: uqportal-admin copy|move FOLDER PATH… | folder|file FOLDER NAME | rename PATH NAME | delete PATH…\n", stderr);
+        std::fputs("usage: uqportal-admin copy|move FOLDER PATH… | folder|file FOLDER NAME | rename PATH NAME | delete PATH… | snapshots FOLDER\n", stderr);
         return 2;
     }
     const QString error = uqportal::admin::perform(args.first(), args.mid(1));
