@@ -202,6 +202,7 @@ Rectangle {
         model: side.places
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: UqScrollBar {}
         section.property: "section"
         section.delegate: Txt {
             required property string section
@@ -216,7 +217,7 @@ Rectangle {
         delegate: ItemDelegate {
             id: row
             required property var modelData
-            width: ListView.view.width
+            width: ListView.view.width - ListView.view.ScrollBar.vertical.room
             // A drive with its fill and free space below its name is taller.
             height: used >= 0 ? 46 : 34
             hoverEnabled: true

@@ -101,6 +101,7 @@ qt_add_qml_module(uqportal
     QML_FILES
         qml/Theme.qml qml/UqThemeBase.qml qml/UqPick.qml qml/UqCopy.qml qml/UqTapArea.qml qml/UqFocusRing.qml qml/logic.js qml/columns.js qml/side.js
         qml/Btn.qml qml/Field.qml qml/Txt.qml qml/UqCombo.qml
+        qml/UqScrollBar.qml qml/UqScrollView.qml
         qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml

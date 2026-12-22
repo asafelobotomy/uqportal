@@ -33,13 +33,15 @@ Rectangle {
 
     readonly property int zoomAt: Columns.zoomStep(dialog.viewOf(grid ? "zoom_grid" : "zoom_list"))
     readonly property int iconPx: grid ? Columns.GRID_THUMB[zoomAt] : Columns.LIST_ICON[zoomAt]
-    readonly property int perRow: grid ? Math.max(1, Math.floor(view.width / Columns.GRID_CELL[zoomAt])) : 1
-    readonly property real cellW: Math.floor(view.width / perRow)
+    // What the scroll bar leaves for the rows.
+    readonly property real rowW: view.width - view.ScrollBar.vertical.room
+    readonly property int perRow: grid ? Math.max(1, Math.floor(rowW / Columns.GRID_CELL[zoomAt])) : 1
+    readonly property real cellW: Math.floor(rowW / perRow)
     readonly property real cellH: grid ? Columns.GRID_THUMB[zoomAt] + 44 : Columns.LIST_ROW[zoomAt]
     readonly property int headH: 30
     /// The columns after the name that fit (View › Columns), each with its width.
     readonly property var cols: grid ? [] : Columns.fitting(App.config.columns || Columns.USUAL,
-        JSON.parse(kept.widths || "{}"), view.width - 40, 200)
+        JSON.parse(kept.widths || "{}"), rowW - 40, 200)
     Settings {
         id: kept
         location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/uqportal/window.conf"
@@ -155,7 +157,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.leftMargin: Theme.gapOut + 40
-        anchors.rightMargin: Theme.gapOut + 10
+        anchors.rightMargin: Theme.gapOut + 10 + view.ScrollBar.vertical.room
         height: pane.grid ? 0 : 30
         visible: !pane.grid
     }
@@ -179,7 +181,7 @@ Rectangle {
         currentIndex: -1
         Accessible.role: Accessible.List
         Accessible.name: "Files in " + pane.dialog.folder
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: UqScrollBar {}
         WheelHandler {
             target: null
             acceptedModifiers: Qt.ControlModifier
@@ -291,7 +293,7 @@ Rectangle {
             required property int index
             required property int first
             required property int cells
-            width: view.width
+            width: pane.rowW
             height: pane.cellH
             Repeater {
                 model: screenRow.cells

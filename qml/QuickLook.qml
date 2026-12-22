@@ -77,7 +77,7 @@ Popup {
                     verticalAlignment: Image.AlignVCenter
                     source: look.isPicture ? "file://" + look.item.path.split("/").map(encodeURIComponent).join("/") : ""
                 }
-                ScrollView {
+                UqScrollView {
                     id: page
                     anchors.fill: parent
                     anchors.margins: 10

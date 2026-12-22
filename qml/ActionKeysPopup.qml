@@ -50,11 +50,11 @@ Popup {
             clip: true
             model: pop.entries
             spacing: 4
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: UqScrollBar {}
             delegate: RowLayout {
                 id: row
                 required property var modelData
-                width: list.width - 12
+                width: list.width - Math.max(12, list.ScrollBar.vertical.room)
                 spacing: Theme.gap
                 Image {
                     source: "image://icon/" + (row.modelData.icon || "system-run")
