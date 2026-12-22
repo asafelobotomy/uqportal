@@ -254,6 +254,7 @@ Window {
     Shortcut { sequence: "Alt+Right"; onActivated: win.forward() }
     Shortcut { sequence: "Ctrl+1"; onActivated: win.pane.setView("view", "list") }
     Shortcut { sequence: "Ctrl+2"; onActivated: win.pane.setView("view", "grid") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: win.pane.setView("view", "columns") }
     Shortcut { sequences: [StandardKey.ZoomIn, "Ctrl+="]; onActivated: win.pane.zoom(1) }
     Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: win.pane.zoom(-1) }
     Shortcut { sequence: "Ctrl+0"; onActivated: win.pane.zoom(0) }

@@ -54,6 +54,21 @@ function toggled(chosen, key) {
     return out === "" ? "none" : out;
 }
 
+/// Folder columns (View › Folder columns): the folders above `folder` to show to its left, top
+/// first. From home when the folder is in it, else from /. None for a list place, an archive or
+/// a network address (they have no folders above them to walk).
+function chain(folder, home) {
+    folder = String(folder || "");
+    if (folder.charAt(0) !== "/" || folder === "/" || folder === home)
+        return [];
+    var inHome = home && home !== "/" && folder.indexOf(home + "/") === 0;
+    var out = [inHome ? home : "/"];
+    var rest = folder.slice(inHome ? home.length + 1 : 1).split("/").filter(function (p) { return p !== ""; });
+    for (var i = 0; i + 1 < rest.length; i++)
+        out.push((out[out.length - 1] === "/" ? "" : out[out.length - 1]) + "/" + rest[i]);
+    return out;
+}
+
 /// A heading's text: Recent says "Used", Recent locations "Opened" and the trash "Deleted" for the date.
 function heading(col, place) {
     if (col.key === "modified" && place === "recent:")

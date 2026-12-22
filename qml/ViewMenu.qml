@@ -16,12 +16,13 @@ UqMenu {
     function viewOf(key) { return pane ? pane.viewOf(key) : ""; }
     function setView(key, value) { if (pane) pane.setView(key, value); }
     readonly property bool grid: viewOf("view") === "grid"
+    readonly property bool chain: viewOf("view") === "columns"
 
     UqMenuItem {
         text: "List"
         keys: "Ctrl+1"
         checkable: true
-        checked: !vm.grid
+        checked: !vm.grid && !vm.chain
         current: checked
         onTriggered: vm.setView("view", "list")
     }
@@ -32,6 +33,14 @@ UqMenu {
         checked: vm.grid
         current: checked
         onTriggered: vm.setView("view", "grid")
+    }
+    UqMenuItem {
+        text: "Folder columns"
+        keys: "Ctrl+3"
+        checkable: true
+        checked: vm.chain
+        current: checked
+        onTriggered: vm.setView("view", "columns")
     }
     UqMenuItem { text: "Zoom in"; keys: "Ctrl++"; onTriggered: vm.pane.zoom(1) }
     UqMenuItem { text: "Zoom out"; keys: "Ctrl+-"; onTriggered: vm.pane.zoom(-1) }

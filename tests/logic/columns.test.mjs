@@ -33,3 +33,15 @@ test("zoom and headings", () => {
   assert.equal(C.heading(C.ALL[2], "recent:folders"), "Opened");
   assert.equal(C.heading(C.ALL[2], "/home"), "Modified");
 });
+
+test("folder columns: the folders above, from home or from /", () => {
+  assert.deepEqual(C.chain("/home/u/Documents/Reports/2026", "/home/u"), ["/home/u", "/home/u/Documents", "/home/u/Documents/Reports"]);
+  assert.deepEqual(C.chain("/home/u/Documents", "/home/u"), ["/home/u"]);
+  assert.deepEqual(C.chain("/home/u", "/home/u"), []);
+  assert.deepEqual(C.chain("/usr/share/icons", "/home/u"), ["/", "/usr", "/usr/share"]);
+  assert.deepEqual(C.chain("/usr", "/home/u"), ["/"]);
+  assert.deepEqual(C.chain("/", "/home/u"), []);
+  assert.deepEqual(C.chain("/home/user2/x", "/home/u"), ["/", "/home", "/home/user2"]);
+  assert.deepEqual(C.chain("recent:", "/home/u"), []);
+  assert.deepEqual(C.chain("archive:/a.zip//x", "/home/u"), []);
+});
