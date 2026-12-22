@@ -119,6 +119,7 @@ ColumnLayout {
                 Txt { width: parent.width; text: row.title; color: row.ink; elide: Text.ElideRight }
                 Txt { width: parent.width; text: row.kept; color: row.inkMuted; small: true; elide: Text.ElideRight }
             }
+            // uq-nav: the arrow keys on the list pick, Return opens (Keys.onReturnPressed above)
             MouseArea {
                 id: mouse
                 anchors.fill: parent
