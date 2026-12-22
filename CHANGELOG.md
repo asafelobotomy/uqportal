@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Changed settings stand out.** On the app's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
+
 ## [0.30.0] - 2026-12-21
 
 - **Folder columns** (View › Folder columns, Ctrl+3), Dolphin's and Finder's column view: the folders above the one on show stand side by side to the list's left, from your home folder (or `/` outside it) down, each with the way you came picked. A click on a folder in a column goes there; a click on a file goes to its folder with the file picked. The columns take up to two thirds of the pane and scroll in from the left in deep folders; only the columns that change are read again. Ctrl+1 and Ctrl+2 go back to the list and the grid. Also in uQ Settings › uQportal › View.

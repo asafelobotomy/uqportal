@@ -128,7 +128,10 @@ int disable(QTextStream &out, QTextStream &err)
 int configCmd(const QStringList &args, QTextStream &out, QTextStream &err)
 {
     if (args.size() == 1) {
-        out << QJsonDocument(QJsonObject::fromVariantMap(config::load())).toJson(QJsonDocument::Compact) << "\n";
+        // With what a new install has, so the Settings page can mark what was changed.
+        QJsonObject o = QJsonObject::fromVariantMap(config::load());
+        o.insert(QStringLiteral("defaults"), QJsonObject::fromVariantMap(config::parse(QString())));
+        out << QJsonDocument(o).toJson(QJsonDocument::Compact) << "\n";
         return 0;
     }
     const QString sub = args.value(1);
