@@ -44,3 +44,11 @@ test("manifest", () => {
   assert.equal(page.id, "uqportal");
   for (const c of page.command) assert.match(c.argv[0], /^\/usr\/bin\/uqportal$/);
 });
+
+test("changed names the default of each row that isn't at it", () => {
+  const defaults = { view: "grid", show_hidden: "false", zoom_grid: "1", sort: "name" };
+  assert.deepEqual({ ...Logic.changed({ view: "list", show_hidden: "true", zoom_grid: "3", sort: "name", defaults }) },
+                   { view: "Grid of thumbnails", show_hidden: "Off" });
+  assert.deepEqual({ ...Logic.changed({ view: "list" }) }, {});
+  assert.deepEqual({ ...Logic.changed(null) }, {});
+});

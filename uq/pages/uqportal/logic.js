@@ -49,3 +49,15 @@ function failure(result) {
         return "";
     return UqPage.clip((result && result.error) || "uQportal couldn't make that change.");
 }
+
+/// The rows that aren't at their default, {key: the default in words}, from `uqportal config`
+/// (its `defaults`; none from an older uQportal): Settings marks them. The rest of the settings
+/// are changed in uQportal's own window and have no row here.
+function changed(config) {
+    var words = { sort: SORTS, view: VIEWS, group: GROUPS, start_in: STARTS };
+    for (var k in words)
+        words[k] = [words[k].map(c => c[0]), words[k].map(c => c[1])];
+    var out = UqPage.changedFrom(UqPage.asSettings(config, config && config.defaults), words);
+    ["zoom_list", "zoom_grid", "columns"].forEach(k => delete out[k]);
+    return out;
+}

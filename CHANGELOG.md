@@ -7,6 +7,12 @@
 - Snapshots only the administrator may see: "Let me look in them…" asks for the password once and gives you, and only you, the right to look (snapper's own way, an access list entry on its folder). What is in a snapshot keeps the rights it had.
 - CI: `tests/gui/versions.sh` puts versions back, copies one out and looks inside a folder with a real pointer and keyboard.
 
+## [0.30.1] - 2026-12-22
+
+- **Changed settings stand out.** On the app's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
+- Every problem this app can report has a way out in uQ's Settings › Problems: a button that fixes it, a page to open or a command to copy. A crash record can be read only by you.
+- Logging out no longer counts as uQportal failing. Its background service used to stop with an error when the screen went away, and was started again for nothing.
+
 ## [0.30.0] - 2026-12-21
 
 - **Folder columns** (View › Folder columns, Ctrl+3), Dolphin's and Finder's column view: the folders above the one on show stand side by side to the list's left, from your home folder (or `/` outside it) down, each with the way you came picked. A click on a folder in a column goes there; a click on a file goes to its folder with the file picked. The columns take up to two thirds of the pane and scroll in from the left in deep folders; only the columns that change are read again. Ctrl+1 and Ctrl+2 go back to the list and the grid. Also in uQ Settings › uQportal › View.

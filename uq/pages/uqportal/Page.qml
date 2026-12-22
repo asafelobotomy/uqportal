@@ -14,6 +14,8 @@ SettingsPage {
     property string highlight
     property var status: null
     property var config: null
+    /// The rows that aren't at their default: Settings marks them and puts one back.
+    readonly property var changedSettings: Logic.changed(page.config)
     property string readError: ""
     property string note: ""
     property bool working: false
@@ -46,6 +48,10 @@ SettingsPage {
             page.config = c.ok ? c.values : null;
             page.readError = c.ok ? "" : c.error;
         }));
+    }
+
+    function resetSetting(settingId) {
+        page.run("config-set", [settingId, page.config.defaults[settingId]]);
     }
 
     function value(key) {

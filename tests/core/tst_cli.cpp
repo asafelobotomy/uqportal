@@ -86,6 +86,7 @@ private slots:
         QCOMPARE(run({"config", "set", "sort", "size"}), 0);
         QCOMPARE(run({"config"}, &o), 0);
         QCOMPARE(QJsonDocument::fromJson(o.toUtf8()).object().value("sort").toString(), QString("size"));
+        QCOMPARE(QJsonDocument::fromJson(o.toUtf8()).object().value("defaults").toObject().value("sort").toString(), QString("name"));
         QCOMPARE(run({"config", "set", "sort", "colour"}, &o), 1);
         QCOMPARE(run({"config", "reset", "sort"}), 0);
     }
