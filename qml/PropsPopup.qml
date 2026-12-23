@@ -39,6 +39,8 @@ Popup {
         problem = "";
         page = Math.max(0, pages.indexOf(at || "General"));
         App.props.measure(rows.map(r => r.path));
+        if (rows.length === 1 && !rows[0].isDir)
+            App.props.look(rows[0].path, rows[0].mime || "");
         open();
         closeBtn.forceActiveFocus();
     }
@@ -92,7 +94,7 @@ Popup {
             Layout.bottomMargin: Theme.gap
             spacing: Theme.gapOut
             Image {
-                source: "image://icon/" + (pop.one ? pop.one.icon : "document-multiple")
+                source: "image://icon/" + (pop.one ? pop.info.icon || pop.one.icon : "document-multiple")
                 sourceSize: Qt.size(48, 48)
                 Layout.preferredWidth: 48
                 Layout.preferredHeight: 48
@@ -135,6 +137,12 @@ Popup {
         Line { label: "Changed"; value: pop.info.modified ? Logic.formatFullDate(pop.info.modified) : "" }
         Line { label: "Made"; value: pop.info.created ? Logic.formatFullDate(pop.info.created) : "" }
         Line { label: "Owner"; value: pop.info.owner || "" }
+        // What a picture, film, song or PDF says about itself (App.props.look).
+        Repeater {
+            model: pop.one && !pop.one.isDir && App.props.media.path === pop.one.path ? App.props.media.lines : []
+            Line { required property var modelData; objectName: "mediaLine"; label: modelData.label; value: modelData.value }
+        }
+        PropsLook { visible: !!pop.one && pop.one.isDir && !pop.one.where && !!pop.info.canChange; pop: pop }
         Line { label: "Access"; value: pop.one && pop.one.where ? (pop.info.access || "") : "" }
         RowLayout {
             Layout.fillWidth: true

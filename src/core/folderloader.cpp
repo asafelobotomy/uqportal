@@ -4,6 +4,7 @@
 #include "mounts.h"
 #include "recent.h"
 #include "recentfolders.h"
+#include "folderlook.h"
 #include "keeps.h"
 #include "romart.h"
 #include "trash.h"
@@ -396,8 +397,11 @@ FileItem readItem(const QFileInfo &fi, bool cheap, bool counting)
         it.mime = QStringLiteral("inode/directory");
         // How many things it holds, for the Size column: a look at its names only, and not
         // on a network drive, where each look is a round trip.
-        if (counting)
+        if (counting) {
             it.count = countIn(it.path);
+            if (const QString own = folderlook::iconOf(it.path); !own.isEmpty())
+                it.icon = own; // the colour or symbol it was given (folderlook.h)
+        }
     } else {
         const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
         it.mime = t.name();

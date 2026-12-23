@@ -1,6 +1,8 @@
 #include "props.h"
 
 #include "folderloader.h"
+#include "folderlook.h"
+#include "media.h"
 #include "mounts.h"
 #include "places.h"
 
@@ -150,7 +152,8 @@ QVariantMap Props::info(const QString &path) const
         {QStringLiteral("linkTarget"), fi.isSymLink() ? fi.symLinkTarget() : QString()},
         {QStringLiteral("mime"), it.mime},
         {QStringLiteral("type"), Fs().typeName(it.mime)},
-        {QStringLiteral("icon"), it.icon},
+        {QStringLiteral("icon"), it.dir && !folderlook::iconOf(it.path).isEmpty() ? folderlook::iconOf(it.path) : it.icon},
+        {QStringLiteral("look"), it.dir ? folderlook::iconOf(it.path) : QString()},
         {QStringLiteral("size"), double(it.dir ? -1 : fi.size())},
         {QStringLiteral("modified"), ms(fi.lastModified())},
         {QStringLiteral("created"), ms(fi.birthTime())},
@@ -215,6 +218,37 @@ void Props::sum(const QString &path)
                       {QStringLiteral("error"), s.error}, {QStringLiteral("done"), true}};
             emit sumsChanged();
         });
+}
+
+QString Props::setFolderIcon(const QString &path, const QString &icon) const
+{
+    return QFileInfo(path).isDir() ? folderlook::setIcon(path, icon) : QStringLiteral("That isn't a folder.");
+}
+
+void Props::look(const QString &path, const QString &mime)
+{
+    const int run = ++m_lookRun;
+    m_media = {{QStringLiteral("path"), path}, {QStringLiteral("lines"), QVariantList()}};
+    emit mediaChanged();
+    // Not on a network drive: the helpers would pull the whole file over.
+    if (!path.startsWith(QLatin1Char('/')) || mounts::isSlow(path))
+        return;
+    QtConcurrent::run([path, mime] { return media::facts(path, mime); }).then(this, [this, run, path](const QVariantList &facts) {
+        if (run != m_lookRun)
+            return;
+        QVariantList lines;
+        QVariantMap out{{QStringLiteral("path"), path}};
+        for (const QVariant &f : facts) {
+            const QVariantMap m = f.toMap();
+            if (m.contains(QStringLiteral("raw")))
+                out.insert(m.value(QStringLiteral("raw")).toMap());
+            else
+                lines << m;
+        }
+        out[QStringLiteral("lines")] = lines;
+        m_media = out;
+        emit mediaChanged();
+    });
 }
 
 void Props::measure(const QStringList &paths)

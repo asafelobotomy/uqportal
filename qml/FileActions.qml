@@ -223,16 +223,8 @@ Item {
     function extract() { jobs.extract(paths.filter(p => jobs.unpacks(p)), pane.folder); }
     function compress(name) { jobs.pack(paths, pane.folder, name); }
     function copyPath() { clip.copyText((paths.length > 0 ? paths : [pane.folder]).join("\n")); }
-    function bookmark() {
-        if (inArchive)
-            return;
-        const dirs = rows.filter(i => i.isDir).map(i => i.path);
-        report(ops.bookmark(dirs.length === 1 ? dirs[0] : pane.folder));
-    }
-    function terminalHere(folder) {
-        if (!App.opener.openTerminal(folder))
-            report("Couldn't open a terminal. Install one, or choose one in uQ Settings › Default apps.");
-    }
+    /// Whether the right-click entry called `name` shows (MenuChoice.qml, the menu_hide setting).
+    function shows(name) { return ("," + (App.config.menu_hide || "") + ",").indexOf("," + name + ",") < 0; }
     function selectAll() { pane.selectAll(); }
     /// The archive picked, shown as a folder.
     function browse() { pane.go("archive:" + paths[0]); }
@@ -360,25 +352,27 @@ Item {
             title: "Compress"
             onPicked: e => acts.compress(e.name)
         }
-        UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: menu.fm && menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.terminalHere(acts.paths[0]) }
+        UqMenuItem { text: "Run"; visible: more.canRun; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.run(false) }
+        UqMenuItem { text: "Run in terminal"; visible: more.canRun; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.run(true) }
+        UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: menu.fm && menu.oneDir && acts.shows("terminal"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.terminalHere(acts.paths[0]) }
         UqMenuItem { text: "Put back where it was"; visible: menu.any && acts.inSnapshot; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.putBack() }
         MenuSeparator {}
         UqMenuItem { text: "Cut"; keys: "Ctrl+X"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.copy(true) }
         UqMenuItem { text: "Copy"; keys: "Ctrl+C"; onTriggered: acts.copy(false) }
-        UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
-        UqMenuItem { text: "Copy to…"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.copyTo(false) }
-        UqMenuItem { text: "Move to…"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.copyTo(true) }
-        UqMenuItem { text: "Duplicate"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.duplicate() }
-        UqMenuItem { text: "Make a link"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.linkHere() }
+        UqMenuItem { text: "Copy path"; visible: acts.shows("copy_path"); height: visible ? implicitHeight : 0; onTriggered: acts.copyPath() }
+        UqMenuItem { text: "Copy to…"; visible: menu.fm && acts.shows("copy_to"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.copyTo(false) }
+        UqMenuItem { text: "Move to…"; visible: menu.fm && acts.shows("copy_to"); height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.copyTo(true) }
+        UqMenuItem { text: "Duplicate"; visible: menu.fm && acts.shows("duplicate"); height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.duplicate() }
+        UqMenuItem { text: "Make a link"; visible: menu.fm && acts.shows("link"); height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: more.linkHere() }
         UqMenuItem { text: "Copy to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.toOther(false) }
         UqMenuItem { text: "Move to other side"; visible: menu.toOther; height: visible ? implicitHeight : 0; enabled: visible && acts.mine; onTriggered: acts.toOther(true) }
         MenuSeparator {}
         UqMenuItem { text: menu.one ? "Rename…" : "Rename " + acts.rows.length + "…"; keys: "F2"; enabled: acts.canChange; onTriggered: acts.rename() }
         UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.trash() }
-        UqMenuItem { text: "Invert selection"; keys: "Ctrl+Shift+A"; onTriggered: more.invert() }
-        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.bookmark() }
-        UqMenuItem { text: more.allStarred ? "Remove star" : "Star"; enabled: more.canStar; onTriggered: more.star() }
-        UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: menu.fm && menu.one && !acts.inSnapshot && !acts.pane.listed; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
+        UqMenuItem { text: "Invert selection"; keys: "Ctrl+Shift+A"; visible: acts.shows("invert"); height: visible ? implicitHeight : 0; onTriggered: more.invert() }
+        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: menu.oneDir && acts.shows("bookmark"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.bookmark() }
+        UqMenuItem { text: more.allStarred ? "Remove star" : "Star"; visible: acts.shows("star"); height: visible ? implicitHeight : 0; enabled: more.canStar; onTriggered: more.star() }
+        UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: menu.fm && menu.one && !acts.inSnapshot && !acts.pane.listed && acts.shows("versions"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
     }
     UqMenu {
@@ -393,7 +387,7 @@ Item {
             onPicked: e => acts.newFile(e)
         }
         UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: (acts.clip.hasFiles || acts.clip.hasContent) && acts.canChange; onTriggered: acts.paste() }
-        UqMenuItem { text: "Paste as link"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.clip.hasFiles && acts.mine; onTriggered: more.pasteLink() }
+        UqMenuItem { text: "Paste as link"; visible: folderMenu.fm && acts.shows("link"); height: visible ? implicitHeight : 0; enabled: visible && acts.clip.hasFiles && acts.mine; onTriggered: more.pasteLink() }
         UqMenuItem {
             text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
             keys: "Ctrl+Z"
@@ -415,14 +409,15 @@ Item {
         }
         WindowsMenu { id: folderWindows; acts: acts }
         ProviderMenu { id: gitHere; acts: acts; here: true }
-        UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.terminalHere(acts.pane.folder) }
-        UqMenuItem { text: "Copy path"; onTriggered: acts.copyPath() }
-        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; enabled: !!acts.pane && !acts.pane.listed; onTriggered: acts.bookmark() }
+        UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: folderMenu.fm && acts.shows("terminal"); height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: more.terminalHere(acts.pane.folder) }
+        UqMenuItem { text: "Copy path"; visible: acts.shows("copy_path"); height: visible ? implicitHeight : 0; onTriggered: acts.copyPath() }
+        UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: acts.shows("bookmark"); height: visible ? implicitHeight : 0; enabled: !!acts.pane && !acts.pane.listed; onTriggered: more.bookmark() }
         UqMenuItem { text: "Select all"; keys: "Ctrl+A"; onTriggered: acts.selectAll() }
-        UqMenuItem { text: "Select matching…"; onTriggered: more.selectMatching() }
+        UqMenuItem { text: "Select matching…"; visible: acts.shows("select_matching"); height: visible ? implicitHeight : 0; onTriggered: more.selectMatching() }
         UqMenuItem { text: "Shortcuts for actions…"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.editKeys() }
-        UqMenuItem { text: "Filter names…"; keys: "Ctrl+I"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.pane.toggleFilter() }
-        UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: folderMenu.fm && !acts.inSnapshot && !!acts.pane && !acts.pane.listed; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
+        UqMenuItem { text: "Choose menu entries…"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.chooseEntries() }
+        UqMenuItem { text: "Filter names…"; keys: "Ctrl+I"; visible: folderMenu.fm && acts.shows("filter"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.pane.toggleFilter() }
+        UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: folderMenu.fm && !acts.inSnapshot && !!acts.pane && !acts.pane.listed && acts.shows("versions"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && !!acts.pane && !acts.pane.listed; onTriggered: acts.properties() }
     }
 
@@ -441,12 +436,12 @@ Item {
     // so both signals add the bookmark; adding one twice changes nothing.
     Shortcut {
         sequence: "Ctrl+D"
-        onActivated: acts.bookmark()
-        onActivatedAmbiguously: acts.bookmark()
+        onActivated: more.bookmark()
+        onActivatedAmbiguously: more.bookmark()
     }
     Shortcut { sequence: "Ctrl+Shift+N"; enabled: acts.canChange; onActivated: acts.newFolder(acts.host.saving || acts.host.pickFolder) }
     Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: !!acts.host.manager; onActivated: acts.properties() }
     Shortcut { sequence: "Ctrl+E"; enabled: !!acts.host.manager && !!acts.pane && !acts.inSnapshot; onActivated: acts.earlier() }
-    Shortcut { sequence: "Shift+F4"; enabled: !!acts.host.manager && !!acts.pane && !acts.pane.listed; onActivated: acts.terminalHere(acts.pane.folder) }
+    Shortcut { sequence: "Shift+F4"; enabled: !!acts.host.manager && !!acts.pane && !acts.pane.listed; onActivated: more.terminalHere(acts.pane.folder) }
     Shortcut { sequences: ["Menu", "Shift+F10"]; onActivated: acts.openMenu() }
 }

@@ -86,6 +86,29 @@ Item {
         acts.started(App.opener.runAction(e.file, e.id, sel.length > 0 ? sel.map(i => i.path) : [pane.folder]), e.name);
     }
     function editKeys() { keysPopup.show(App.opener.allActions()); }
+    function chooseEntries() { entriesPopup.open(); }
+    MenuChoice { id: entriesPopup }
+    function bookmark() {
+        if (acts.inArchive)
+            return;
+        const dirs = acts.rows.filter(i => i.isDir).map(i => i.path);
+        acts.report(App.ops.bookmark(dirs.length === 1 ? dirs[0] : pane.folder));
+    }
+    function terminalHere(folder) {
+        if (!App.opener.openTerminal(folder))
+            acts.report("Couldn't open a terminal. Install one, or choose one in uQ Settings › Default apps.");
+    }
+    /// One program or script with its run bit set (not in the trash or an archive): Run starts
+    /// it in its folder, Run in terminal in a terminal that stays open until Enter.
+    readonly property bool canRun: !!acts.host.manager && acts.rows.length === 1 && !!acts.rows[0].runs && !pane.trash && !pane.inArchive
+                                   && acts.shows("run")
+    function run(inTerminal) {
+        if (!App.opener.runFile(acts.paths[0], inTerminal))
+            acts.report(inTerminal ? "Couldn't run it in a terminal. Install one, or choose one in uQ Settings › Default apps."
+                                   : "“" + acts.rows[0].name + "” couldn't be started.");
+        else
+            pane.noted("Started “" + acts.rows[0].name + "”.");
+    }
     ActionKeysPopup { id: keysPopup }
     Instantiator {
         model: Object.keys(App.opener.actionKeys)
