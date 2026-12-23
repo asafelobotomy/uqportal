@@ -148,6 +148,28 @@ QImage fromThumbnailer(const Thumbnailer &t, const QString &path, int px)
 
 } // namespace
 
+std::optional<QByteArray> runTool(QStringList args, const QString &file, const QString &outDir, int timeoutMs)
+{
+    QTemporaryDir own;
+    const QString program = args.isEmpty() ? QString() : QStandardPaths::findExecutable(args.first());
+    if (program.isEmpty() || !own.isValid())
+        return std::nullopt;
+    args[0] = program;
+    args = sandboxed(args, file, outDir.isEmpty() ? own.path() : outDir, bwrapPath(), QDir::homePath());
+    QProcess p;
+    p.setProcessEnvironment(execline::environment());
+    p.setStandardErrorFile(QProcess::nullDevice());
+    p.start(args.takeFirst(), args);
+    if (!p.waitForFinished(timeoutMs)) {
+        p.kill();
+        p.waitForFinished(1000);
+        return std::nullopt;
+    }
+    if (p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0)
+        return std::nullopt;
+    return p.readAllStandardOutput();
+}
+
 Thumbnailer parseThumbnailer(const QString &text)
 {
     Thumbnailer t;

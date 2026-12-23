@@ -3,6 +3,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include "folderlook.h"
 #include "groups.h"
 #include "insidesearch.h"
 #include "mounts.h"
@@ -433,6 +434,7 @@ QVariantMap FolderModel::get(int row) const
             {QStringLiteral("game"), it.game},       {QStringLiteral("art"), it.art},
             {QStringLiteral("isLink"), it.link},     {QStringLiteral("broken"), it.broken},
             {QStringLiteral("target"), it.target},   {QStringLiteral("count"), it.count},
+            {QStringLiteral("runs"), !it.dir && folderlook::isProgram(it.mime, it.perms)},
             {QStringLiteral("depth"), it.depth},     {QStringLiteral("open"), it.dir && m_open.contains(it.path)}};
 }
 

@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -73,6 +74,13 @@ std::pair<QString, QString> split(const QString &line)
 
 } // namespace
 
+// A key without a list of values takes names with commas between them ("copy_path,star"), or "".
+bool isIdList(const QString &value)
+{
+    static const QRegularExpression ids(QStringLiteral("^([a-z_]{1,24}(,[a-z_]{1,24}){0,40})?$"));
+    return ids.match(value).hasMatch();
+}
+
 const QList<Key> &keys()
 {
     static const QList<Key> k = {
@@ -119,6 +127,8 @@ const QList<Key> &keys()
          QStringLiteral("In the file manager, a dot by each git repo folder says its state (needs GutCheck)")},
         {QStringLiteral("show_recent"), QStringLiteral("true"), kBool,
          QStringLiteral("Show Recent, the files apps used lately, in the side list (every app's file picker too)")},
+        {QStringLiteral("menu_hide"), QString(), {},
+         QStringLiteral("Right-click entries left out of the file manager's menus (Choose menu entries… there): names with commas between them")},
         {QStringLiteral("start_in"), QStringLiteral("last"), {QStringLiteral("last"), QStringLiteral("home")},
          QStringLiteral("Open where the app last picked a file, or always in your home folder")},
     };
@@ -139,7 +149,7 @@ QVariantMap parse(const QString &text)
     for (const QString &line : text.split(QLatin1Char('\n'))) {
         const auto [key, value] = split(line);
         const Key *k = find(key);
-        if (k && k->allowed.contains(value))
+        if (k && (k->allowed.contains(value) || (k->allowed.isEmpty() && isIdList(value))))
             m.insert(key, value);
     }
     return m;
@@ -154,7 +164,11 @@ QString withValue(const QString &text, const QString &key, const QString &value,
         *error = QStringLiteral("uqportal has no setting called “%1”.").arg(key);
         return text;
     }
-    if (!value.isEmpty() && !k->allowed.contains(value)) {
+    if (k->allowed.isEmpty() && !isIdList(value)) {
+        *error = QStringLiteral("%1 is a list of names with commas between them, not “%2”.").arg(key, value);
+        return text;
+    }
+    if (!value.isEmpty() && !k->allowed.isEmpty() && !k->allowed.contains(value)) {
         *error = QStringLiteral("%1 can be %2, not “%3”.").arg(key, k->allowed.join(QStringLiteral(" or ")), value);
         return text;
     }

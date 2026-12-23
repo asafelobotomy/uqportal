@@ -143,4 +143,18 @@ bool Opener::openTerminal(const QString &folder) const
     return execline::detach(terminal::openingIn(*t, folder), folder);
 }
 
+bool Opener::runFile(const QString &path, bool inTerminal) const
+{
+    const QFileInfo fi(path);
+    if (!fi.isFile() || !fi.isExecutable())
+        return false;
+    const QString dir = fi.absolutePath();
+    if (!inTerminal)
+        return execline::detach({fi.absoluteFilePath()}, dir);
+    const auto t = terminal::find();
+    // The path is an argument ($0), never part of the shell's text.
+    static const QString script = QStringLiteral("\"$0\"; printf '\\nFinished (%s). Press Enter to close.' \"$?\"; read _");
+    return t && execline::detach(terminal::running(*t, {QStringLiteral("sh"), QStringLiteral("-c"), script, fi.absoluteFilePath()}), dir);
+}
+
 } // namespace uqportal

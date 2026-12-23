@@ -9,6 +9,7 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <optional>
 
 namespace uqportal::thumbs {
 
@@ -41,6 +42,12 @@ bool leavesNoTrace(const QString &path, const QString &cache);
 /// read and only `outDir` written. `args` as they are when `bwrap` is "".
 QStringList sandboxed(const QStringList &args, const QString &file, const QString &outDir, const QString &bwrap,
                       const QString &home);
+
+/// Runs a helper program (`args`, found in $PATH) on `file` and returns what it printed, or
+/// nothing when it isn't installed, fails or takes longer than `timeoutMs`. Sandboxed like a
+/// thumbnailer when bubblewrap is there: it can read only `file` and write only `outDir` (a
+/// folder of its own when ""). Blocks: not for the window's thread.
+std::optional<QByteArray> runTool(QStringList args, const QString &file, const QString &outDir = {}, int timeoutMs = 10000);
 
 /// Whether a thumbnail can be made for this MIME type (Qt reads it, or a thumbnailer does).
 bool canThumb(const QString &mime);

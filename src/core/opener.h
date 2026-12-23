@@ -46,6 +46,9 @@ public:
 
     /// Opens a terminal (terminal::find) in `folder`. False when none is installed or it didn't start.
     Q_INVOKABLE bool openTerminal(const QString &folder) const;
+    /// Runs a program or script file, in its own folder; with `inTerminal` in a terminal window
+    /// that stays until Enter, so what it printed can be read. False when it couldn't start.
+    Q_INVOKABLE bool runFile(const QString &path, bool inTerminal) const;
 
 signals:
     void actionKeysChanged();

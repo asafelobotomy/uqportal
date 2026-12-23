@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.34.0] - 2026-12-23
+
+Look and know: the third set of gaps from the check against other file managers.
+
+- **Folders in a colour or with a symbol.** Properties on a folder has a Look row: fifteen colours and ten symbols (documents, pictures, music, videos, downloads, games and more) from the icon theme. The choice is kept in the folder's own `.directory` file, which Dolphin reads too, so a folder coloured there shows here and the other way round.
+- **What a picture, film, song or PDF says about itself**, in Properties: a photo's size, when it was taken and with which camera; a film's or a song's length, picture size, title, artist and album and how it is stored; a PDF's pages, title and author. Films and songs need `ffprobe` (part of ffmpeg), PDFs `pdfinfo` (poppler); both run in the same sandbox as thumbnailers.
+- **Quick look plays films and songs.** Space on one plays it where its thumbnail was, with a line that shows how far it is. P pauses and goes on, Shift+Left and Shift+Right step ten seconds, a click on the line goes there. (New dependency: `qt6-multimedia`.)
+- **Quick look turns a PDF's pages**: PgDn and PgUp, with "Page 2 of 12" below. Needs `pdftoppm` (poppler); without it the first page's thumbnail shows as before.
+- **Run and Run in terminal** in the right-click menu of a script or program that has its run bit set. Run starts it in its folder; Run in terminal keeps the terminal open until Enter, so what it printed can be read.
+- **Choose which right-click entries show.** "Choose menu entries…" in a folder's menu lists the entries that can be left out (Copy path, Copy to and Move to, Duplicate, links, Invert selection, bookmarks, Star, Earlier versions, the terminal, Run, Select matching, Filter names). Their keys go on working. Kept as `menu_hide` in the config.
+- CI: `tests/gui/looking.sh` does all of this with a real pointer and keyboard; `tst_looking` checks the facts read from files, a folder's look, what Run applies to and the setting.
+
 ## [0.33.0] - 2026-12-23
 
 Finding and naming: the second set of gaps from the check against other file managers.

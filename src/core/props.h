@@ -49,12 +49,17 @@ class Props : public QObject {
     Q_PROPERTY(QVariantMap total READ total NOTIFY totalChanged)
     /// The checksums sum() was last asked for: {path, md5, sha1, sha256, sha512, error, done}.
     Q_PROPERTY(QVariantMap sums READ sums NOTIFY sumsChanged)
+    /// What look() last found: {path, lines: [{label, value}], pages, seconds} (media.h).
+    Q_PROPERTY(QVariantMap media READ media NOTIFY mediaChanged)
 
 public:
     explicit Props(QObject *parent = nullptr);
     ~Props() override;
     QVariantMap total() const { return m_total; }
     QVariantMap sums() const { return m_sums; }
+    QVariantMap media() const { return m_media; }
+    /// Starts reading what a picture, film, song or PDF says about itself; `media` follows.
+    Q_INVOKABLE void look(const QString &path, const QString &mime);
 
     /// {name, path, folder, isDir, isLink, linkTarget, mime, type, icon, size, modified, created,
     /// owner, group, perms, permsText, canChange, access, executable, canRun}; times in ms, 0 when
@@ -66,6 +71,9 @@ public:
     /// Lets `who` ("owner", "group", "other") `what` ("read", "write") `path`, or not. "" when
     /// done, else why not.
     Q_INVOKABLE QString setAccess(const QString &path, const QString &who, const QString &what, bool on) const;
+    /// Gives a folder a colour or a symbol: an icon name such as "folder-red", "" for the usual
+    /// one (folderlook.h). "" when done, else why not.
+    Q_INVOKABLE QString setFolderIcon(const QString &path, const QString &icon) const;
     /// Starts working out the checksums of the file `path`; `sums` follows when they are known.
     Q_INVOKABLE void sum(const QString &path);
     /// Starts counting `paths`; `total` follows when it is done. A new call drops the old count.
@@ -76,10 +84,13 @@ public:
 signals:
     void totalChanged();
     void sumsChanged();
+    void mediaChanged();
 
 private:
     QVariantMap m_total;
     QVariantMap m_sums;
+    QVariantMap m_media;
+    int m_lookRun = 0;
     std::shared_ptr<std::atomic_bool> m_sumStop;
     int m_sumRun = 0;
     std::shared_ptr<std::atomic_bool> m_stop;

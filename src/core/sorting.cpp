@@ -117,7 +117,7 @@ bool FolderModel::sameEntries(const QList<Item> &a, const QList<Item> &b)
     for (qsizetype i = 0; i < a.size(); ++i)
         if (a[i].path != b[i].path || a[i].size != b[i].size || a[i].modified != b[i].modified || a[i].dir != b[i].dir
             || a[i].perms != b[i].perms || a[i].ownerId != b[i].ownerId || a[i].art != b[i].art
-            || a[i].count != b[i].count || a[i].target != b[i].target || a[i].broken != b[i].broken)
+            || a[i].count != b[i].count || a[i].icon != b[i].icon || a[i].target != b[i].target || a[i].broken != b[i].broken)
             return false;
     return true;
 }

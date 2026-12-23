@@ -62,6 +62,10 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   size and keeps saved searches; Star keeps files in a Starred place; F2 on several files can change
   case, add text or add each file's date; sort by ending or by when made; in the list a folder's
   arrow (or Right) opens it in place.
+- **Look and know**: Properties gives a folder a colour or symbol and says what a picture, film,
+  song or PDF holds (size, taken, camera, length, pages); Space plays films and songs and turns a
+  PDF's pages; scripts have Run and Run in terminal; "Choose menu entries…" in a folder's menu
+  takes entries you never use out of the right-click menus.
 - **Tabs and windows**: uQportal opens on last time's tabs, Ctrl+Shift+T reopens a closed
   tab, a tab's right-click menu duplicates it, moves it to a new window or closes the others,
   and Ctrl+N opens another window.
