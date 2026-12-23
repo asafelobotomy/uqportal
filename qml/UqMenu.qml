@@ -9,10 +9,10 @@ Menu {
     overlap: 2
     // A submenu's own entry, which is only there while the submenu has something in it (an
     // AppsMenu with no entries is empty even when it holds a submenu of its own, as Open with
-    // holds Always open with).
+    // holds Always open with), unless it says `keep`.
     delegate: UqMenuItem {
         keys: "›"
-        visible: !!subMenu && subMenu.count > 0 && (subMenu.entries === undefined || subMenu.entries.length > 0)
+        visible: !!subMenu && subMenu.count > 0 && (subMenu.entries === undefined || subMenu.entries.length > 0 || subMenu.keep === true)
         enabled: visible
         height: visible ? implicitHeight : 0
     }

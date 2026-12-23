@@ -85,6 +85,8 @@ jobs:
         run: sh tests/gui/finding.sh build shots
       - name: A folder's colour, Run, playing a film, a PDF's pages and the menu entries work with a real pointer
         run: sh tests/gui/looking.sh build shots
+      - name: The Network window, Send to, Other app and Find an app work with a real pointer
+        run: sh tests/gui/reaching.sh build shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

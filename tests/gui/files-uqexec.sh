@@ -15,20 +15,20 @@ show() {
 mkdir -p "$HOME/Downloads"
 printf 'MZ' > "$HOME/Downloads/setup.exe"
 show "$HOME/Downloads/setup.exe" Downloads
-xdotool key Down Down Right # Open, uQexec (no app opens .exe files here, no Actions)
+xdotool key Down Down Down Right # Open, Open with (Other app…), uQexec (no Actions here)
 sleep 0.5
 shot 70-uqexec-installer
 xdotool key Down Return # Run once in a sandbox
 [ "$(asked)" = "run $HOME/Downloads/setup.exe" ] || fail "Run once didn't ask uQexec to run setup.exe: $(asked)"
 show "$HOME/Downloads/setup.exe" Downloads
-xdotool key Down Down Right Return # Install as an app…
+xdotool key Down Down Down Right Return # Install as an app…
 [ "$(asked)" = "$HOME/Downloads/setup.exe" ] || fail "Install didn't open uQexec on setup.exe: $(asked)"
 xdotool key ctrl+w
 echo "ok: an installer's uQexec submenu ran it once and opened uQexec to install it"
 
 exe="$seven/prefix/drive_c/Program Files/Seven/7zG.exe"
 show "$exe" Seven
-xdotool key Down Down Right Down Return # Run in Seven, Add to the app menu
+xdotool key Down Down Down Right Down Return # Run in Seven, Add to the app menu
 [ "$(asked)" = "entry-add seven $exe" ] || fail "Add to the app menu asked uQexec something else: $(asked)"
 sleep 1
 shot 71-uqexec-added

@@ -15,6 +15,15 @@ test("menu entries left out", () => {
     for (const [name] of E.ENTRIES) assert.match(name, /^[a-z_]{1,24}$/);
 });
 
+test("disc images", () => {
+    assert.ok(E.isDiscImage("application/x-cd-image", "ubuntu.iso"));
+    assert.ok(E.isDiscImage("application/x-raw-disk-image", "card.img"));
+    assert.ok(E.isDiscImage("application/octet-stream", "OLD.ISO"));
+    assert.ok(!E.isDiscImage("application/zip", "files.zip"));
+    assert.ok(!E.isDiscImage("text/plain", "iso notes.txt"));
+    assert.ok(E.ENTRIES.some(e => e[0] === "send"));
+});
+
 test("folder looks are plain icon names", () => {
     assert.equal(E.LOOKS[0][0], "");
     for (const [icon] of E.LOOKS.slice(1)) assert.match(icon, /^folder-[a-z]+$/);

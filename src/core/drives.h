@@ -53,6 +53,9 @@ public:
     Q_INVOKABLE void format(const QString &id, const QString &type, const QString &label);
     /// Checks the drive's filesystem and fixes what its tools can (unmounted while it runs).
     Q_INVOKABLE void repair(const QString &id);
+    /// Opens a disc image (.iso, .img) as a read-only drive: it joins the list and is mounted;
+    /// `mounted` or `failed` follows. Eject takes it away again. `working` is its path meanwhile.
+    Q_INVOKABLE void openImage(const QString &path);
     /// drivelist::labelProblem, for the name fields.
     Q_INVOKABLE QString labelProblem(const QString &type, const QString &label) const { return drivelist::labelProblem(type, label); }
     /// "" when this computer can check and repair `type` drives, else the package that adds it.
@@ -79,6 +82,7 @@ private:
     /// Mounts without first asking the list, which may be from before an unmount. `note` is said
     /// once it is open (opening a folder would hide anything said before).
     void mountNow(const QString &id, const QString &note = QString());
+    void waitForImage(const QString &loop, const QString &name, int tries);
     /// Unmounts `id` when `need` and it is mounted, then runs `next(wasMounted)`.
     void unmountThen(const QString &id, bool need, const QString &doing, const std::function<void(bool)> &next);
     /// The drive's mount point is read-only though nobody asked: tell the person why.

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.35.0] - 2026-12-23
+
+Devices and network: the last set of gaps from the check against other file managers.
+
+- **Disc images open as drives.** "Open as a drive" in the menu of an .iso or .img file hands it to the disk service: it joins the side list like a drive that was plugged in, read-only, and its eject button takes it away again. Nothing is unpacked or copied.
+- **A Network window.** "Connect to…" in the side list is now "Network": the address field as before, and under it the computers and shares the network itself announces (where gvfs finds any) and the folders you connected to before, newest first. Enter or a click connects; Delete, or the ✕, forgets one. A password in an address is never kept. The help line names ftp, dav/davs (WebDAV, Nextcloud) and nfs beside sftp and smb; they worked when typed, but nothing said so.
+- **Send to.** A file's right-click menu has Send to: "Email…" opens a new message in your mail app with the files attached, and each of your own devices that is on Tailscale is listed to send the files to by Taildrop. The bottom line says when they have arrived, or why not.
+- **Open with › Other app…** lists every installed app that takes files, to search and pick from, with "Always open this kind of file with it". Open with now shows for files no app is set for, too. With bindaru installed, **Find an app…** there opens it with a search for that kind of file.
+- "Send to" can be left out like the other entries (Choose menu entries…).
+- CI: `tests/gui/reaching.sh` does the Network window, Send to, Other app and Find an app with a real pointer and keyboard (stand-ins for Tailscale and bindaru); `tests/gui/images.sh` opens and ejects an image against the real disk service (privileged rig, like drives.sh); `tst_reaching` checks remembered folders, the device list, the send and the app list.
+
 ## [0.34.0] - 2026-12-23
 
 Look and know: the third set of gaps from the check against other file managers.

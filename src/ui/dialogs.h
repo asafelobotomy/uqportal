@@ -76,6 +76,8 @@ class AppState : public QObject {
     Q_PROPERTY(QObject *views READ views CONSTANT)
     /// Starred things and saved searches (core/keeps.h).
     Q_PROPERTY(QObject *keeps READ keeps CONSTANT)
+    /// "Send to": the mail app and Taildrop (core/sendto.h).
+    Q_PROPERTY(QObject *sender READ sender CONSTANT)
 
 public:
     explicit AppState(QObject *parent = nullptr);
@@ -95,6 +97,7 @@ public:
     QObject *clipboard();
     QObject *views();
     QObject *keeps();
+    QObject *sender();
     QVariantMap config() const { return m_config; }
     void reloadConfig();
     /// Saves one setting from the dialog (Ctrl+H, the sort menu) so the next dialog keeps it.
@@ -121,6 +124,7 @@ private:
     QObject *m_clipboard = nullptr;
     Views *m_views = nullptr;
     QObject *m_keeps = nullptr;
+    QObject *m_sender = nullptr;
     QVariantMap m_config;
 };
 

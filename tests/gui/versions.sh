@@ -106,7 +106,7 @@ shot versions-04-inside
 xdotool mousemove 500 112 click 3
 sleep 0.6
 shot versions-05-menu
-xdotool mousemove 560 197 click 1
+xdotool mousemove 560 260 click 1
 has "$D/lost.txt" 'gone since' "Put back where it was"
 echo "ok: looked inside an earlier Documents and brought back a deleted file"
 

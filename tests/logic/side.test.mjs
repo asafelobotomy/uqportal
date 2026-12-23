@@ -21,7 +21,7 @@ test("Dolphin's sections, in order", () => {
   const rows = S.arrange(fixed, [{ name: "Data", id: "d1", removable: false }, { name: "Ventoy", id: "v", removable: true }], [{ name: "nas", id: "n" }]);
   assert.deepEqual(rows.map((r) => r.section + ":" + r.name), [
     "places:Home", "places:Pictures", "places:Projects", "places:Trash",
-    "remote:nas", "remote:Connect to…",
+    "remote:nas", "remote:Network",
     "recent:Recent", "recent:Recent locations", "recent:Changed today",
     "devices:Computer", "devices:Data",
     "removable:Ventoy",

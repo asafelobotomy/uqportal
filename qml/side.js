@@ -1,6 +1,6 @@
 .pragma library
 // The side list's sections, as Dolphin has them: Places (home, user folders, bookmarks, the
-// trash), Remote (network folders, Connect to…), Recent (Recent files, Changed today and
+// trash), Remote (network folders, Network), Recent (Recent files, Changed today and
 // yesterday), Devices (the computer's own drives) and Removable devices. Pure, so Node tests it
 // (tests/logic/side.test.mjs).
 
@@ -47,7 +47,7 @@ function arrange(fixed, drives, net) {
         r.section = "remote";
         out.remote.push(r);
     });
-    out.remote.push({ name: "Connect to…", path: "", icon: "network-server", section: "remote", connect: true });
+    out.remote.push({ name: "Network", path: "", icon: "network-server", section: "remote", connect: true });
     var all = [];
     ORDER.forEach(function (k) { all = all.concat(out[k]); });
     return all;

@@ -115,11 +115,11 @@ echo "ok: 2 the row narrows to a kind, below the folder too"
 echo "ok: 3 a search is saved and run again"
 
 # 4. Rows now: Alpha, notes.txt, plan.md, song.mp3. Star notes.txt from the file menu, which
-#    the Menu key opens at the pointer: Star is its third entry from the bottom.
+#    the Menu key opens at the pointer, moved up to fit: Star is its third entry from the bottom.
 click_row 1
 key Menu
 sleep 0.8; shot finding-star-menu
-xdotool mousemove 580 $(( $(row 1) + ${FIND_STAR_DY:-430} )) click 1
+xdotool mousemove 580 "${FIND_STAR_Y:-606}" click 1
 until_true grep -q "/Work/notes.txt" "$state/starred" || fail "Star didn't keep notes.txt: $(cat "$state/starred" 2>&1)"
 sleep 0.8
 xdotool mousemove 100 "${FIND_STARRED_Y:-147}" click 1

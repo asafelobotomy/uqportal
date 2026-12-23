@@ -94,7 +94,9 @@ QVariantList rows(const QList<Block> &blocks, const QHash<QString, Disk> &disks)
         m[QStringLiteral("readOnly")] = !b.mounts.isEmpty() && b.readOnly;
         m[QStringLiteral("bitlocker")] = bitlocker;
         m[QStringLiteral("icon")] = locked ? QStringLiteral("drive-harddisk-encrypted")
-            : removable ? QStringLiteral("drive-removable-media") : QStringLiteral("drive-harddisk");
+            : removable ? QStringLiteral("drive-removable-media")
+            // A disc image opened as a drive (driveimages.cpp).
+            : b.path.contains(QLatin1String("/block_devices/loop")) ? QStringLiteral("media-optical") : QStringLiteral("drive-harddisk");
         QStringList detail{size};
         if (bitlocker)
             detail << QStringLiteral("BitLocker");

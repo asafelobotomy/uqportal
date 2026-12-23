@@ -66,6 +66,10 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   song or PDF holds (size, taken, camera, length, pages); Space plays films and songs and turns a
   PDF's pages; scripts have Run and Run in terminal; "Choose menu entries…" in a folder's menu
   takes entries you never use out of the right-click menus.
+- **Devices and network**: "Open as a drive" mounts an .iso or .img file read-only; Network in the
+  side list lists what the network announces and the folders connected before; Send to mails
+  files or sends them to your other devices by Taildrop; Open with › Other app… offers every
+  installed app, and Find an app… looks for one in bindaru.
 - **Tabs and windows**: uQportal opens on last time's tabs, Ctrl+Shift+T reopens a closed
   tab, a tab's right-click menu duplicates it, moves it to a new window or closes the others,
   and Ctrl+N opens another window.
@@ -119,7 +123,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   app is set to open archives; Enter on a file in it opens it, and "Extract to…" takes out what
   is picked. Extract here unpacks an archive beside it; Compress packs what is picked into a zip, tar.gz, tar.zst, tar.xz or 7z.
   Network folders: type sftp://name@computer/folder or smb://computer/share in the location bar,
-  or use "Connect to…" in the side list (`gvfs-smb` is needed for shares).
+  or use Network in the side list (`gvfs-smb` is needed for shares).
 - **Earlier versions** (right click, or Ctrl+E): what a file or folder was in the snapshots the
   drive keeps (snapper on Btrfs, or ZFS). Open one, copy it out beside today's, or put it back
   (today's goes to the trash; Ctrl+Z undoes it). A folder opens as it was, so a file deleted

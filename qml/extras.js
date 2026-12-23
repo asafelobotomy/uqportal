@@ -13,7 +13,7 @@ var LOOKS = [["", "Usual"], ["folder-red", "Red"], ["folder-orange", "Orange"], 
 /// The right-click entries that can be left out: [name in menu_hide, what the popup calls it].
 var ENTRIES = [["copy_path", "Copy path"], ["copy_to", "Copy to… and Move to…"], ["duplicate", "Duplicate"],
     ["link", "Make a link and Paste as link"], ["invert", "Invert selection"], ["bookmark", "Add to bookmarks"], ["star", "Star"],
-    ["versions", "Earlier versions…"], ["terminal", "Open terminal here"], ["run", "Run and Run in terminal"],
+    ["versions", "Earlier versions…"], ["terminal", "Open terminal here"], ["run", "Run and Run in terminal"], ["send", "Send to"],
     ["select_matching", "Select matching…"], ["filter", "Filter names…"]];
 
 /// menu_hide ("star,copy_path") as a list of names.
@@ -38,6 +38,14 @@ function clock(ms) {
 
 /// What Quick look does with a file of this type: "picture", "play" (film or song), "pdf",
 /// or "" (text, a thumbnail or the icon).
+// Whether a file is a disc image the disk service can show as a drive.
+function isDiscImage(mime, name) {
+    if (["application/x-cd-image", "application/x-iso9660-image", "application/vnd.efi.iso", "application/x-raw-disk-image",
+         "application/vnd.efi.img"].indexOf(mime) >= 0)
+        return true;
+    return /\.(iso|img)$/i.test(name || "");
+}
+
 function lookKind(mime, isDir) {
     if (isDir || !mime)
         return "";
