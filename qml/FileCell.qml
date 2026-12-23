@@ -63,6 +63,8 @@ ItemDelegate {
             game: !!row.it.game
             art: row.it.art || ""
             dim: row.hidden
+            link: !!row.it.isLink
+            broken: !!row.it.broken
         }
         Txt {
             Layout.fillWidth: true
@@ -94,6 +96,8 @@ ItemDelegate {
             game: !!row.it.game
             art: row.it.art || ""
             dim: row.hidden
+            link: !!row.it.isLink
+            broken: !!row.it.broken
         }
         GitDot { visible: row.list.dialog.dotsOn && row.list.manager; state: row.isDir ? row.list.dialog.gitDots[row.name] || "" : "" }
         Txt {
@@ -163,18 +167,20 @@ ItemDelegate {
     // another tab's window).
     DragHandler {
         target: null
-        acceptedButtons: Qt.LeftButton
+        // With the right button the file manager asks at the drop: Move, Copy or Link here.
+        acceptedButtons: row.list.manager ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
         enabled: !row.list.dialog.inArchive
         onActiveChanged: {
             if (!active)
                 return;
+            const asks = !!(centroid.pressedButtons & Qt.RightButton);
             if (!row.picked) {
                 row.list.current = row.file;
                 row.list.dialog.clickRow(row.file, 0);
             }
             // Run from the list, not from this row: the folder may be read again
             // while the files are in the air, and that takes the row away.
-            row.list.startDrag(row.file);
+            row.list.startDrag(row.file, asks);
         }
     }
 }

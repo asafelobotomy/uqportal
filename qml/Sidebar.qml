@@ -22,7 +22,7 @@ Rectangle {
     signal picked(string path)
     /// The file manager takes files let go over a place: they go into it.
     property bool takesDrops: false
-    signal dropped(var paths, string onto, bool copy)
+    signal dropped(var paths, string onto, bool copy, bool link)
     /// The file manager offers Rename, Format and Check and repair on a drive's right-click menu.
     property bool manageDrives: false
     /// The file manager offers "Open in new tab" on a place's right-click menu.
@@ -303,9 +303,11 @@ Rectangle {
                     // Nothing goes into itself.
                     if (paths.length === 0 || paths.indexOf(row.modelData.path) >= 0)
                         return;
-                    side.dropped(paths, row.modelData.path, drop.proposedAction === Qt.CopyAction);
+                    side.dropped(paths, row.modelData.path, drop.proposedAction === Qt.CopyAction, drop.proposedAction === Qt.LinkAction);
                     drop.acceptProposedAction();
                 }
+                // A drag that rests on a place goes there, so the files can go on into a folder in it.
+                Timer { interval: 900; running: dropHere.containsDrag && row.modelData.path !== side.current && row.modelData.path !== "trash:"; onTriggered: side.picked(row.modelData.path) }
             }
             Btn {
                 id: ejectBtn

@@ -251,12 +251,18 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
     bool first = true;
     int seen = 0;
     romart::Covers covers(folder);
+    // Folders say how many things they hold, unless this is a network drive or one is mounted
+    // on the folder itself (each look there is a round trip, and a dead one never answers).
+    const QStringList slow = mounts::slowPoints();
+    const bool countHere = !mounts::isSlow(folder);
     QDirIterator it(folder, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
     while (it.hasNext()) {
         if (promise.isCanceled())
             return;
         it.next();
-        batch.items << readItem(it.fileInfo(), ++seen > kMaxSniffed);
+        const QFileInfo fi = it.fileInfo();
+        const bool sniff = ++seen <= kMaxSniffed;
+        batch.items << readItem(fi, !sniff, countHere && sniff && fi.isDir() && !slow.contains(fi.absoluteFilePath()));
         const FileItem &item = batch.items.constLast();
         covers.add(item.name, item.path, item.dir, item.game, item.modified);
         if (first && (batch.items.size() >= firstCount || clock.elapsed() >= firstMs)) {
@@ -343,7 +349,19 @@ QString permsText(int perms)
            + bit(QFile::ReadOther, 'r') + bit(QFile::WriteOther, 'w') + bit(QFile::ExeOther, 'x');
 }
 
-FileItem readItem(const QFileInfo &fi, bool cheap)
+/// The names in `folder`, up to `cap` (a folder of a million files is not read to its end).
+static int countIn(const QString &folder, int cap = 10000)
+{
+    QDirIterator it(folder, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+    int n = 0;
+    while (n < cap && it.hasNext()) {
+        it.next();
+        ++n;
+    }
+    return n;
+}
+
+FileItem readItem(const QFileInfo &fi, bool cheap, bool counting)
 {
     static thread_local QMimeDatabase db;
     FileItem it;
@@ -356,9 +374,18 @@ FileItem readItem(const QFileInfo &fi, bool cheap)
     it.ownerId = fi.ownerId();
     it.perms = int(fi.permissions());
     it.hidden = it.name.startsWith(QLatin1Char('.'));
+    it.link = fi.isSymLink();
+    if (it.link) {
+        it.target = fi.readSymLink();
+        it.broken = !fi.exists();
+    }
     if (it.dir) {
         it.icon = QStringLiteral("folder");
         it.mime = QStringLiteral("inode/directory");
+        // How many things it holds, for the Size column: a look at its names only, and not
+        // on a network drive, where each look is a round trip.
+        if (counting)
+            it.count = countIn(it.path);
     } else {
         const QMimeType t = db.mimeTypeForFile(fi, cheap ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
         it.mime = t.name();

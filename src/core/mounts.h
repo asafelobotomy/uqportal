@@ -29,6 +29,8 @@ QString typeOf(const QString &path, const QList<Mount> &table);
 
 /// Whether `path` is on a network or automounted filesystem, by this process's mount table.
 bool isSlow(const QString &path);
+/// Where network and automount filesystems are mounted now (one read of the mount table).
+QStringList slowPoints();
 
 /// The mount `path` is on, from `table` (the longest mount point that holds it); {} for none.
 Mount of(const QString &path, const QList<Mount> &table);

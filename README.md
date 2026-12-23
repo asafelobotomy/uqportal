@@ -51,6 +51,13 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - **Dolphin's handy actions**: Copy to…, Move to…, Duplicate, Make a link and Paste as link;
   a filter bar (Ctrl+I, `*.jpg` works); Invert selection (Ctrl+Shift+A) and Select matching…;
   keys for apps' right-click entries.
+- **Everyday file work**: links carry an arrow (a broken one a red mark); Redo (Ctrl+Shift+Z);
+  what you paste is picked; a copy shows its speed and time left and can be paused; a folder
+  meeting a folder of its name can be merged; Ctrl, Shift or Ctrl+Shift while dragging copies,
+  moves or links, and a drag with the right button asks; a drag resting on a folder, tab or
+  place opens it; a copied picture or text pastes as a file; folders say how many things they
+  hold; a right click on Back lists where you have been, and the path bar's arrows list the
+  folders beside each step.
 - **Tabs and windows**: uQportal opens on last time's tabs, Ctrl+Shift+T reopens a closed
   tab, a tab's right-click menu duplicates it, moves it to a new window or closes the others,
   and Ctrl+N opens another window.

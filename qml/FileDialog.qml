@@ -53,8 +53,8 @@ Window {
     palette.light: Theme.overlay
 
     function go(path) { pane.go(path); }
-    function back() { pane.back(); }
-    function forward() { pane.forward(); }
+    function back(steps) { pane.back(steps); }
+    function forward(steps) { pane.forward(steps); }
     function up() { pane.up(); }
     function focusList() { pane.focusList(); }
     function selectedRows() { return pane.selectedRows(); }

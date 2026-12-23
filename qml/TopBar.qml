@@ -118,18 +118,31 @@ Rectangle {
             id: navRow
             Layout.fillWidth: true
             spacing: 4
+            // A right click or a long press on Back or Forward lists where it can go.
             Btn {
+                id: backBtn
                 iconName: "go-previous"
-                ToolTip.text: "Back (Alt+Left)"
+                ToolTip.text: "Back (Alt+Left); right click for the places before"
                 enabled: bar.dialog.backStack.length > 0
                 onClicked: bar.dialog.back()
+                onPressAndHold: backMenu.show(bar.dialog.backStack)
+                Keys.onMenuPressed: backMenu.show(bar.dialog.backStack)
+// uq-nav: the Menu key on the button opens the same list (Keys.onMenuPressed above)
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: backMenu.show(bar.dialog.backStack) }
+                HistoryMenu { id: backMenu; y: backBtn.height + 4; home: bar.dialog.fs.home; onPicked: e => bar.dialog.back(e.steps) }
             }
             Btn {
+                id: forwardBtn
                 visible: bar.compact
                 iconName: "go-next"
-                ToolTip.text: "Forward (Alt+Right)"
+                ToolTip.text: "Forward (Alt+Right); right click for the places after"
                 enabled: bar.compact && bar.dialog.forwardStack.length > 0
                 onClicked: bar.dialog.forward()
+                onPressAndHold: forwardMenu.show(bar.dialog.forwardStack)
+                Keys.onMenuPressed: forwardMenu.show(bar.dialog.forwardStack)
+// uq-nav: the Menu key on the button opens the same list (Keys.onMenuPressed above)
+                TapHandler { acceptedButtons: Qt.RightButton; onTapped: forwardMenu.show(bar.dialog.forwardStack) }
+                HistoryMenu { id: forwardMenu; y: forwardBtn.height + 4; home: bar.dialog.fs.home; onPicked: e => bar.dialog.forward(e.steps) }
             }
             Btn {
                 iconName: "go-up"

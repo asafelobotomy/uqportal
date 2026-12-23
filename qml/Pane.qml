@@ -103,6 +103,17 @@ Item {
         target: App.jobs
         function onUndoChanged() { pane.rereadIfUnwatched(); }
         function onFinished(error, folder, note) { pane.rereadIfUnwatched(); }
+        // Only the file manager: in a picker the file chosen stays the chosen one.
+        function onMade(paths, folder) { if (folder === pane.folder && !pane.listed && pane.host.manager) pane.pickMade(paths); }
+    }
+    /// What was just pasted, duplicated, unpacked or linked here is picked and brought into view,
+    /// now when the list has it already, else when it next reads the folder.
+    property bool showKept: false
+    function pickMade(paths) {
+        keep = paths;
+        showKept = true;
+        if (model.rowsOf(paths).some(r => r >= 0))
+            restoreSelection();
     }
     function rereadIfUnwatched() {
         if (!listed && fs.isSlow(folder))
@@ -127,21 +138,24 @@ Item {
         navigated();
         list.forceActiveFocus();
     }
-    function back() {
-        if (backStack.length === 0)
+    /// Back one place, or `steps` places at once (the Back button's list).
+    function back(steps) {
+        const n = Math.min(steps > 0 ? steps : 1, backStack.length), at = backStack.length - n;
+        if (n === 0)
             return;
-        const p = backStack[backStack.length - 1];
-        backStack = backStack.slice(0, -1);
-        forwardStack = forwardStack.concat([folder]);
+        const p = backStack[at];
+        forwardStack = forwardStack.concat([folder], backStack.slice(at + 1).reverse());
+        backStack = backStack.slice(0, at);
         folder = p;
         navigated();
     }
-    function forward() {
-        if (forwardStack.length === 0)
+    function forward(steps) {
+        const n = Math.min(steps > 0 ? steps : 1, forwardStack.length), at = forwardStack.length - n;
+        if (n === 0)
             return;
-        const p = forwardStack[forwardStack.length - 1];
-        forwardStack = forwardStack.slice(0, -1);
-        backStack = backStack.concat([folder]);
+        const p = forwardStack[at];
+        backStack = backStack.concat([folder], forwardStack.slice(at + 1).reverse());
+        forwardStack = forwardStack.slice(0, at);
         folder = p;
         navigated();
     }
@@ -177,7 +191,7 @@ Item {
     }
     /// Files dropped on the list; `onto` is the folder row they were let go over ("" for none).
     /// In the file manager "none" means this folder, which need not be the one the window works on.
-    function dropped(paths, onto, copy) { return host.dropped(paths, onto === "" && host.manager ? folder : onto, copy); }
+    function dropped(paths, onto, copy, link) { return host.dropped(paths, onto === "" && host.manager ? folder : onto, copy, link); }
     function clearSelection() {
         selected = ({});
         anchorRow = -1;
@@ -201,12 +215,15 @@ Item {
         // Mid-load the kept paths may not be in yet: keep them for the next batch.
         if (!model.loading)
             keep = [];
+        const show = showKept && last >= 0;
         selected = s;
         anchorRow = last;
         // A new list shows the picked file; the same list kept up to date stays where it was
         // on screen, with the keyboard still on the same file.
-        if (model.fresh && last >= 0)
+        if ((model.fresh || show) && last >= 0)
             list.setCurrent(last);
+        if (show)
+            showKept = false;
         else if (!model.fresh)
             list.current = keepCurrent !== "" ? model.rowsOf([keepCurrent])[0] : -1;
     }

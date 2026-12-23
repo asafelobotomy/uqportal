@@ -42,11 +42,30 @@ Item {
                     required property int index
                     height: row.height
                     spacing: 2
+                    // The arrow before a step lists the folders beside it, as Dolphin's and
+                    // Explorer's path bars do: a click on one goes there.
                     Txt {
+                        id: arrow
+                        objectName: "crumbArrow"
                         visible: index > 0
                         height: parent.height
+                        width: visible ? implicitWidth + 8 : 0
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                         text: "›"
-                        muted: true
+                        muted: !arrowHover.hovered
+                        HoverHandler { id: arrowHover; cursorShape: Qt.PointingHandCursor }
+// uq-nav: Ctrl+L types a location, and Tab there lists the same folders
+                        TapHandler {
+                            onTapped: {
+                                const above = App.fs.parentOf(modelData.path);
+                                beside.showEntries(App.fs.complete(above === "/" ? "/" : above + "/", "/", true).map(p => {
+                                    const clean = p.replace(/\/+$/, "");
+                                    return { label: clean.split("/").pop(), path: clean, name: clean };
+                                }));
+                            }
+                        }
+                        HistoryMenu { id: beside; y: arrow.height; onPicked: e => crumbs.picked(e.path) }
                     }
                     Btn {
                         anchors.verticalCenter: parent.verticalCenter

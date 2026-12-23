@@ -272,7 +272,8 @@ function conflictText(c, nowMs) {
         coming: line(c.sourceSize, c.sourceTime),
         hint: hint,
         // Replace says where the old one goes, so it never reads as a loss.
-        replaceNote: "Replace moves the " + (c.dir ? "folder" : "file") + " that is here to the trash."
+        replaceNote: (c.merge ? "Merge puts what is coming into the folder that is here. " : "")
+            + "Replace moves the " + (c.dir ? "folder" : "file") + " that is here to the trash."
     };
 }
 

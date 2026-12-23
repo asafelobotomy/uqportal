@@ -120,6 +120,15 @@ bool isSlow(const QString &path)
     return isSlowType(typeOf(path, table()));
 }
 
+QStringList slowPoints()
+{
+    QStringList out;
+    for (const Mount &m : table())
+        if (isSlowType(m.type))
+            out << m.point;
+    return out;
+}
+
 bool leavesNoTrace(const QString &path, const QString &home)
 {
     return leavesNoTrace(path, home, table());

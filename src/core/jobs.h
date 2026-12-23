@@ -13,6 +13,7 @@
 #include <QVariantMap>
 #include <QWaitCondition>
 #include <atomic>
+#include <functional>
 
 namespace uqportal {
 
@@ -29,6 +30,14 @@ class Jobs : public QObject {
     Q_PROPERTY(QVariantMap conflict READ conflict NOTIFY conflictChanged)
     /// What Undo would take back ("Move of 3 items"), or "".
     Q_PROPERTY(QString undoLabel READ undoLabel NOTIFY undoChanged)
+    /// What Redo would do again (the last thing undone), or "".
+    Q_PROPERTY(QString redoLabel READ redoLabel NOTIFY undoChanged)
+    /// Bytes a second the running job writes (smoothed; 0 while not known), and the seconds it
+    /// still needs at that pace (-1 while not known).
+    Q_PROPERTY(double rate READ rate NOTIFY progressChanged)
+    Q_PROPERTY(int secondsLeft READ secondsLeft NOTIFY progressChanged)
+    /// The running job waits after the block it is writing until this is false again.
+    Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
 
 public:
     explicit Jobs(QObject *parent = nullptr);
@@ -40,6 +49,11 @@ public:
     QString label() const { return m_label; }
     QVariantMap conflict() const { return m_conflict; }
     QString undoLabel() const { return m_undo.isEmpty() ? QString() : m_undo.last().label; }
+    QString redoLabel() const { return m_redo.isEmpty() ? QString() : m_redo.last().label; }
+    double rate() const { return m_rate; }
+    int secondsLeft() const { return m_left; }
+    bool paused() const { return m_paused; }
+    void setPaused(bool on);
 
     /// Queues a copy (or, with `move`, a move) of `paths` into `folder`; `finished` says how
     /// it went.
@@ -92,6 +106,9 @@ public:
     /// `from`: a template file to start as a copy of.
     Q_INVOKABLE QString newFile(const QString &folder, const QString &name, const QString &from = QString());
     Q_INVOKABLE QString newFolder(const QString &folder, const QString &name);
+    /// A new file holding `data` (a copied picture or text, pasted), under `name` or, when that
+    /// is taken, "name (copy)". "" on success; `made` names it.
+    Q_INVOKABLE QString newFileWith(const QString &folder, const QString &name, const QByteArray &data);
     Q_INVOKABLE QString trash(const QStringList &paths);
 
     /// From the trash (paths under its files/): back to where each was. "" on success. A thing
@@ -107,12 +124,19 @@ public:
 
     /// Takes back the last thing done here. "" on success, else what couldn't be taken back.
     Q_INVOKABLE QString undo();
+    /// Does the last thing undone again, as it was asked for then (a copy asks again about a
+    /// name that is taken). "" on success. Anything new done since drops what could be redone.
+    Q_INVOKABLE QString redo();
 
 signals:
     void busyChanged();
     void progressChanged();
     void conflictChanged();
     void undoChanged();
+    void pausedChanged();
+    /// What a job or a change just put into `folder` (copies, moved things, what was unpacked,
+    /// a new archive): the views of that folder pick them.
+    void made(const QStringList &paths, const QString &folder);
     /// `error` is "" when everything was copied or moved; `note` says what was skipped or that
     /// it was cancelled.
     void finished(const QString &error, const QString &folder, const QString &note);
@@ -130,19 +154,27 @@ private:
         Kind kind = Copy;
         QString name;       // Pack: the archive to make; Copy: the copy's name, or its own
         QStringList picked; // Extract, Open: the things in the archive (archivefs.h), or all of it
+        bool again = false; // asked for by redo()
     };
     struct Done {
         QString label;
         QList<transfer::Step> steps;
+        std::function<QString()> again; // how redo() does it once more
     };
     void add(const Plan &plan);
     void startNext();
-    void remember(const QString &label, const QList<transfer::Step> &steps);
+    void remember(const QString &label, const QList<transfer::Step> &steps, const std::function<QString()> &again);
+    static QString countOf(qsizetype n, const QString &one);
     transfer::Choice ask(const transfer::Conflict &c);
 
     QList<Plan> m_queue;
     QList<Plan> m_locked; // waiting for a password
     QList<Done> m_undo;
+    QList<Done> m_redo;
+    bool m_redoing = false; // remember() is being called for something redo() started
+    double m_rate = 0;
+    int m_left = -1;
+    std::atomic_bool m_paused{false};
     QFuture<void> m_future;
     bool m_running = false;
     double m_progress = -1;
