@@ -162,6 +162,9 @@ void Drives::repair(const QString &id)
 
 void Drives::noteReadOnly(const QString &id, const QString &path)
 {
+    // A disc image is opened read-only on purpose (driveimages.cpp): nothing to explain.
+    if (id.contains(QLatin1String("/block_devices/loop")))
+        return;
     QFile info(QStringLiteral("/proc/self/mountinfo"));
     if (!info.open(QIODevice::ReadOnly))
         return;

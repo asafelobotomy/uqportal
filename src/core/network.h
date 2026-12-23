@@ -34,6 +34,10 @@ class Network : public QObject {
     /// The question waiting for answer(): {kind: "password", message, user, domain, needUser,
     /// needDomain, canSave} or {kind: "choice", message, choices: [text]}; empty when none.
     Q_PROPERTY(QVariantMap question READ question NOTIFY questionChanged)
+    /// The folders connected before, newest first (servers.h): [{address, name, kind, icon}].
+    Q_PROPERTY(QVariantList servers READ servers NOTIFY serversChanged)
+    /// What the network announces, after lookNearby(): the same shape.
+    Q_PROPERTY(QVariantList nearby READ nearby NOTIFY nearbyChanged)
 
 public:
     explicit Network(QObject *parent = nullptr);
@@ -42,6 +46,12 @@ public:
     QVariantList list() const { return m_list; }
     QString working() const { return m_working; }
     QVariantMap question() const { return m_question; }
+    QVariantList servers() const;
+    QVariantList nearby() const { return m_nearby; }
+    Q_INVOKABLE void forget(const QString &address);
+    /// Asks gvfs what is on the network (network:///); `nearby` changes when it has answered.
+    Q_INVOKABLE void lookNearby();
+    void foundNearby(const QVariantList &found);
 
     /// Connects `address` (see network::address; or a row's id); `opened` carries the folder.
     Q_INVOKABLE void open(const QString &address);
@@ -61,6 +71,8 @@ signals:
     void changed();
     void workingChanged();
     void questionChanged();
+    void serversChanged();
+    void nearbyChanged();
     void opened(const QString &address, const QString &path);
     /// `error` is "" when the person cancelled a question: nothing to say.
     void failed(const QString &address, const QString &error);
@@ -75,6 +87,8 @@ private:
     QVariantList m_list;
     QString m_working;
     QVariantMap m_question;
+    QVariantList m_nearby;
+    bool m_looking = false;
 };
 
 } // namespace uqportal

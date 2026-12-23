@@ -3,6 +3,8 @@
 
 #include "network.h"
 
+#include "servers.h"
+
 #include <QDir>
 #include <QPointer>
 #include <QUrl>
@@ -240,8 +242,11 @@ void Network::finished(const QString &address, const QString &path, const QStrin
     refresh();
     if (path.isEmpty())
         emit failed(address, error);
-    else
+    else {
+        if (servers::remember(address))
+            emit serversChanged();
         emit opened(address, path);
+    }
 }
 
 void Network::disconnect(const QString &id)

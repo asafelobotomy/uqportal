@@ -13,6 +13,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeySequence>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <algorithm>
 
 namespace uqportal {
 
@@ -43,6 +46,43 @@ bool Opener::open(const QStringList &paths, const QString &mime) const
 {
     const QList<apps::Entry> list = mimeapps::appsFor(mime);
     return !list.isEmpty() && !paths.isEmpty() && run(list.first(), paths);
+}
+
+QVariantList Opener::allApps() const
+{
+    QList<apps::Entry> list;
+    for (const apps::Entry &e : mimeapps::installed())
+        // An app that takes no file (no %f, %u… in its Exec line) can't open one.
+        if (!e.hidden && !e.removed && e.exec.contains(QLatin1Char('%')))
+            list << e;
+    std::sort(list.begin(), list.end(), [](const apps::Entry &a, const apps::Entry &b) { return a.name.localeAwareCompare(b.name) < 0; });
+    QVariantList out;
+    for (const apps::Entry &e : std::as_const(list))
+        out << apps::toMap(e);
+    return out;
+}
+
+QString Opener::finder()
+{
+    return qEnvironmentVariableIsSet("UQPORTAL_BINDARU") ? qEnvironmentVariable("UQPORTAL_BINDARU")
+                                                         : QStandardPaths::findExecutable(QStringLiteral("bindaru-gui"));
+}
+
+QString Opener::findWords(const QString &mime, const QString &name)
+{
+    const QString ending = QFileInfo(name).suffix().toLower();
+    static const QRegularExpression plain(QStringLiteral("^[a-z0-9]{1,8}$"));
+    if (plain.match(ending).hasMatch())
+        return ending;
+    return mime.section(QLatin1Char('/'), -1).remove(QStringLiteral("x-")).remove(QStringLiteral("vnd.")).left(40);
+}
+
+bool Opener::findApp(const QString &mime, const QString &name) const
+{
+    const QString program = finder();
+    const QString words = findWords(mime, name);
+    return !program.isEmpty() && !words.isEmpty()
+        && execline::detach({program, QStringLiteral("--search"), words}, QDir::homePath(), {});
 }
 
 bool Opener::openWith(const QString &id, const QStringList &paths) const

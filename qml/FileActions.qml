@@ -66,6 +66,7 @@ Item {
         openWith.mime = Logic.sharedMime(sel);
         openWith.entries = openWith.mime === "" ? [] : App.opener.appsFor(openWith.mime);
         always.entries = openWith.entries.length > 1 ? openWith.entries : [];
+        sendTo.fill(sel, !pane.listed && !inArchive);
         actions.targets = sel.map(i => i.path);
         actions.entries = sel.length === 0 ? [] : App.opener.actionsFor(sel.map(i => i.mime), sel.map(i => i.isDir));
         const here = !!host.manager && !pane.listed;
@@ -320,6 +321,7 @@ Item {
             id: openWith
             property string mime
             title: "Open with"
+            readonly property bool keep: mime !== "" && acts.rows.length > 0 && !acts.rows[0].isDir && !acts.inArchive && !acts.pane.trash
             label: (e, index) => e.name + (index === 0 ? " (default)" : "")
             onPicked: e => acts.started(App.opener.openWith(e.id, acts.paths), e.name)
             // Below the apps: which of them opens this kind of file from now on.
@@ -332,6 +334,7 @@ Item {
                         acts.report("Couldn't make “" + e.name + "” the default app.");
                 }
             }
+            UqMenuItem { text: "Other app…"; visible: openWith.keep; height: visible ? implicitHeight : 0; onTriggered: more.otherApp(openWith.mime) }
         }
         AppsMenu {
             id: actions
@@ -341,6 +344,7 @@ Item {
             keysOf: more.keysOf
             onPicked: e => acts.started(App.opener.runAction(e.file, e.id, actions.targets), e.name)
         }
+        UqMenuItem { text: "Open as a drive"; visible: more.canOpenImage; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: App.drives.openImage(acts.paths[0]) }
         WindowsMenu { id: windows; acts: acts; reports: true }
         ProviderMenu { id: gitPicked; acts: acts }
         UqMenuItem { text: "Show what's inside"; visible: menu.archives && menu.one; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.browse() }
@@ -352,6 +356,7 @@ Item {
             title: "Compress"
             onPicked: e => acts.compress(e.name)
         }
+        SendMenu { id: sendTo; acts: acts }
         UqMenuItem { text: "Run"; visible: more.canRun; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.run(false) }
         UqMenuItem { text: "Run in terminal"; visible: more.canRun; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.run(true) }
         UqMenuItem { text: "Open terminal here"; keys: "Shift+F4"; visible: menu.fm && menu.oneDir && acts.shows("terminal"); height: visible ? implicitHeight : 0; enabled: visible; onTriggered: more.terminalHere(acts.paths[0]) }

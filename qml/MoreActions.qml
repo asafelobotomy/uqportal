@@ -2,6 +2,7 @@ import QtQml.Models
 import QtQuick
 import UqPortal
 import "logic.js" as Logic
+import "extras.js" as Extras
 
 // FileActions' Dolphin-style extras: Copy to… and Move to… (a typed folder, Tab completes),
 // Duplicate (a copy beside each), Make a link and Paste as link, Invert selection
@@ -87,6 +88,14 @@ Item {
     }
     function editKeys() { keysPopup.show(App.opener.allActions()); }
     function chooseEntries() { entriesPopup.open(); }
+    /// A disc image (.iso, .img) picked in the file manager: the disk service can show it as a drive.
+    readonly property bool canOpenImage: !!acts.host.manager && acts.rows.length === 1 && App.drives.available && !pane.listed && !acts.inArchive
+                                         && Extras.isDiscImage(acts.rows[0].mime, acts.rows[0].name)
+    function otherApp(mime) { appPick.show(acts.paths, mime, acts.rows[0].name); }
+    AppPick {
+        id: appPick
+        onOpened_: (ok, name) => acts.started(ok, name)
+    }
     MenuChoice { id: entriesPopup }
     function bookmark() {
         if (acts.inArchive)

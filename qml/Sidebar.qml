@@ -9,7 +9,7 @@ import "side.js" as Side
 // and Thunar share too, not Dolphin) and the drives. The place that holds the current folder is marked.
 // Drives come from the disk service (App.drives): one that isn't mounted yet is mounted (or
 // unlocked) by a click, and each has an eject button. Network folders and phones come from
-// App.network (gvfs): "Connect to…" asks for an address, and a question from the other computer
+// App.network (gvfs): "Network" asks for an address, and a question from the other computer
 // (password, "is this computer the right one") is asked here, by the window that started it.
 // Drives show how full they are; any place can be hidden from the list (right-click). The
 // file manager can show the folder tree instead (Folders, F7).

@@ -15,6 +15,7 @@
 #include "rowmodel.h"
 #include "views.h"
 #include "keeps.h"
+#include "sendto.h"
 #include "iconprovider.h"
 #include "thumbprovider.h"
 #include "places.h"
@@ -166,6 +167,13 @@ QObject *AppState::views()
     if (!m_views)
         m_views = new Views({}, this);
     return m_views;
+}
+
+QObject *AppState::sender()
+{
+    if (!m_sender)
+        m_sender = new Sender(this);
+    return m_sender;
 }
 
 QObject *AppState::keeps()

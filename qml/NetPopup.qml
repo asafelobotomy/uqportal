@@ -3,7 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import UqPortal
 
-// What connecting to a network folder needs from the person: the address (`askAddress`), then
+// The Network window: an address to connect to (`askAddress`), with what the network announces
+// and the folders connected before to pick from (NetPlaces.qml); then
 // whatever the other computer asks through App.network.question: a password (with a name and a
 // domain when it wants them, and "remember" when the keyring can keep it), or a choice such as
 // "this computer is new, log in anyway?". Closing it any other way cancels the connection.
@@ -20,6 +21,7 @@ Popup {
         then = thenFn;
         answered = false;
         address.text = "";
+        App.network.lookNearby();
         open();
         address.forceActiveFocus();
     }
@@ -84,7 +86,7 @@ Popup {
         spacing: Theme.gap
         Txt {
             Layout.fillWidth: true
-            text: pop.kind === "address" ? "Connect to a network folder" : pop.kind === "password" ? "Password needed" : "Before connecting"
+            text: pop.kind === "address" ? "Network" : pop.kind === "password" ? "Password needed" : "Before connecting"
             font.weight: Font.DemiBold
         }
         Txt {
@@ -98,16 +100,21 @@ Popup {
         Line {
             id: address
             visible: pop.kind === "address"
-            placeholderText: "sftp://name@computer/folder or smb://computer/share"
+            placeholderText: "sftp://name@computer/folder, smb://computer/share, ftp://, davs://, nfs://"
             Accessible.name: "Network address"
         }
         Txt {
             visible: pop.kind === "address"
             Layout.fillWidth: true
-            text: "sftp is for computers you reach with SSH, smb for Windows and NAS shares. A phone plugged in by USB shows up in the side list by itself."
+            text: "sftp is for computers you reach with SSH, smb for Windows and NAS shares, ftp for file servers, dav and davs for WebDAV (Nextcloud), nfs for Unix shares. A phone plugged in by USB shows up in the side list by itself."
             wrapMode: Text.Wrap
             muted: true
             small: true
+        }
+        NetPlaces {
+            visible: pop.kind === "address"
+            Layout.fillWidth: true
+            onPicked: a => { address.text = a; pop.confirm(); }
         }
         Line { id: user; visible: pop.kind === "password" && !!pop.q.needUser; placeholderText: "Name"; Accessible.name: "User name" }
         Line { id: domain; visible: pop.kind === "password" && !!pop.q.needDomain; placeholderText: "Domain"; Accessible.name: "Domain" }

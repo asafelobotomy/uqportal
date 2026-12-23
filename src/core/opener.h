@@ -20,6 +20,15 @@ public:
 
     /// The apps that open a file of type `mime`, the default first: [{id, name, icon}].
     Q_INVOKABLE QVariantList appsFor(const QString &mime) const;
+    /// Every app installed that takes files, by name, for "Other app…": [{id, name, comment, icon}].
+    Q_INVOKABLE QVariantList allApps() const;
+    /// Whether "Find an app" can look for one: uQ's package manager, bindaru, is installed
+    /// (`UQPORTAL_BINDARU` names another program, "" = not installed; for tests).
+    Q_INVOKABLE bool canFindApp() const { return !finder().isEmpty(); }
+    /// Opens bindaru with a search for apps that open `name` (a file of type `mime`).
+    Q_INVOKABLE bool findApp(const QString &mime, const QString &name) const;
+    /// What that search is for: the file's ending ("epub"), else the type's last word.
+    static QString findWords(const QString &mime, const QString &name);
     /// Opens `paths` (all of type `mime`) in the default app. False when there is none or it
     /// didn't start.
     Q_INVOKABLE bool open(const QStringList &paths, const QString &mime) const;
@@ -43,6 +52,7 @@ public:
     /// (or is F1–F12), and one key does one thing.
     Q_INVOKABLE QString setActionKeys(const QString &file, const QString &id, const QString &keys);
     static QString actionKeysFile();
+    static QString finder();
 
     /// Opens a terminal (terminal::find) in `folder`. False when none is installed or it didn't start.
     Q_INVOKABLE bool openTerminal(const QString &folder) const;
