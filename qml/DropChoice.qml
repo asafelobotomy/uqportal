@@ -14,7 +14,7 @@ Item {
 
     /// `copy` and `link`: what the drag itself proposed (the keys, where the desktop passes them on).
     function land(paths, target, copy, link) {
-        if (target.indexOf("recent:") === 0 || target.indexOf("changed:") === 0 || target.indexOf("archive:") === 0 || paths.length === 0)
+        if (target.indexOf("recent:") === 0 || target.indexOf("changed:") === 0 || target === "starred:" || target.indexOf("archive:") === 0 || paths.length === 0)
             return false;
         if (target === "trash:") {
             win.problem = App.jobs.trash(paths);

@@ -95,14 +95,14 @@ row=$((117 + 3 * 34))
 xdotool mousemove 420 $row click 3
 sleep 0.6
 shot actions-02-file-menu
-xdotool mousemove 490 465 click 1 # Duplicate
+xdotool mousemove 490 433 click 1 # Duplicate
 until_here "Sub b.jpg c.jpg notes (copy).txt notes.txt " "Duplicate didn't copy notes.txt beside itself"
 xdotool key ctrl+z
 until_here "$all" "Ctrl+Z didn't take the duplicate away"
 xdotool mousemove 420 $row click 1
 xdotool click 3
 sleep 0.6
-xdotool mousemove 490 497 click 1 # Make a link
+xdotool mousemove 490 465 click 1 # Make a link
 for _ in $(seq 25); do [ -L "$D/Link to notes.txt" ] && break; sleep 0.2; done
 [ "$(readlink "$D/Link to notes.txt" 2>/dev/null)" = "$D/notes.txt" ] || fail "Make a link made no link: $(listing)"
 xdotool key ctrl+z

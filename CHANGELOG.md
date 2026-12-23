@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.33.0] - 2026-12-23
+
+Finding and naming: the second set of gaps from the check against other file managers.
+
+- **Narrow a search by kind, date and size.** The funnel beside the search box (or Ctrl+Shift+F) opens a row with three choices: Folders, Documents, Pictures, Music, Videos or Archives; changed today, this week, this month or this year; and four sizes. They narrow what you typed, and with nothing typed they list everything of that sort in the folder and the folders below it. Closing the row takes the narrowing off.
+- **Saved searches.** "Saved searches" in that row keeps the search (its folder, words and narrowing) under a name of its own, such as "report in Documents, pictures, this week", and runs any saved one again. Forget removes one.
+- **Starred.** Star in the right-click menu marks a file or folder with a ★ and keeps it in a Starred place in the side list, which shows once something has a star. Remove star takes it off. A star goes with the path: a starred file that is renamed or moved loses it.
+- **More ways to rename several files** (F2 with more than one picked): Change case (lower, UPPER, Each Word, First letter), Add text before or after the name, and Add date, which puts the day each file was last changed before or after its name. The ending (.jpg) stays as it is, and as before the list shows every new name first.
+- **Sort by ending** (.jpg before .pdf) and **by when a thing was made** (View menu; a click on the Created column sorts by it too).
+- **Folders open in place in the list.** Each folder has a small arrow: a click on it, or Right on the keyboard, shows what it holds under it, a step in; Left closes it or goes to the folder a row is in. What is shown there is picked, opened, renamed and dragged like any row, and follows changes on disk. View › "Folders open in place in the list" turns the arrows off.
+- CI: `tests/gui/finding.sh` does all of this with a real pointer and keyboard; `tst_finding` checks the narrowing, the sorts, opened folders, stars and saved searches.
+
 ## [0.32.0] - 2026-12-23
 
 Everyday file work: ten things other file managers do that uQportal didn't, from a check against GNOME Files, Nemo, Thunar, COSMIC Files, Finder and Explorer.

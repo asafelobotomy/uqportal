@@ -23,7 +23,26 @@ Rectangle {
     readonly property bool recent: dialog.folder.indexOf("recent:") === 0 || dialog.folder.indexOf("changed:") === 0
     readonly property bool trash: dialog.folder === "trash:"
     /// Recent and the trash are lists in their own order (newest first), not sorted by a column.
-    readonly property bool listed: recent || trash
+    readonly property bool starredPlace: dialog.folder === "starred:"
+    readonly property bool listed: recent || trash || starredPlace
+    /// In the list a folder's arrow (or Right) opens it in place: not in a search or a list place.
+    readonly property bool branches: !grid && !listed && App.config.expand !== "false" && dialog.folder.charAt(0) === "/"
+                                     && folderModel.search === "" && !folderModel.narrowed
+    /// Right opens the folder the keyboard is on (or steps into an open one); Left closes it,
+    /// or goes to the folder a row sits in.
+    function branchKey(key, at) {
+        const it = folderModel.get(at);
+        if (!branches || !it.name)
+            return;
+        if (key === Qt.Key_Right && it.isDir && !it.open)
+            folderModel.setOpen(it.path, true);
+        else if (key === Qt.Key_Right && it.isDir && at + 1 < folderModel.count && folderModel.get(at + 1).depth > it.depth)
+            moveTo(at + 1, 0);
+        else if (key === Qt.Key_Left && it.isDir && it.open)
+            folderModel.setOpen(it.path, false);
+        else if (key === Qt.Key_Left && it.depth > 0)
+            moveTo(folderModel.parentRow(at), 0);
+    }
     readonly property bool thumbs: App.config.thumbnails !== "false"
     readonly property bool manager: !!dialog.host.manager
     /// The folder row files are being dragged over (-1: none); a drop goes into it.
@@ -63,7 +82,7 @@ Rectangle {
         switch (key) {
         case "type": return Columns.typeCell(App.fs.typeName(cell.it.mime || ""), !!cell.it.isLink, !!cell.it.broken);
         case "size": return Columns.sizeCell(Logic.formatSize(cell.it.size || 0, cell.isDir), cell.isDir, cell.it.count);
-        case "modified": return Logic.formatDate(listed ? cell.used : cell.it.modified, now);
+        case "modified": return Logic.formatDate(listed && !starredPlace ? cell.used : cell.it.modified, now);
         case "created": { const c = m.data(at, 271); return c > 0 ? Logic.formatDate(c, now) : "—"; }
         case "owner": return m.data(at, 272) || "";
         case "perms": return m.data(at, 273) || "";
@@ -173,7 +192,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.leftMargin: Theme.gapOut + 40
+        anchors.leftMargin: Theme.gapOut + 40 + (pane.branches ? 14 + Theme.gap - 6 : 0)
         anchors.rightMargin: Theme.gapOut + 10 + view.ScrollBar.vertical.room
         height: pane.grid ? 0 : 30
         visible: !pane.grid
@@ -288,7 +307,8 @@ Rectangle {
                 pane.moveTo(to, mods);
                 event.accepted = true;
             } else if (k === Qt.Key_Left || k === Qt.Key_Right) {
-                event.accepted = true; // nothing in the list, where a row is one file
+                pane.branchKey(k, at); // in the list a row is one file: the arrows open and close folders
+                event.accepted = true;
             } else if (k === Qt.Key_Backspace) {
                 pane.dialog.up();
                 event.accepted = true;
@@ -350,10 +370,12 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             muted: true
-            text: pane.folderModel.searching && pane.folderModel.search !== "" ? (pane.folderModel.searchInside ? "Looking in the folders below and inside files…" : "Looking in the folders below…")
+            text: pane.folderModel.searching && (pane.folderModel.search !== "" || pane.folderModel.narrowed) ? (pane.folderModel.searchInside ? "Looking in the folders below and inside files…" : "Looking in the folders below…")
                 : pane.folderModel.loading ? "Waiting for this folder to answer. A network drive that has gone away can take a while; pick another place meanwhile."
                 : pane.folderModel.error !== "" ? pane.folderModel.error
                 : pane.folderModel.search !== "" ? "Nothing here or below matches “" + pane.folderModel.search + "”."
+                : pane.folderModel.narrowed ? "Nothing here or below is of that kind, date and size."
+                : pane.starredPlace ? "Nothing is starred. Star a file or folder from its right-click menu."
                 : pane.trash ? "The trash is empty."
                 : pane.dialog.filter ? "No " + pane.dialog.filter.name + " in this folder."
                 : pane.dialog.pickFolder ? "No folders in here." : "This folder is empty."

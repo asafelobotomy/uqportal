@@ -30,6 +30,28 @@ Item {
             list.forceActiveFocus();
         }
     }
+    /// The row that narrows a search by kind, date and size (NarrowBar.qml), and its choices.
+    property bool narrowing: false
+    property string kind: ""
+    property string changed: ""
+    property string sized: ""
+    function toggleNarrow() {
+        narrowing = !narrowing;
+        if (!narrowing) {
+            kind = changed = sized = "";
+            list.forceActiveFocus();
+        }
+    }
+    /// Runs a saved search ({folder, text, kind, when, size}) here.
+    function runSearch(s) {
+        if (s.folder !== folder)
+            go(s.folder);
+        narrowing = true;
+        kind = s.kind;
+        changed = s.when;
+        sized = s.size;
+        host.setSearch(s.text);
+    }
     readonly property alias model: model
     readonly property var fs: App.fs
     readonly property var actions: host.actions
@@ -43,6 +65,8 @@ Item {
     /// The folder changed by go(), back() or forward().
     signal navigated()
     signal said(string problem)
+    /// A passing note for the bottom line (not a problem).
+    signal noted(string text)
     /// The list took the keyboard (a click in it, or a key): with two folders side by side, this
     /// one is now the one the window works on.
     signal focused()
@@ -60,6 +84,9 @@ Item {
         search: pane.filtering ? pane.filterText : pane.search
         searchBelow: !pane.filtering && App.config.search_below !== "false"
         searchInside: !pane.filtering && App.config.search_inside === "true"
+        kind: pane.narrowing ? pane.kind : ""
+        changed: pane.narrowing ? pane.changed : ""
+        sized: pane.narrowing ? pane.sized : ""
         onFolderChanged: { pane.clearSelection(); pane.askScanner(); pane.askDots(); }
         onModelAboutToBeReset: {
             if (pane.keep.length === 0)
@@ -207,7 +234,7 @@ Item {
         const rows = model.rowsOf(keep);
         for (let i = 0; i < rows.length; ++i) {
             // Only this folder's own files (a find below it isn't one of them).
-            if (rows[i] >= 0 && fs.parentOf(keep[i]) === folder) {
+            if (rows[i] >= 0 && (fs.parentOf(keep[i]) === folder || model.get(rows[i]).depth > 0)) {
                 s[rows[i]] = true;
                 last = rows[i];
             }
@@ -293,11 +320,24 @@ Item {
             onClicked: pane.host.actions.emptyTrash()
         }
     }
+    NarrowBar {
+        id: narrowBar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: trashBar.bottom
+        visible: pane.narrowing
+        pane: pane
+    }
+    // The Starred place follows the stars as they are given and taken.
+    Connections {
+        target: App.keeps
+        function onChanged() { if (pane.folder === "starred:") model.reload(); }
+    }
     // View › Folder columns: the folders above this one, to the list's left.
     ParentColumns {
         id: chainColumns
         anchors.left: parent.left
-        anchors.top: trashBar.bottom
+        anchors.top: narrowBar.bottom
         anchors.bottom: filterBar.top
         pane: pane
         active: pane.viewOf("view") === "columns"
@@ -307,7 +347,7 @@ Item {
         anchors.left: chainColumns.visible ? chainColumns.right : parent.left
         anchors.right: parent.right
         anchors.bottom: filterBar.top
-        anchors.top: trashBar.bottom
+        anchors.top: narrowBar.bottom
         dialog: pane
         folderModel: model
         onListFocusChanged: if (listFocus) pane.focused()

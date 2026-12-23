@@ -58,6 +58,10 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   place opens it; a copied picture or text pastes as a file; folders say how many things they
   hold; a right click on Back lists where you have been, and the path bar's arrows list the
   folders beside each step.
+- **Finding and naming**: the funnel beside the search box (Ctrl+Shift+F) narrows by kind, date and
+  size and keeps saved searches; Star keeps files in a Starred place; F2 on several files can change
+  case, add text or add each file's date; sort by ending or by when made; in the list a folder's
+  arrow (or Right) opens it in place.
 - **Tabs and windows**: uQportal opens on last time's tabs, Ctrl+Shift+T reopens a closed
   tab, a tab's right-click menu duplicates it, moves it to a new window or closes the others,
   and Ctrl+N opens another window.

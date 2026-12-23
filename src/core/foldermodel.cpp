@@ -18,7 +18,12 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(200);
     connect(&m_debounce, &QTimer::timeout, this, &FolderModel::reload);
-    connect(&m_watch, &QFileSystemWatcher::directoryChanged, this, &FolderModel::touched);
+    connect(&m_watch, &QFileSystemWatcher::directoryChanged, this, [this](const QString &dir) {
+        if (dir != m_folder && m_open.contains(dir))
+            loadBranch(dir);
+        else
+            touched();
+    });
     m_slowTimer.setSingleShot(true);
     m_slowTimer.setInterval(1500);
     connect(&m_slowTimer, &QTimer::timeout, this, [this] {
@@ -79,8 +84,8 @@ void FolderModel::startSearch()
     m_deep.clear();
     m_inside.clear();
     const bool local = m_folder.startsWith(QLatin1Char('/')) && !mounts::isSlow(m_folder);
-    if (m_searchBelow && m_search.size() >= 2 && local)
-        m_deepWatch.setFuture(searchBelow(m_folder, m_search, m_showHidden));
+    if (m_searchBelow && (m_search.size() >= 2 || (m_search.isEmpty() && m_narrow.any())) && local)
+        m_deepWatch.setFuture(searchBelow(m_folder, m_search, m_showHidden, 8, 500, m_narrow));
     if (m_searchInside && m_search.size() >= 3 && local)
         m_insideWatch.setFuture(inside::search(m_folder, m_search, m_showHidden, m_searchBelow ? 8 : 1));
     if (had)
@@ -95,7 +100,7 @@ QHash<int, QByteArray> FolderModel::roleNames() const
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
             {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}, {Line, "found"},
             {Group, "group"}, {Created, "created"}, {Owner, "owner"}, {Perms, "perms"}, {Game, "game"}, {Art, "art"},
-            {IsLink, "isLink"}, {Broken, "broken"}, {Target, "target"}, {Count, "count"}};
+            {IsLink, "isLink"}, {Broken, "broken"}, {Target, "target"}, {Count, "count"}, {Depth, "depth"}, {Open, "open"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -126,6 +131,8 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case Broken: return it.broken;
     case Target: return it.target;
     case Count: return it.count;
+    case Depth: return it.depth;
+    case Open: return it.dir && m_open.contains(it.path);
     case Game: return it.game;
     case Art: return it.art;
     }
@@ -143,6 +150,7 @@ void FolderModel::setFolder(const QString &folder)
     if (!m_watch.directories().isEmpty())
         m_watch.removePaths(m_watch.directories());
     m_folder = clean;
+    closeBranches();
     m_deepWatch.cancel();
     m_insideWatch.cancel();
     m_deep.clear();
@@ -366,12 +374,9 @@ void FolderModel::refilter(bool fresh)
     }
     QList<Item> shown;
     shown.reserve(m_sorted.size());
+    const QDateTime now = QDateTime::currentDateTime();
     for (const Item &it : std::as_const(m_sorted)) {
-        if (it.hidden && !m_showHidden && !m_search.startsWith(QLatin1Char('.')))
-            continue;
-        if (m_dirsOnly && !it.dir)
-            continue;
-        if (!it.dir && !matches(it.name, m_globRes))
+        if (!shows(it) || (m_narrow.any() && !narrow::passes(it, m_narrow, now)))
             continue;
         if (!m_search.isEmpty() && !(m_searchGlob.isValid() && !m_searchGlob.pattern().isEmpty()
                                          ? m_searchGlob.match(it.name).hasMatch()
@@ -381,7 +386,7 @@ void FolderModel::refilter(bool fresh)
     }
     // Finds below the folder come after its own, nearest folder first, in the order found.
     for (const Item &it : std::as_const(m_deep))
-        if ((!m_dirsOnly || it.dir) && (it.dir || matches(it.name, m_globRes)) && !m_search.isEmpty())
+        if ((!m_dirsOnly || it.dir) && (it.dir || matches(it.name, m_globRes)) && (!m_search.isEmpty() || m_narrow.any()))
             shown << it;
     // Then the files that hold the words: a file already listed gets its line, the rest follow.
     if (!m_search.isEmpty() && !m_inside.isEmpty()) {
@@ -391,10 +396,12 @@ void FolderModel::refilter(bool fresh)
         for (const Item &it : std::as_const(m_inside)) {
             if (const auto row = rows.constFind(it.path); row != rows.constEnd())
                 shown[*row].line = it.line;
-            else if (!m_dirsOnly && matches(it.name, m_globRes))
+            else if (!m_dirsOnly && matches(it.name, m_globRes) && (!m_narrow.any() || narrow::passes(it, m_narrow, now)))
                 shown << it;
         }
     }
+    if (!m_open.isEmpty() && m_search.isEmpty() && !m_narrow.any())
+        shown = withBranches(shown);
     m_fresh = fresh;
     beginResetModel();
     m_items = std::move(shown);
@@ -425,7 +432,8 @@ QVariantMap FolderModel::get(int row) const
             {QStringLiteral("thumb"), it.thumb},     {QStringLiteral("group"), it.group},
             {QStringLiteral("game"), it.game},       {QStringLiteral("art"), it.art},
             {QStringLiteral("isLink"), it.link},     {QStringLiteral("broken"), it.broken},
-            {QStringLiteral("target"), it.target},   {QStringLiteral("count"), it.count}};
+            {QStringLiteral("target"), it.target},   {QStringLiteral("count"), it.count},
+            {QStringLiteral("depth"), it.depth},     {QStringLiteral("open"), it.dir && m_open.contains(it.path)}};
 }
 
 } // namespace uqportal

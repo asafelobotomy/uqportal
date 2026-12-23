@@ -74,6 +74,7 @@ Window {
     function up() { pane.up(); }
     function focusList() { pane.focusList(); }
     function typeAhead(text) { top.typeAhead(text); }
+    function setSearch(text) { top.setSearch(text); }
     /// A passing note at the bottom (not a problem).
     function say(text) { jobBar.say(text); }
     function rowClicked(item) { problem = ""; }
@@ -347,6 +348,7 @@ Window {
                             search: index === win.current && !win.onRight ? win.searchText : ""
                             onFolderChanged: win.sync()
                             onSaid: problem => win.problem = problem
+                    onNoted: text => jobBar.say(text)
                             onNavigated: if (index === win.current && !win.onRight) win.clearBar()
                             onFocused: if (index === win.current && win.onRight) win.side(false)
                         }
@@ -368,6 +370,7 @@ Window {
                     host: win
                     search: win.onRight ? win.searchText : ""
                     onSaid: problem => win.problem = problem
+                    onNoted: text => jobBar.say(text)
                     onNavigated: if (win.onRight) win.clearBar()
                     onFocused: if (win.split && !win.onRight) win.side(true)
                 }

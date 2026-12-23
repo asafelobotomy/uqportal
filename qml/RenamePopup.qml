@@ -2,11 +2,11 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import UqPortal
-import "logic.js" as Logic
+import "naming.js" as Naming
 
-// Renames several things at once: swap a piece of text in every name, or number them after one
-// name. The list shows each old name and what it becomes as you type; nothing is renamed while
-// two would get one name or a name is taken. `ask` takes the things ([{name, path}]), the names
+// Renames several things at once: swap a piece of text in every name, number them after one
+// name, change the letters' case, or put some text or each one's date before or after the name. The list shows each old name and what it becomes as you type; nothing is renamed while
+// two would get one name or a name is taken. `ask` takes the things ([{name, path, modified}]), the names
 // already in the folder, and a function that does it and returns "" or why not.
 Popup {
     id: pop
@@ -15,21 +15,30 @@ Popup {
     property var run: null
     property string mode: "replace"
     property string problem
-    readonly property var plan: Logic.renamePlan(items.map(i => i.name), {
-        mode: mode, find: find.text, replace: put.text, pattern: pattern.text, start: start.text
+    /// "case": lower, upper, title or first. "add" and "date": after the name, not before it.
+    property string how: "lower"
+    property bool after: false
+    readonly property var plan: Naming.renamePlan(items.map(i => i.name), {
+        mode: mode, find: find.text, replace: put.text, pattern: pattern.text, start: start.text,
+        how: how, text: added.text, after: after, dates: items.map(i => i.modified || 0)
     }, taken)
-    readonly property string blocked: Logic.renameProblem(plan)
+    readonly property string blocked: Naming.renameProblem(plan)
+    function focusFirst() {
+        const f = mode === "replace" ? find : mode === "number" ? pattern : mode === "add" ? added : null;
+        if (f)
+            f.forceActiveFocus();
+    }
 
     function ask(things, names, fn) {
         items = things;
         taken = names;
         run = fn;
         problem = "";
-        find.text = put.text = "";
+        find.text = put.text = added.text = "";
         pattern.text = "";
         start.text = "1";
         open();
-        (mode === "replace" ? find : pattern).forceActiveFocus();
+        focusFirst();
     }
     function confirm() {
         if (blocked !== "")
@@ -41,7 +50,7 @@ Popup {
 
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(520, parent.width - 40)
+    width: Math.min(620, parent.width - 40)
     modal: true
     focus: true
     padding: Theme.gapOut
@@ -60,17 +69,28 @@ Popup {
         onClicked: {
             pop.mode = way;
             pop.problem = "";
-            (way === "replace" ? find : pattern).forceActiveFocus();
+            pop.focusFirst();
         }
+    }
+    component Side: Btn {
+        required property bool last
+        text: last ? "After the name" : "Before the name"
+        checkable: true
+        checked: pop.after === last
+        primary: checked
+        onClicked: pop.after = last
     }
 
     contentItem: ColumnLayout {
         spacing: Theme.gap
         Txt { text: "Rename " + pop.items.length + " items"; font.weight: Font.DemiBold }
-        RowLayout {
+        Flow {
+            Layout.fillWidth: true
             spacing: Theme.gap
-            Way { way: "replace"; text: "Replace text" }
-            Way { way: "number"; text: "Number them" }
+            Repeater {
+                model: Naming.WAYS
+                Way { required property var modelData; way: modelData[0]; text: modelData[1] }
+            }
         }
         RowLayout {
             visible: pop.mode === "replace"
@@ -114,6 +134,39 @@ Popup {
                 Keys.onReturnPressed: pop.confirm()
                 Keys.onEnterPressed: pop.confirm()
             }
+        }
+        RowLayout {
+            visible: pop.mode === "case"
+            Layout.fillWidth: true
+            spacing: Theme.gap
+            Repeater {
+                model: Naming.CASES
+                Btn {
+                    required property var modelData
+                    text: modelData[1]
+                    checkable: true
+                    checked: pop.how === modelData[0]
+                    primary: checked
+                    onClicked: pop.how = modelData[0]
+                }
+            }
+        }
+        RowLayout {
+            visible: pop.mode === "add" || pop.mode === "date"
+            Layout.fillWidth: true
+            spacing: Theme.gap
+            Field {
+                id: added
+                visible: pop.mode === "add"
+                Layout.fillWidth: true
+                placeholderText: "Text to add"
+                Accessible.name: "Text to add to each name"
+                Keys.onReturnPressed: pop.confirm()
+                Keys.onEnterPressed: pop.confirm()
+            }
+            Txt { visible: pop.mode === "date"; Layout.fillWidth: true; text: "The day each was last changed, as 2026-03-09"; muted: true; small: true; elide: Text.ElideRight }
+            Side { last: false }
+            Side { last: true }
         }
         ListView {
             Layout.fillWidth: true

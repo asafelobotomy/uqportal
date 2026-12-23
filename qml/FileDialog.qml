@@ -82,6 +82,7 @@ Window {
         return true;
     }
     function typeAhead(text) { top.typeAhead(text); }
+    function setSearch(text) { top.setSearch(text); }
     /// A click on a row. Many can be picked for Copy or Move to trash even when the app wants
     /// one; accept() says so then.
     function rowClicked(item) {
@@ -252,6 +253,7 @@ Window {
                 folder: win.req.startFolder
                 search: top.searchText
                 onSaid: problem => win.problem = problem
+                onNoted: text => jobBar.say(text)
                 onNavigated: {
                     win.problem = "";
                     win.replacing = "";

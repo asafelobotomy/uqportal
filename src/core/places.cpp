@@ -6,6 +6,8 @@
 #include "recent.h"
 #include "trash.h"
 
+#include <algorithm>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -44,6 +46,10 @@ QVariantList Fs::places() const
     QVariantList out;
     const QString h = home();
     out << place(QStringLiteral("Home"), h, QStringLiteral("user-home"), QStringLiteral("places"));
+    // Starred shows once something that is still there has a star.
+    const QStringList stars = starred::paths();
+    if (std::any_of(stars.cbegin(), stars.cend(), [](const QString &p) { return QFileInfo::exists(p); }))
+        out << place(QStringLiteral("Starred"), starred::kPlace, QStringLiteral("starred"), QStringLiteral("places"));
     out << place(QStringLiteral("Recent"), recent::kPlace, QStringLiteral("document-open-recent"), QStringLiteral("places"));
     out << place(QStringLiteral("Recent locations"), recentfolders::kPlace, QStringLiteral("folder-open-recent"), QStringLiteral("places"));
     out << place(QStringLiteral("Changed today"), changed::kToday, QStringLiteral("view-calendar-day"), QStringLiteral("places"));

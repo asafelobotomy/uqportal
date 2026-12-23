@@ -14,6 +14,7 @@
 #include "foldermodel.h"
 #include "rowmodel.h"
 #include "views.h"
+#include "keeps.h"
 #include "iconprovider.h"
 #include "thumbprovider.h"
 #include "places.h"
@@ -165,6 +166,13 @@ QObject *AppState::views()
     if (!m_views)
         m_views = new Views({}, this);
     return m_views;
+}
+
+QObject *AppState::keeps()
+{
+    if (!m_keeps)
+        m_keeps = new Keeps(this);
+    return m_keeps;
 }
 
 void AppState::reloadConfig()

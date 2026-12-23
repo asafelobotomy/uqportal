@@ -101,6 +101,11 @@ Rectangle {
         target: App.ops
         function onBookmarksChanged() { side.places = side.read(); }
     }
+    // Starred shows once something has a star.
+    Connections {
+        target: App.keeps
+        function onChanged() { side.places = side.read(); }
+    }
     Connections {
         target: App.fs
         function onHiddenPlacesChanged() {

@@ -20,6 +20,7 @@ Rectangle {
     color: Theme.surface
 
     function clearSearch() { search.text = ""; }
+    function setSearch(text) { search.text = text; }
     function focusSearch() { search.forceActiveFocus(); }
     function closeLocation() { locating = false; completions = []; }
     function clearAll() {
@@ -98,6 +99,16 @@ Rectangle {
                 Keys.onDownPressed: bar.dialog.focusList()
                 Keys.onReturnPressed: bar.dialog.accept()
                 Keys.onEnterPressed: bar.dialog.accept()
+            }
+            Btn {
+                parent: bar.compact ? navRow : titleRow
+                objectName: "narrowBtn"
+                iconName: "view-filter"
+                checked: !!bar.dialog.viewPane && bar.dialog.viewPane.narrowing
+                ToolTip.text: "Narrow by kind, date and size; saved searches (Ctrl+Shift+F)"
+                Accessible.name: "Narrow the search"
+                onClicked: bar.dialog.viewPane.toggleNarrow()
+                Shortcut { sequence: "Ctrl+Shift+F"; onActivated: bar.dialog.viewPane.toggleNarrow() }
             }
             Btn {
                 id: viewBtn

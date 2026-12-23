@@ -35,7 +35,7 @@ Item {
             return false;
         const kept = win.files.session();
         let list = kept.tabs ? Array.from(kept.tabs) : [];
-        const ok = f => typeof f === "string" && (f === "recent:" || f === "recent:folders" || f === "trash:" || f === "changed:today" || f === "changed:yesterday"
+        const ok = f => typeof f === "string" && (f === "recent:" || f === "recent:folders" || f === "trash:" || f === "changed:today" || f === "changed:yesterday" || f === "starred:"
             || f.charAt(0) === "/" && (App.fs.isSlow(f) || App.fs.isDir(f)));
         list = list.filter(ok);
         if (list.length === 0)
