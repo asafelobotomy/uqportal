@@ -92,7 +92,7 @@ Item {
     function paste() {
         const f = clip.files();
         if (f.paths.length === 0)
-            return;
+            return daily.pasteContent();
         if (asAdmin)
             sudo(f.cut ? "move" : "copy", [pane.folder].concat(f.paths));
         else
@@ -307,6 +307,7 @@ Item {
     PropsPopup { id: props; owner: acts.host.manager ? acts : null }
     SpecialMenus { id: special; acts: acts }
     MoreActions { id: more; acts: acts }
+    Everyday { id: daily; acts: acts }
     ConflictPopup {}
 
     // What is right-clicked: the picked items (`menu`), or the folder itself on empty space
@@ -390,7 +391,7 @@ Item {
             title: "New from template"
             onPicked: e => acts.newFile(e)
         }
-        UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: acts.clip.hasFiles && acts.canChange; onTriggered: acts.paste() }
+        UqMenuItem { text: "Paste"; keys: "Ctrl+V"; enabled: (acts.clip.hasFiles || acts.clip.hasContent) && acts.canChange; onTriggered: acts.paste() }
         UqMenuItem { text: "Paste as link"; visible: folderMenu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.clip.hasFiles && acts.mine; onTriggered: more.pasteLink() }
         UqMenuItem {
             text: acts.jobs.undoLabel === "" ? "Undo" : "Undo " + acts.jobs.undoLabel.charAt(0).toLowerCase() + acts.jobs.undoLabel.slice(1)
@@ -400,6 +401,7 @@ Item {
             enabled: visible
             onTriggered: acts.undo()
         }
+        UqMenuItem { text: daily.redoText; keys: "Ctrl+Shift+Z"; visible: text !== ""; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: daily.redo() }
         MenuSeparator {}
         // The folder's own right-click entries (kyko's "Open in kyko", oysterAV's scan).
         AppsMenu {

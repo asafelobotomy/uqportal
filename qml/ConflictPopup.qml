@@ -5,7 +5,7 @@ import UqPortal
 import "logic.js" as Logic
 
 // A copy or move met a name that is already in the folder (App.jobs.conflict): Replace (the old
-// one goes to the trash), Keep both ("x (copy).txt") or Skip, for this one or for the rest of
+// one goes to the trash), Keep both ("x (copy).txt"), Skip, or for two folders Merge, for this one or for the rest of
 // the job. Esc stops the job. Nothing is ever replaced without this question.
 Popup {
     id: pop
@@ -18,7 +18,8 @@ Popup {
         if (asking) {
             all.checked = false;
             open();
-            keep.forceActiveFocus();
+            // Once the buttons are laid out: Merge only shows for two folders.
+            Qt.callLater(() => (pop.c.merge ? merge : keep).forceActiveFocus());
         } else {
             close();
         }
@@ -87,7 +88,10 @@ Popup {
             Item { Layout.fillWidth: true }
             Btn { text: "Skip"; onClicked: pop.pick("skip") }
             Btn { text: "Replace"; onClicked: pop.pick("replace") }
-            Btn { id: keep; text: "Keep both"; primary: true; onClicked: pop.pick("keep") }
+            Btn { id: keep; text: "Keep both"; primary: !pop.c.merge; onClicked: pop.pick("keep") }
+            // Folder meets folder: what is coming goes into the one here; a file in it that
+            // is already there asks again.
+            Btn { id: merge; visible: !!pop.c.merge; text: "Merge"; primary: true; onClicked: pop.pick("merge") }
         }
     }
 }

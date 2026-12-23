@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.32.0] - 2026-12-23
+
+Everyday file work: ten things other file managers do that uQportal didn't, from a check against GNOME Files, Nemo, Thunar, COSMIC Files, Finder and Explorer.
+
+- **Links are marked.** A link carries a small arrow on its icon, says "Link to …" in the Type column, and the card on hover says where it points. A link that leads nowhere has a red mark and reads "Broken link".
+- **Redo** (Ctrl+Shift+Z or Ctrl+Y, and in the right-click menu): what Ctrl+Z took back is done again, be it a copy, a move, a rename, a new file or folder, or a move to the trash. Doing something new clears it, as everywhere.
+- **What you paste is picked.** In the file manager, files just pasted, duplicated, linked or unpacked are selected and brought into view, so in a full folder you see where they went.
+- **A copy says how fast it goes and how long it still needs** ("2.5 MB/s · about 2 minutes left"), and has **Pause** beside Stop.
+- **Folders merge.** A folder pasted or dropped where a folder of its name is already offers Merge: what is coming goes into the one there, a file that is in both is asked about on its own, and "do the same for the others" for files never replaces a folder. A moved folder that ends up empty goes to the trash, so Ctrl+Z puts everything back.
+- **You choose what a drag does.** Ctrl copies, Shift moves and Ctrl+Shift links, where the desktop passes the keys on. A drag with the right mouse button asks when you let go: Move here, Copy here, Link here or Cancel.
+- **A drag opens folders on its way.** Rest it on a folder for a moment and the folder opens; rest it on a tab or a place in the side list and that shows, so a file can be carried down into a folder inside.
+- **Paste a copied picture or text as a file**: with no files on the clipboard, Ctrl+V makes "Pasted picture.png" or "Pasted text.txt" (Ctrl+Z takes it back).
+- **Folders say how many things they hold** in the Size column ("12 items"). Not on network drives, where each look costs a round trip.
+- **Back and Forward have a list**: a right click or a long press shows the places before (or after), and one click goes several steps. **The arrows in the path bar** list the folders beside each step.
+- CI: `tests/gui/everyday.sh` does all of this with a real pointer and keyboard; `tst_everyday` checks Redo, merging, pausing and the link facts.
+
 ## [0.31.2] - 2026-12-22
 
 - **Text from outside, such as a file name, is shown as plain text.** Before, text written like a web page could make the app load a picture from the internet.

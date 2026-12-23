@@ -157,6 +157,7 @@ Item {
                 }
                 Repeater {
                     model: !tip.item ? [] : [
+                        tip.item.broken ? "Broken link to " + tip.item.target : tip.item.isLink ? "Link to " + Logic.tilde(tip.item.target, App.fs.home) : "",
                         tip.item.isDir ? Logic.countText(tip.facts.items, tip.facts.more)
                             : [App.fs.typeName(tip.item.mime), Logic.formatSize(tip.item.size, false)].filter(s => s).join(" · "),
                         tip.facts.width ? tip.facts.width + " × " + tip.facts.height + " pixels" : "",

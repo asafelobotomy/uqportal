@@ -28,7 +28,9 @@ struct Step {
     QDateTime modified; // Copied: and when it was last changed
 };
 
-enum class Action { Replace, KeepBoth, Skip, Cancel };
+/// Merge is for a folder meeting a folder: what is in the one coming goes into the one there,
+/// each thing like a paste of its own. For anything else it means KeepBoth.
+enum class Action { Replace, KeepBoth, Skip, Cancel, Merge };
 
 /// A name that is already in the folder.
 struct Conflict {
@@ -36,6 +38,7 @@ struct Conflict {
     QString source;
     QString target;
     bool dir = false;
+    bool merge = false; // both are folders: they can be merged
     qint64 sourceSize = 0, targetSize = 0;
     QDateTime sourceTime, targetTime;
     int left = 0; // how many more items come after this one

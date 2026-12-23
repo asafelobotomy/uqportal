@@ -31,6 +31,10 @@ struct FileItem {
     QDateTime created;  // when it was made, where the filesystem knows (else invalid)
     uint ownerId = 0;
     int perms = 0;      // QFile::Permissions bits
+    bool link = false;  // a symbolic link
+    bool broken = false; // … to something that isn't there
+    QString target;     // … and what it says it points to, as written
+    int count = -1;     // a folder: how many things are in it (hidden ones too); -1 when not looked
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and
@@ -66,6 +70,7 @@ QString permsText(int perms);
 
 /// One entry, the way the list shows it. `cheap` looks at the name only for the file type (for
 /// very big folders), else at the contents too when the name doesn't tell.
-FileItem readItem(const QFileInfo &fi, bool cheap);
+/// With `counting` a folder is opened to count what it holds (FileItem::count).
+FileItem readItem(const QFileInfo &fi, bool cheap, bool counting = false);
 
 } // namespace uqportal

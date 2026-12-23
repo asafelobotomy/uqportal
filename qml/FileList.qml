@@ -61,8 +61,8 @@ Rectangle {
     function cellText(key, cell) {
         const m = folderModel, at = m.index(cell.file, 0);
         switch (key) {
-        case "type": return App.fs.typeName(cell.it.mime || "");
-        case "size": return Logic.formatSize(cell.it.size || 0, cell.isDir);
+        case "type": return Columns.typeCell(App.fs.typeName(cell.it.mime || ""), !!cell.it.isLink, !!cell.it.broken);
+        case "size": return Columns.sizeCell(Logic.formatSize(cell.it.size || 0, cell.isDir), cell.isDir, cell.it.count);
         case "modified": return Logic.formatDate(listed ? cell.used : cell.it.modified, now);
         case "created": { const c = m.data(at, 271); return c > 0 ? Logic.formatDate(c, now) : "—"; }
         case "owner": return m.data(at, 272) || "";
@@ -103,7 +103,7 @@ Rectangle {
         const picked = dialog.selected[row] ? dialog.selectedRows() : [row];
         return picked.map(r => Logic.fileUri(folderModel.get(r).path)).join("\r\n");
     }
-    function startDrag(row) { Qt.callLater(dragSource.run, dragUris(row)); }
+    function startDrag(row, asks) { Qt.callLater(dragSource.run, dragUris(row), !!asks); }
     /// The folder row at a point of this pane, or -1.
     function folderRowAt(x, y) {
         const r = fileAt(x, y);
@@ -127,12 +127,26 @@ Rectangle {
         keys: ["text/uri-list"]
         onPositionChanged: drag => pane.dropRow = pane.manager && !pane.trash ? pane.folderRowAt(drag.x, drag.y) : -1
         onExited: pane.dropRow = -1
+        // A drag that rests on a folder opens it, so it can go on to a folder inside.
+        Timer {
+            objectName: "spring"
+            interval: 900
+            running: pane.dropRow >= 0
+            property int row: pane.dropRow
+            onRowChanged: if (running) restart()
+            onTriggered: {
+                const it = pane.folderModel.get(pane.dropRow);
+                pane.dropRow = -1;
+                if (it.isDir)
+                    pane.dialog.go(it.path);
+            }
+        }
         onDropped: drop => {
             const row = pane.manager && !pane.trash ? pane.folderRowAt(drop.x, drop.y) : -1;
             pane.dropRow = -1;
             const paths = Logic.pathsFromUris(drop.urls.map(u => u.toString()));
             const onto = row >= 0 ? pane.folderModel.get(row).path : "";
-            if (paths.length > 0 && pane.dialog.dropped(paths, onto, drop.proposedAction === Qt.CopyAction))
+            if (paths.length > 0 && pane.dialog.dropped(paths, onto, drop.proposedAction === Qt.CopyAction, drop.proposedAction === Qt.LinkAction))
                 drop.acceptProposedAction();
         }
     }
@@ -141,12 +155,15 @@ Rectangle {
     // after the drop), so nothing that changes meanwhile can cancel it.
     Item {
         id: dragSource
-        Drag.supportedActions: pane.manager ? Qt.CopyAction | Qt.MoveAction : Qt.CopyAction
-        function run(uris) {
+        Drag.supportedActions: pane.manager ? Qt.CopyAction | Qt.MoveAction | Qt.LinkAction : Qt.CopyAction
+        /// `asks`: dragged with the right button, so the file manager it lands in asks what to do.
+        function run(uris, asks) {
             Drag.mimeData = { "text/uri-list": uris };
+            App.clipboard.dragAsks = asks && pane.manager;
             Drag.active = true;
             Drag.startDrag(Drag.supportedActions);
             Drag.active = false;
+            App.clipboard.dragAsks = false;
         }
     }
 

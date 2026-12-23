@@ -69,8 +69,8 @@ Window {
     palette.light: Theme.overlay
 
     function go(path) { pane.go(path); }
-    function back() { pane.back(); }
-    function forward() { pane.forward(); }
+    function back(steps) { pane.back(steps); }
+    function forward(steps) { pane.forward(steps); }
     function up() { pane.up(); }
     function focusList() { pane.focusList(); }
     function typeAhead(text) { top.typeAhead(text); }
@@ -93,17 +93,7 @@ Window {
     }
     /// Files let go over the list: into the folder row under them, else into this folder. They
     /// move within a drive and copy to another one, or copy when Ctrl is held.
-    function dropped(paths, onto, copy) {
-        const target = onto !== "" && paths.indexOf(onto) < 0 ? onto : folder;
-        if (target.indexOf("recent:") === 0 || target.indexOf("changed:") === 0 || target.indexOf("archive:") === 0 || paths.length === 0)
-            return false;
-        if (target === "trash:") {
-            problem = App.jobs.trash(paths);
-            return true;
-        }
-        App.jobs.transfer(paths, target, !copy && fs.sameDrive(paths[0], target));
-        return true;
-    }
+    function dropped(paths, onto, copy, link) { return drops.land(paths, onto !== "" && paths.indexOf(onto) < 0 ? onto : folder, copy, !!link); }
     /// For Logic's titles and path buttons: the network place `folder` is in.
     function net(folder) { return App.network.placeFor(folder); }
     /// Enter in the location or the search box.
@@ -243,6 +233,7 @@ Window {
 
     ListModel { id: tabs }
     TabSession { id: session; win: win; tabs: tabs; panes: panes }
+    DropChoice { id: drops; win: win }
 
     Shortcut { sequences: [StandardKey.Cancel]; onActivated: top.clearAll() }
     Shortcut { sequence: "Ctrl+L"; onActivated: top.openLocation(win.folder === fs.home ? "~/" : win.folder + "/") }
@@ -297,11 +288,11 @@ Window {
             onClosed: i => win.closeTab(i)
             onMenuAsked: i => session.openMenu(i)
             onAdded: win.newTab()
-            onDropped: (i, urls, copy) => {
+            onDropped: (i, urls, copy, link) => {
                 const paths = Logic.pathsFromUris(urls);
                 const onto = panes.itemAt(i).folder;
                 if (paths.length > 0 && paths.indexOf(onto) < 0)
-                    win.dropped(paths, onto, copy);
+                    win.dropped(paths, onto, copy, link);
             }
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Theme.border, 0.5) }
@@ -323,7 +314,7 @@ Window {
                 tabs: true
                 canTree: true
                 onPickedTab: path => win.openTab(path)
-                onDropped: (paths, onto, copy) => win.dropped(paths, onto, copy)
+                onDropped: (paths, onto, copy, link) => win.dropped(paths, onto, copy, link)
                 onPicked: path => win.go(path)
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }
             }

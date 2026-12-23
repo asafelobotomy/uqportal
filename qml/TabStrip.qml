@@ -15,7 +15,7 @@ Rectangle {
     signal closed(int index)
     signal added()
     signal menuAsked(int index)
-    signal dropped(int index, var urls, bool copy)
+    signal dropped(int index, var urls, bool copy, bool link)
 
     implicitHeight: 38
     color: Theme.surface
@@ -88,9 +88,11 @@ Rectangle {
                     anchors.fill: parent
                     keys: ["text/uri-list"]
                     onDropped: drop => {
-                        strip.dropped(tab.index, drop.urls.map(u => u.toString()), drop.proposedAction === Qt.CopyAction);
+                        strip.dropped(tab.index, drop.urls.map(u => u.toString()), drop.proposedAction === Qt.CopyAction, drop.proposedAction === Qt.LinkAction);
                         drop.acceptProposedAction();
                     }
+                    // A drag that rests on a tab shows it, so the files can go on into a folder there.
+                    Timer { interval: 700; running: dropHere.containsDrag && !tab.shown; onTriggered: strip.picked(tab.index) }
                 }
                 UqPick {
                     anchors.fill: parent

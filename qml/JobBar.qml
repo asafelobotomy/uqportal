@@ -3,9 +3,10 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import UqPortal
 import "logic.js" as Logic
+import "work.js" as Work
 
 // The strip above the dialog's bottom while a copy or move runs (App.jobs): what it is doing, how
-// far it is, how many more wait, and Stop. After a job it says what was skipped, for a moment.
+// far it is, how fast and how long still, how many more wait, Pause and Stop. After a job it says what was skipped, for a moment.
 Rectangle {
     id: bar
     readonly property var jobs: App.jobs
@@ -80,12 +81,26 @@ Rectangle {
             muted: true
         }
         Txt {
+            objectName: "pace"
+            visible: text !== ""
+            text: bar.jobs.busy ? Work.paceText(bar.jobs.rate, bar.jobs.secondsLeft, bar.jobs.paused) : ""
+            small: true
+            muted: true
+        }
+        Txt {
             visible: text !== ""
             text: bar.jobs.busy ? Logic.waitingText(bar.jobs.waiting) : ""
             small: true
             muted: true
         }
         Item { visible: !bar.jobs.busy; Layout.fillWidth: true }
+        Btn {
+            visible: bar.jobs.busy
+            implicitHeight: 26
+            text: bar.jobs.paused ? "Go on" : "Pause"
+            Accessible.name: bar.jobs.paused ? "Go on with the copy" : "Pause the copy"
+            onClicked: bar.jobs.paused = !bar.jobs.paused
+        }
         Btn {
             visible: bar.jobs.busy
             implicitHeight: 26

@@ -94,7 +94,8 @@ QHash<int, QByteArray> FolderModel::roleNames() const
 {
     return {{Name, "name"}, {Path, "path"},   {IsDir, "isDir"},     {Size, "size"},    {Modified, "modified"},
             {Icon, "iconName"}, {Mime, "mime"},   {IsImage, "isImage"}, {Hidden, "hidden"}, {Thumb, "thumb"}, {Used, "used"}, {Where, "where"}, {Line, "found"},
-            {Group, "group"}, {Created, "created"}, {Owner, "owner"}, {Perms, "perms"}, {Game, "game"}, {Art, "art"}};
+            {Group, "group"}, {Created, "created"}, {Owner, "owner"}, {Perms, "perms"}, {Game, "game"}, {Art, "art"},
+            {IsLink, "isLink"}, {Broken, "broken"}, {Target, "target"}, {Count, "count"}};
 }
 
 QVariant FolderModel::data(const QModelIndex &index, int role) const
@@ -121,6 +122,10 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case Created: return it.created.isValid() ? double(it.created.toMSecsSinceEpoch()) : 0.0;
     case Owner: return ownerName(it.ownerId);
     case Perms: return permsText(it.perms);
+    case IsLink: return it.link;
+    case Broken: return it.broken;
+    case Target: return it.target;
+    case Count: return it.count;
     case Game: return it.game;
     case Art: return it.art;
     }
@@ -418,7 +423,9 @@ QVariantMap FolderModel::get(int row) const
             {QStringLiteral("icon"), it.icon},       {QStringLiteral("mime"), it.mime},
             {QStringLiteral("isImage"), it.mime.startsWith(QLatin1String("image/"))},
             {QStringLiteral("thumb"), it.thumb},     {QStringLiteral("group"), it.group},
-            {QStringLiteral("game"), it.game},       {QStringLiteral("art"), it.art}};
+            {QStringLiteral("game"), it.game},       {QStringLiteral("art"), it.art},
+            {QStringLiteral("isLink"), it.link},     {QStringLiteral("broken"), it.broken},
+            {QStringLiteral("target"), it.target},   {QStringLiteral("count"), it.count}};
 }
 
 } // namespace uqportal

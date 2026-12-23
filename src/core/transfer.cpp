@@ -155,6 +155,7 @@ Conflict describe(const QFileInfo &src, const QString &dest, int left)
     c.source = src.absoluteFilePath();
     c.target = dest;
     c.dir = dst.isDir();
+    c.merge = c.dir && !dst.isSymLink() && src.isDir() && !src.isSymLink();
     c.sourceSize = src.isDir() ? -1 : src.size();
     c.targetSize = dst.isDir() ? -1 : dst.size();
     c.sourceTime = src.lastModified();
@@ -277,92 +278,138 @@ Result copyAs(const QString &path, const QString &folder, const QString &name, c
     return r;
 }
 
+namespace {
+
+/// What one run() carries from item to item.
+struct Run {
+    bool move;
+    const Hooks &hooks;
+    Result r;
+    qint64 total = 0, done = 0;
+    QStringList failed;
+    // "Do the same for the others", kept apart for folders meeting folders and for the rest:
+    // Replace chosen for every file must never throw away a whole folder further on.
+    Choice forDirs, forFiles;
+    bool haveDirs = false, haveFiles = false;
+};
+
+bool place(Run &run, const QString &p, const QString &target, int left, bool top);
+
+/// Folder `from` meets folder `dest` and they are merged: each thing in `from` goes into `dest`
+/// like a paste of its own (a clash inside asks again). A moved folder that ends up empty goes
+/// to the trash, so Undo can put it back before its things. False when the job was stopped.
+bool mergeInto(Run &run, const QString &from, const QString &dest)
+{
+    const QStringList names = QDir(from).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDir::Name);
+    for (qsizetype i = 0; i < names.size(); ++i)
+        if (!place(run, from + QLatin1Char('/') + names.at(i), dest, int(names.size() - i - 1), false))
+            return false;
+    if (run.move && QDir(from).isEmpty()) {
+        QString inTrash;
+        if (trashItem(from, &inTrash))
+            run.r.steps.append({Step::Trashed, from, inTrash, -1, {}});
+    }
+    return true;
+}
+
+/// Puts `p` into `target`. False when the whole job is to stop (cancelled).
+bool place(Run &run, const QString &p, const QString &target, int left, bool top)
+{
+    Result &r = run.r;
+    if (isCancelled(run.hooks)) {
+        r.cancelled = true;
+        return false;
+    }
+    const QFileInfo fi(p);
+    if (!present(p)) {
+        run.failed << fi.fileName();
+        return true;
+    }
+    const QString src = fi.isSymLink() ? fi.absoluteFilePath() : fi.canonicalFilePath();
+    const bool realDir = fi.isDir() && !fi.isSymLink();
+    // A folder can't go inside itself.
+    if (realDir && (target == src || target.startsWith(src + QLatin1Char('/')))) {
+        run.failed << fi.fileName();
+        return true;
+    }
+    const bool sameFolder = top && QDir(fi.absolutePath()).canonicalPath() == target;
+    // Moving something to where it already is does nothing.
+    if (run.move && sameFolder)
+        return true;
+    QString name = fi.fileName();
+    QString dest = target + QLatin1Char('/') + name;
+    if (present(dest)) {
+        const QFileInfo there(dest);
+        const bool bothDirs = realDir && there.isDir() && !there.isSymLink();
+        Choice &standing = bothDirs ? run.forDirs : run.forFiles;
+        bool &have = bothDirs ? run.haveDirs : run.haveFiles;
+        // A copy made beside its original is a duplicate: nothing to ask.
+        Choice c;
+        if (!sameFolder && have)
+            c = standing;
+        else if (!sameFolder && run.hooks.ask)
+            c = run.hooks.ask(describe(fi, dest, left));
+        if (c.all) {
+            standing = c;
+            have = true;
+        }
+        if (c.action == Action::Cancel) {
+            r.cancelled = true;
+            return false;
+        }
+        if (c.action == Action::Skip) {
+            ++r.skipped;
+            return true;
+        }
+        if (c.action == Action::Merge && bothDirs)
+            return mergeInto(run, p, dest);
+        if (c.action == Action::Replace) {
+            QString inTrash;
+            // Replacing a folder with something from inside it would trash the source too.
+            if (src.startsWith(dest + QLatin1Char('/')) || !trashItem(dest, &inTrash)) {
+                run.failed << name;
+                return true;
+            }
+            r.steps.append({Step::Trashed, dest, inTrash, -1, {}});
+        } else {
+            name = freeName(target, name);
+            dest = target + QLatin1Char('/') + name;
+        }
+    }
+    if (run.hooks.progress)
+        run.hooks.progress(run.done, run.total, fi.fileName());
+    const bool ok = run.move ? moveItem(p, dest, run.hooks, &run.done, run.total)
+                             : copyItem(p, dest, run.hooks, &run.done, run.total);
+    if (!ok) {
+        if (isCancelled(run.hooks)) {
+            r.cancelled = true;
+            return false;
+        }
+        run.failed << fi.fileName();
+        return true;
+    }
+    const QFileInfo made(dest);
+    r.steps.append({run.move ? Step::Moved : Step::Copied, p, dest, made.isFile() ? made.size() : -1, made.lastModified()});
+    return true;
+}
+
+} // namespace
+
 Result run(const QStringList &paths, const QString &folder, bool move, const Hooks &hooks)
 {
-    Result r;
+    Run run{move, hooks, {}, 0, 0, {}, {}, {}, false, false};
     if (!QFileInfo(folder).isDir() || !QFileInfo(folder).isWritable()) {
-        r.error = QStringLiteral("You can't put files in this folder.");
-        return r;
+        run.r.error = QStringLiteral("You can't put files in this folder.");
+        return run.r;
     }
     const QString target = QDir(folder).canonicalPath();
-    qint64 total = 0, done = 0;
     for (const QString &p : paths)
-        total += sizeOf(p);
-    QStringList failed;
-    Choice standing;
-    bool haveStanding = false;
-    for (int i = 0; i < paths.size(); ++i) {
-        if (isCancelled(hooks)) {
-            r.cancelled = true;
+        run.total += sizeOf(p);
+    for (int i = 0; i < paths.size(); ++i)
+        if (!place(run, paths.at(i), target, int(paths.size()) - i - 1, true))
             break;
-        }
-        const QString &p = paths.at(i);
-        const QFileInfo fi(p);
-        if (!present(p)) {
-            failed << fi.fileName();
-            continue;
-        }
-        const QString src = fi.isSymLink() ? fi.absoluteFilePath() : fi.canonicalFilePath();
-        // A folder can't go inside itself.
-        if (fi.isDir() && !fi.isSymLink() && (target == src || target.startsWith(src + QLatin1Char('/')))) {
-            failed << fi.fileName();
-            continue;
-        }
-        const bool sameFolder = QDir(fi.absolutePath()).canonicalPath() == target;
-        // Moving something to where it already is does nothing.
-        if (move && sameFolder)
-            continue;
-        QString name = fi.fileName();
-        QString dest = target + QLatin1Char('/') + name;
-        if (present(dest)) {
-            // A copy made beside its original is a duplicate: nothing to ask.
-            Choice c;
-            if (!sameFolder && haveStanding)
-                c = standing;
-            else if (!sameFolder && hooks.ask)
-                c = hooks.ask(describe(fi, dest, int(paths.size()) - i - 1));
-            if (c.all) {
-                standing = c;
-                haveStanding = true;
-            }
-            if (c.action == Action::Cancel) {
-                r.cancelled = true;
-                break;
-            }
-            if (c.action == Action::Skip) {
-                ++r.skipped;
-                continue;
-            }
-            if (c.action == Action::Replace) {
-                QString inTrash;
-                // Replacing a folder with something from inside it would trash the source too.
-                if (src.startsWith(dest + QLatin1Char('/')) || !trashItem(dest, &inTrash)) {
-                    failed << name;
-                    continue;
-                }
-                r.steps.append({Step::Trashed, dest, inTrash, -1, {}});
-            } else {
-                name = freeName(target, name);
-                dest = target + QLatin1Char('/') + name;
-            }
-        }
-        if (hooks.progress)
-            hooks.progress(done, total, fi.fileName());
-        const bool ok = move ? moveItem(p, dest, hooks, &done, total) : copyItem(p, dest, hooks, &done, total);
-        if (!ok) {
-            if (isCancelled(hooks)) {
-                r.cancelled = true;
-                break;
-            }
-            failed << fi.fileName();
-            continue;
-        }
-        const QFileInfo made(dest);
-        r.steps.append({move ? Step::Moved : Step::Copied, p, dest, made.isFile() ? made.size() : -1,
-                        made.lastModified()});
-    }
-    r.error = failure(failed, move);
-    return r;
+    run.r.error = failure(run.failed, move);
+    return run.r;
 }
 
 } // namespace uqportal::transfer

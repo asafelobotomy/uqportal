@@ -6,6 +6,8 @@
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QBuffer>
+#include <QImage>
 #include <QMimeData>
 #include <QStandardPaths>
 #include <QUrl>
@@ -57,6 +59,29 @@ QVariantMap Clipboard::files() const
             cut = data->data(kKdeCut).startsWith('1');
     }
     return {{QStringLiteral("paths"), paths}, {QStringLiteral("cut"), cut}};
+}
+
+QVariantMap Clipboard::content() const
+{
+    const QMimeData *data = QGuiApplication::clipboard()->mimeData();
+    if (!data || !data->urls().isEmpty())
+        return {};
+    if (data->hasImage()) {
+        const QImage image = qvariant_cast<QImage>(data->imageData());
+        QByteArray png;
+        QBuffer out(&png);
+        if (!image.isNull() && out.open(QIODevice::WriteOnly) && image.save(&out, "PNG"))
+            return {{QStringLiteral("kind"), QStringLiteral("picture")}, {QStringLiteral("bytes"), png}};
+    }
+    if (data->hasText() && !data->text().isEmpty())
+        return {{QStringLiteral("kind"), QStringLiteral("text")}, {QStringLiteral("bytes"), data->text().toUtf8()}};
+    return {};
+}
+
+QVariantMap Clipboard::heldKeys() const
+{
+    const Qt::KeyboardModifiers m = QGuiApplication::queryKeyboardModifiers();
+    return {{QStringLiteral("ctrl"), m.testFlag(Qt::ControlModifier)}, {QStringLiteral("shift"), m.testFlag(Qt::ShiftModifier)}};
 }
 
 void Clipboard::clear() { QGuiApplication::clipboard()->clear(); }

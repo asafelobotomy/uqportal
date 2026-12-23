@@ -13,6 +13,7 @@
 #include <QMimeDatabase>
 #include <QSet>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace uqportal {
@@ -23,10 +24,36 @@ namespace {
 
 constexpr int kUndoDepth = 30;
 
-QString countOf(qsizetype n, const QString &one)
-{
-    return n == 1 ? QStringLiteral("“%1”").arg(one) : QStringLiteral("%1 items").arg(n);
-}
+/// How fast a job writes: bytes a second over the last few seconds, evened out so the time left
+/// doesn't jump with every block. Time spent paused doesn't count.
+class Pace {
+public:
+    Pace() { m_clock.start(); }
+    void rested() { m_clock.restart(); m_fresh = true; }
+    double at(qint64 done)
+    {
+        const qint64 ms = m_clock.elapsed();
+        if (m_fresh) {
+            m_fresh = false;
+            m_last = done;
+            m_clock.restart();
+            return m_rate;
+        }
+        if (ms < 400)
+            return m_rate;
+        const double now = double(done - m_last) * 1000.0 / double(ms);
+        m_rate = m_rate <= 0 ? now : m_rate * 0.7 + now * 0.3;
+        m_last = done;
+        m_clock.restart();
+        return m_rate;
+    }
+
+private:
+    QElapsedTimer m_clock;
+    qint64 m_last = 0;
+    double m_rate = 0;
+    bool m_fresh = true;
+};
 
 /// "Copying ", and for the undo list "Copy of ".
 QString doing(int kind)
@@ -68,7 +95,13 @@ QString Jobs::link(const QStringList &paths, const QString &folder)
 {
     const transfer::Result r = transfer::link(paths, folder);
     if (!r.steps.isEmpty())
-        remember(QStringLiteral("Link to ") + countOf(r.steps.size(), QFileInfo(r.steps.first().from).fileName()), r.steps);
+        remember(QStringLiteral("Link to ") + countOf(r.steps.size(), QFileInfo(r.steps.first().from).fileName()), r.steps,
+                 [this, paths, folder] { return link(paths, folder); });
+    QStringList links;
+    for (const Step &s : r.steps)
+        links << s.to;
+    if (!links.isEmpty())
+        emit made(links, folder);
     return r.error;
 }
 
@@ -145,7 +178,10 @@ void Jobs::startNext()
     if (m_queue.isEmpty()) {
         m_running = false;
         m_progress = -1;
+        m_rate = 0;
+        m_left = -1;
         m_label.clear();
+        setPaused(false);
         emit busyChanged();
         emit progressChanged();
         return;
@@ -154,6 +190,8 @@ void Jobs::startNext()
     m_running = true;
     m_cancel = false;
     m_progress = -1;
+    m_rate = 0;
+    m_left = -1;
     m_label = doing(plan.kind) + (plan.kind == Plan::Pack ? QStringLiteral("“%1”").arg(plan.name)
                                   : plan.kind == Plan::Open ? QStringLiteral("“%1”").arg(plan.picked.first().section(QLatin1Char('/'), -1))
                                       : countOf(plan.paths.size(), QFileInfo(plan.paths.first()).fileName()));
@@ -162,19 +200,31 @@ void Jobs::startNext()
 
     m_future = QtConcurrent::run([this, plan] {
         transfer::Hooks hooks;
-        hooks.cancelled = [this] { return m_cancel.load(); };
+        Pace pace;
+        // Paused: the job waits here, between two blocks, until it may go on or is stopped.
+        hooks.cancelled = [this, &pace] {
+            while (m_paused && !m_cancel) {
+                pace.rested();
+                QThread::msleep(60);
+            }
+            return m_cancel.load();
+        };
         hooks.ask = [this](const transfer::Conflict &c) { return ask(c); };
         QElapsedTimer since;
         since.start();
         const QString verb = doing(plan.kind);
-        hooks.progress = [this, &since, verb](qint64 done, qint64 total, const QString &name) {
+        hooks.progress = [this, &since, &pace, verb](qint64 done, qint64 total, const QString &name) {
             // Ten times a second is as often as a bar needs to move.
             if (since.elapsed() < 100 && done < total)
                 return;
             since.restart();
             const double p = total > 0 ? double(done) / double(total) : -1;
-            QMetaObject::invokeMethod(this, [this, p, label = verb + QStringLiteral("“%1”").arg(name)] {
+            const double rate = pace.at(done);
+            const int left = rate > 0 && total > done ? int((double(total - done) / rate) + 0.5) : -1;
+            QMetaObject::invokeMethod(this, [this, p, rate, left, label = verb + QStringLiteral("“%1”").arg(name)] {
                 m_progress = p;
+                m_rate = rate;
+                m_left = left;
                 m_label = label;
                 emit progressChanged();
             }, Qt::QueuedConnection);
@@ -222,7 +272,20 @@ void Jobs::startNext()
                     if (made++ == 0)
                         first = QFileInfo(s.to).fileName();
                 }
-                remember(didIt(plan.kind) + countOf(made, first), r.steps);
+                m_redoing = plan.again;
+                remember(didIt(plan.kind) + countOf(made, first), r.steps, [this, plan] {
+                    Plan p = plan;
+                    p.again = true;
+                    add(p);
+                    return QString();
+                });
+                m_redoing = false;
+                QStringList paths;
+                for (const Step &s : r.steps)
+                    if (s.kind != Step::Trashed)
+                        paths << s.to;
+                if (plan.kind != Plan::Open && !paths.isEmpty())
+                    emit this->made(paths, plan.folder);
             }
             QString note;
             if (r.cancelled)
@@ -246,6 +309,7 @@ transfer::Choice Jobs::ask(const transfer::Conflict &c)
             return;
         m_conflict = {{QStringLiteral("name"), c.name},
                       {QStringLiteral("dir"), c.dir},
+                      {QStringLiteral("merge"), c.merge},
                       {QStringLiteral("sourceSize"), c.sourceSize},
                       {QStringLiteral("targetSize"), c.targetSize},
                       {QStringLiteral("sourceTime"), c.sourceTime.toMSecsSinceEpoch()},
@@ -269,14 +333,22 @@ void Jobs::answer(const QString &action, bool all)
     m_answer.action = action == QLatin1String("replace") ? transfer::Action::Replace
         : action == QLatin1String("skip") ? transfer::Action::Skip
         : action == QLatin1String("cancel") ? transfer::Action::Cancel
+        : action == QLatin1String("merge") ? transfer::Action::Merge
                                             : transfer::Action::KeepBoth;
     m_hasAnswer = true;
     m_answered.wakeAll();
 }
 
+void Jobs::setPaused(bool on)
+{
+    if (m_paused.exchange(on) != on)
+        emit pausedChanged();
+}
+
 void Jobs::cancel()
 {
     m_cancel = true;
+    setPaused(false);
     // A job waiting on a question is answered with Cancel.
     {
         QMutexLocker lock(&m_lock);
@@ -290,143 +362,15 @@ void Jobs::cancel()
     }
 }
 
-void Jobs::remember(const QString &label, const QList<Step> &steps)
+void Jobs::remember(const QString &label, const QList<Step> &steps, const std::function<QString()> &again)
 {
-    m_undo.append({label, steps});
+    // Something new was done: what was undone before it can no longer be done again.
+    if (!m_redoing)
+        m_redo.clear();
+    m_undo.append({label, steps, again});
     while (m_undo.size() > kUndoDepth)
         m_undo.removeFirst();
     emit undoChanged();
-}
-
-QString Jobs::rename(const QString &path, const QString &name)
-{
-    const QFileInfo fi(path);
-    const QString err = FileOps().rename(path, name);
-    if (err.isEmpty() && fi.fileName() != name)
-        remember(QStringLiteral("Rename of “%1”").arg(fi.fileName()),
-                 {{Step::Moved, path, fi.absolutePath() + QLatin1Char('/') + name, -1, {}}});
-    return err;
-}
-
-QString Jobs::renameMany(const QStringList &paths, const QStringList &names)
-{
-    if (paths.size() != names.size())
-        return QStringLiteral("Couldn't rename: the list changed meanwhile.");
-    // Every new name must be good and free before anything moves.
-    QSet<QString> targets;
-    for (int i = 0; i < paths.size(); ++i) {
-        const QFileInfo fi(paths.at(i));
-        const QString bad = nameProblem(names.at(i));
-        if (!bad.isEmpty())
-            return bad;
-        const QString dest = fi.absolutePath() + QLatin1Char('/') + names.at(i);
-        if (targets.contains(dest))
-            return QStringLiteral("Two of them would be called “%1”.").arg(names.at(i));
-        targets.insert(dest);
-        if (dest != fi.absoluteFilePath() && QFileInfo::exists(dest))
-            return QStringLiteral("“%1” is already here.").arg(names.at(i));
-    }
-    QList<Step> steps;
-    QString err;
-    for (int i = 0; i < paths.size() && err.isEmpty(); ++i) {
-        const QFileInfo fi(paths.at(i));
-        if (fi.fileName() == names.at(i))
-            continue;
-        err = FileOps().rename(paths.at(i), names.at(i));
-        if (err.isEmpty())
-            steps << Step{Step::Moved, paths.at(i), fi.absolutePath() + QLatin1Char('/') + names.at(i), -1, {}};
-    }
-    if (!steps.isEmpty())
-        remember(QStringLiteral("Rename of ") + countOf(steps.size(), QFileInfo(steps.first().from).fileName()), steps);
-    return err;
-}
-
-QString Jobs::newFile(const QString &folder, const QString &name, const QString &from)
-{
-    const QString err = FileOps().newFile(folder, name, from);
-    if (err.isEmpty())
-        remember(QStringLiteral("New file “%1”").arg(name), {{Step::Created, QString(), QDir(folder).filePath(name), -1, {}}});
-    return err;
-}
-
-QString Jobs::newFolder(const QString &folder, const QString &name)
-{
-    const QString err = Fs().makeFolder(folder, name);
-    if (err.isEmpty())
-        remember(QStringLiteral("New folder “%1”").arg(name),
-                 {{Step::Created, QString(), QDir(folder).filePath(name), -1, {}}});
-    return err;
-}
-
-QString Jobs::trash(const QStringList &paths)
-{
-    QList<Step> steps;
-    QStringList failed;
-    for (const QString &p : paths) {
-        if (!journal::trash(p, &steps))
-            failed << QFileInfo(p).fileName();
-    }
-    if (!steps.isEmpty())
-        remember(QStringLiteral("Move to trash of ") + countOf(steps.size(), QFileInfo(steps.first().from).fileName()),
-                 steps);
-    if (failed.isEmpty())
-        return QString();
-    return QStringLiteral("Couldn't move %1 to the trash.").arg(countOf(failed.size(), failed.first()));
-}
-
-QString Jobs::restore(const QStringList &inTrash)
-{
-    QStringList taken, lost;
-    for (const QString &p : inTrash) {
-        const QString original = trash::originalOf(p);
-        if (original.isEmpty())
-            lost << QFileInfo(p).fileName();
-        else if (!journal::restore(p, original))
-            taken << QFileInfo(original).fileName();
-    }
-    if (!taken.isEmpty())
-        return QStringLiteral("%1 wasn't put back: something else has its name now. Move that away and try again.")
-            .arg(countOf(taken.size(), taken.first()));
-    if (!lost.isEmpty())
-        return QStringLiteral("The trash no longer knows where %1 came from. Cut it and paste it where you want it.")
-            .arg(countOf(lost.size(), lost.first()));
-    return QString();
-}
-
-QString Jobs::erase(const QStringList &inTrash)
-{
-    QStringList failed;
-    for (const QString &p : inTrash)
-        if (!trash::erase(p))
-            failed << QFileInfo(p).fileName();
-    return failed.isEmpty() ? QString()
-                            : QStringLiteral("Couldn't delete %1.").arg(countOf(failed.size(), failed.first()));
-}
-
-QString Jobs::emptyTrash()
-{
-    const int left = trash::emptyAll();
-    return left == 0 ? QString() : QStringLiteral("Couldn't delete %1 from the trash.").arg(countOf(left, QStringLiteral("one item")));
-}
-
-QString Jobs::removeForGood(const QStringList &paths)
-{
-    const QString home = QDir::cleanPath(QDir::homePath());
-    for (const QString &p : paths) {
-        const QString clean = QDir::cleanPath(p);
-        if (!QDir::isAbsolutePath(clean) || clean == home || clean.lastIndexOf(QLatin1Char('/')) == 0)
-            return QStringLiteral("uQportal doesn't delete “%1” for good.").arg(clean);
-    }
-    QStringList failed;
-    for (const QString &p : paths) {
-        const QFileInfo fi(p);
-        const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(p).removeRecursively() : QFile::remove(p);
-        if (!ok)
-            failed << fi.fileName();
-    }
-    emit undoChanged(); // nothing new to undo, but the folder changed: views of it read it again
-    return failed.isEmpty() ? QString()
-                            : QStringLiteral("Couldn't delete %1.").arg(countOf(failed.size(), failed.first()));
 }
 
 QString Jobs::undo()
@@ -436,8 +380,24 @@ QString Jobs::undo()
     if (m_running)
         return QStringLiteral("Wait for the copy to finish, or stop it, before undoing.");
     const Done last = m_undo.takeLast();
+    if (last.again)
+        m_redo.append(last);
     emit undoChanged();
     return journal::undo(last.steps);
+}
+
+QString Jobs::redo()
+{
+    if (m_redo.isEmpty())
+        return QStringLiteral("There's nothing to redo.");
+    if (m_running)
+        return QStringLiteral("Wait for the copy to finish, or stop it, before redoing.");
+    const Done next = m_redo.takeLast();
+    emit undoChanged();
+    m_redoing = true;
+    const QString err = next.again();
+    m_redoing = false;
+    return err;
 }
 
 } // namespace uqportal

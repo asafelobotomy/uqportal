@@ -19,6 +19,24 @@ var LIST_ICON = [16, 22, 32, 44, 60];
 var GRID_CELL = [84, 116, 148, 196, 260];
 var GRID_THUMB = [56, 88, 120, 164, 224];
 
+/// What the Size column says: a file's size (given ready as `sized`), a folder's number of things.
+function sizeCell(sized, isDir, count) {
+    if (!isDir)
+        return sized;
+    if (count === undefined || count === null || count < 0)
+        return "";
+    return count >= 10000 ? "10,000+ items" : count === 1 ? "1 item" : count + " items";
+}
+
+/// What the Type column says: a link says so, a broken one says that instead.
+function typeCell(type, isLink, broken) {
+    if (broken)
+        return "Broken link";
+    if (!isLink)
+        return type;
+    return type === "" ? "Link" : "Link to " + type.charAt(0).toLowerCase() + type.slice(1);
+}
+
 function zoomStep(value) {
     var z = parseInt(value, 10);
     return isNaN(z) ? 1 : Math.max(0, Math.min(4, z));

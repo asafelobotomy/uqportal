@@ -13,10 +13,21 @@ namespace uqportal {
 class Clipboard : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool hasFiles READ hasFiles NOTIFY changed)
+    /// No files, but a picture or text that Paste can make a file of.
+    Q_PROPERTY(bool hasContent READ hasContent NOTIFY changed)
+    /// The drag under way was started with the right button: letting go asks what to do. Any
+    /// window of this process may be where it lands, so it is kept here.
+    Q_PROPERTY(bool dragAsks MEMBER m_dragAsks NOTIFY dragAsksChanged)
 
 public:
     explicit Clipboard(QObject *parent = nullptr);
     bool hasFiles() const;
+    bool hasContent() const { return !content().isEmpty(); }
+    /// {kind: "picture" (bytes: a PNG) or "text" (bytes: UTF-8)}; empty when the clipboard holds
+    /// files or neither.
+    Q_INVOKABLE QVariantMap content() const;
+    /// Whether Ctrl (`ctrl`) and Shift (`shift`) are held down right now, for a drop.
+    Q_INVOKABLE QVariantMap heldKeys() const;
 
     Q_INVOKABLE void copyFiles(const QStringList &paths, bool cut);
     /// {paths: [...], cut: bool}; no paths when the clipboard holds no files.
@@ -29,6 +40,10 @@ public:
 
 signals:
     void changed();
+    void dragAsksChanged();
+
+private:
+    bool m_dragAsks = false;
 };
 
 } // namespace uqportal
