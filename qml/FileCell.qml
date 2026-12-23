@@ -26,6 +26,13 @@ ItemDelegate {
     /// What oysterAV flagged this file for ("" when it didn't).
     readonly property string threat: App.scan.available && App.scan.revision >= 0 ? App.scan.threat(path) : ""
 
+    /// The folder's arrow (FileList.branches): how far the row's content starts in, and whether
+    /// a click at `x` is on the arrow.
+    readonly property int depth: it.depth || 0
+    readonly property bool starred: App.keeps.revision >= 0 && path !== "" && App.keeps.starred(path)
+    function onArrow(x) { return list.branches && isDir && x < 12 + 16 * depth + 18; }
+    function toggle() { list.folderModel.setOpen(path, !it.open); }
+
     hoverEnabled: true
     horizontalPadding: list.grid ? 2 : 12
     verticalPadding: 0
@@ -85,10 +92,19 @@ ItemDelegate {
     readonly property Item line: RowLayout {
         visible: !row.list.grid
         spacing: Theme.gap
+        // A folder's arrow: › closed, ⌄ open. A click on it, or Right and Left, opens and closes.
+        Txt {
+            visible: row.list.branches
+            Layout.preferredWidth: 14
+            Layout.leftMargin: 16 * row.depth
+            horizontalAlignment: Text.AlignHCenter
+            text: !row.isDir ? "" : row.it.open ? "⌄" : "›"
+            color: pick.inkMuted
+        }
         Thumb {
             Layout.preferredWidth: row.list.iconPx
             Layout.preferredHeight: row.list.iconPx
-            Layout.leftMargin: 6
+            Layout.leftMargin: row.list.branches ? 0 : 6
             iconName: row.it.icon || ""
             path: row.list.thumbs && row.it.thumb ? row.path : ""
             mime: row.it.mime || ""
@@ -108,6 +124,7 @@ ItemDelegate {
             elide: Text.ElideMiddle
             opacity: row.hidden ? 0.7 : 1
         }
+        Txt { visible: row.starred; text: "★"; color: row.picked ? pick.ink : Theme.accent; small: true; Accessible.name: "Starred" }
         Txt {
             objectName: "flagged"
             visible: row.threat !== ""
@@ -140,22 +157,28 @@ ItemDelegate {
             }
         }
     }
-// uq-nav: the arrows move, Shift with them picks more, Return or Enter opens (FileList's Keys)
+// uq-nav: the arrows move (Right and Left open and close a folder in place), Shift picks more, Return opens (FileList's Keys)
     TapHandler {
         acceptedModifiers: Qt.KeyboardModifierMask
         // Ctrl and Shift as they were when the button went down: the point the tap
         // hands over doesn't carry them.
         property int mods: 0
         onPressedChanged: if (pressed) mods = point.modifiers
-        onTapped: {
+        onTapped: p => {
             row.list.takeKeys();
             row.list.current = row.file;
             row.list.dialog.clickRow(row.file, mods);
+            if (row.onArrow(p.position.x))
+                return row.toggle();
             // The file manager can open with one click; Ctrl and Shift still only pick.
             if (row.list.manager && mods === 0 && App.config.single_click === "true")
                 row.list.dialog.activateRow(row.file);
         }
-        onDoubleTapped: if (!(row.list.manager && App.config.single_click === "true")) row.list.dialog.activateRow(row.file)
+        onDoubleTapped: p => {
+            // Two clicks on a folder's arrow opened and closed it already.
+            if (!row.onArrow(p.position.x) && !(row.list.manager && App.config.single_click === "true"))
+                row.list.dialog.activateRow(row.file);
+        }
     }
 // uq-nav: "Open in new tab" in the Menu key's menu does the same
     TapHandler {

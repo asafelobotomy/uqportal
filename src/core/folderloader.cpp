@@ -4,6 +4,7 @@
 #include "mounts.h"
 #include "recent.h"
 #include "recentfolders.h"
+#include "keeps.h"
 #include "romart.h"
 #include "trash.h"
 #include "thumbnails.h"
@@ -233,6 +234,13 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
         return readRecentFolders(promise);
     if (changed::isPlace(folder))
         return readChanged(promise, folder);
+    if (folder == starred::kPlace) {
+        FolderBatch all;
+        all.items = starred::items();
+        all.done = true;
+        promise.addResult(all);
+        return;
+    }
     if (archivefs::isAddress(folder))
         return readArchive(promise, folder);
     const QFileInfo info(folder);
@@ -278,9 +286,10 @@ void read(QPromise<FolderBatch> &promise, const QString &folder, int firstMs, in
 }
 
 void search(QPromise<FolderBatch> &promise, const QString &folder, const QString &text, bool hidden, int depth,
-            int limit)
+            int limit, const narrow::Narrow &only)
 {
     promise.start();
+    const QDateTime now = QDateTime::currentDateTime();
     QFile mi(QStringLiteral("/proc/self/mountinfo"));
     const QList<mounts::Mount> table =
         mi.open(QIODevice::ReadOnly) ? mounts::parse(QString::fromUtf8(mi.readAll())) : QList<mounts::Mount>();
@@ -305,6 +314,8 @@ void search(QPromise<FolderBatch> &promise, const QString &folder, const QString
             if (level == 0 || !fi.fileName().contains(text, Qt::CaseInsensitive))
                 continue;
             FileItem item = readItem(fi, true);
+            if (only.any() && !narrow::passes(item, only, now))
+                continue;
             item.where = dir.mid(folder.size() + (folder.endsWith(QLatin1Char('/')) ? 0 : 1));
             batch.items << item;
             ++found;
@@ -320,9 +331,10 @@ void search(QPromise<FolderBatch> &promise, const QString &folder, const QString
 
 } // namespace
 
-QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, bool hidden, int depth, int limit)
+QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, bool hidden, int depth, int limit,
+                                 const narrow::Narrow &only)
 {
-    return QtConcurrent::run(loadPool(), search, folder, text, hidden, depth, limit);
+    return QtConcurrent::run(loadPool(), search, folder, text, hidden, depth, limit, only);
 }
 
 QString ownerName(uint id)

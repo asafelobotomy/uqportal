@@ -128,6 +128,12 @@ UqMenu {
         onTriggered: App.setConfig("folders_first", checked ? "true" : "false")
     }
     UqMenuItem {
+        text: "Folders open in place in the list"
+        checkable: true
+        checked: vm.cfg.expand !== "false"
+        onTriggered: App.setConfig("expand", checked ? "true" : "false")
+    }
+    UqMenuItem {
         text: "Search subfolders too"
         checkable: true
         checked: vm.cfg.search_below !== "false"
@@ -147,7 +153,8 @@ UqMenu {
     }
     MenuSeparator {}
     Repeater {
-        model: [["name", "Sort by name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "Sort by type"]]
+        model: [["name", "Sort by name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "Sort by type"],
+                ["created", "Newest made first"], ["ending", "Sort by ending (.jpg, .pdf)"]]
         delegate: UqMenuItem {
             required property var modelData
             text: modelData[1]

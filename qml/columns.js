@@ -7,7 +7,7 @@ var ALL = [
     { key: "type", label: "Type", width: 150, sort: "type" },
     { key: "size", label: "Size", width: 80, sort: "size", right: true },
     { key: "modified", label: "Modified", width: 96, sort: "modified", right: true },
-    { key: "created", label: "Created", width: 96, sort: "", right: true },
+    { key: "created", label: "Created", width: 96, sort: "created", right: true },
     { key: "owner", label: "Owner", width: 90, sort: "" },
     { key: "perms", label: "Permissions", width: 96, sort: "", mono: true }
 ];

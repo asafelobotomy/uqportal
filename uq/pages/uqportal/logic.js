@@ -30,7 +30,7 @@ function parseConfig(result) {
 }
 
 /// The choices of the two drop-downs: [value, label].
-var SORTS = [["name", "By name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "By type"]];
+var SORTS = [["name", "By name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "By type"], ["created", "Newest made first"], ["ending", "By ending"]];
 var VIEWS = [["list", "List"], ["grid", "Grid of thumbnails"], ["columns", "Folder columns"]];
 var GROUPS = [["none", "No groups"], ["date", "By date"], ["type", "By type"], ["size", "By size"], ["name", "By first letter"]];
 var STARTS = [["last", "Where the app was last time"], ["home", "My home folder"]];

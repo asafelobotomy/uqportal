@@ -52,7 +52,14 @@ int naturalCompare(const QString &a, const QString &b)
     return a.compare(b);
 }
 
-enum class Key { Name, Modified, Size, Type };
+enum class Key { Name, Modified, Size, Type, Created, Ending };
+
+// ".jpg" of "a.JPG" as "jpg"; "" for a folder, a name without a dot, or a dot file's own name.
+QString endingOf(const FileItem &it)
+{
+    const qsizetype dot = it.name.lastIndexOf(QLatin1Char('.'));
+    return it.dir || dot <= 0 ? QString() : it.name.mid(dot + 1).toLower();
+}
 
 } // namespace
 
@@ -61,9 +68,24 @@ void FolderModel::sortItems(QList<Item> &items, const QString &key, bool folders
     const Key k = key == QLatin1String("modified") ? Key::Modified
                 : key == QLatin1String("size")     ? Key::Size
                 : key == QLatin1String("type")     ? Key::Type
+                : key == QLatin1String("created")  ? Key::Created
+                : key == QLatin1String("ending")   ? Key::Ending
                                                    : Key::Name;
+    // Each name's ending once, not at every compare.
+    QHash<QString, QString> endings;
+    if (k == Key::Ending)
+        for (const Item &it : std::as_const(items))
+            endings.insert(it.path, endingOf(it));
     // Whether `a` goes before `b` in the key's own direction (ties: by name).
-    const auto before = [k](const Item &a, const Item &b) {
+    const auto before = [k, &endings](const Item &a, const Item &b) {
+        // Where the filesystem doesn't say when a thing was made, it goes after those that do.
+        if (k == Key::Created && a.created != b.created)
+            return a.created.isValid() && (!b.created.isValid() || a.created > b.created);
+        if (k == Key::Ending) {
+            const QString ea = endings.value(a.path), eb = endings.value(b.path);
+            if (ea != eb)
+                return ea < eb;
+        }
         if (k == Key::Modified && a.modified != b.modified)
             return a.modified > b.modified;
         if (k == Key::Size && a.size != b.size)

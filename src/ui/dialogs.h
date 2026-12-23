@@ -74,6 +74,8 @@ class AppState : public QObject {
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
     /// Each folder's view settings, or the config's (core/views.h).
     Q_PROPERTY(QObject *views READ views CONSTANT)
+    /// Starred things and saved searches (core/keeps.h).
+    Q_PROPERTY(QObject *keeps READ keeps CONSTANT)
 
 public:
     explicit AppState(QObject *parent = nullptr);
@@ -92,6 +94,7 @@ public:
     QObject *opener();
     QObject *clipboard();
     QObject *views();
+    QObject *keeps();
     QVariantMap config() const { return m_config; }
     void reloadConfig();
     /// Saves one setting from the dialog (Ctrl+H, the sort menu) so the next dialog keeps it.
@@ -117,6 +120,7 @@ private:
     QObject *m_opener = nullptr;
     QObject *m_clipboard = nullptr;
     Views *m_views = nullptr;
+    QObject *m_keeps = nullptr;
     QVariantMap m_config;
 };
 

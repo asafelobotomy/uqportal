@@ -10,6 +10,8 @@
 #include <QList>
 #include <QString>
 
+#include "narrow.h"
+
 namespace uqportal {
 
 struct FileItem {
@@ -35,6 +37,7 @@ struct FileItem {
     bool broken = false; // … to something that isn't there
     QString target;     // … and what it says it points to, as written
     int count = -1;     // a folder: how many things are in it (hidden ones too); -1 when not looked
+    int depth = 0;      // how many folders opened in place it sits in (FolderModel::setOpen)
 };
 
 /// Part of a folder: `items` follow the ones in earlier batches. The last one has `done` set and
@@ -60,8 +63,9 @@ QFuture<FolderBatch> loadFolder(const QString &folder, int firstMs = 120, int fi
 /// Looks below `folder` (not in it: the list has those) for names holding `text`, any case,
 /// breadth first, at most `depth` folders down and `limit` finds, in batches every ~150 ms.
 /// Hidden folders only with `hidden`; symlinked folders and network mounts are not entered.
+/// With `only`, just the finds that pass it (an empty `text` then takes every name).
 QFuture<FolderBatch> searchBelow(const QString &folder, const QString &text, bool hidden, int depth = 8,
-                                 int limit = 500);
+                                 int limit = 500, const narrow::Narrow &only = {});
 
 /// The name of the user with this id ("" when unknown), looked up once per id.
 QString ownerName(uint id);

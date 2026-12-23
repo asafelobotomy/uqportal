@@ -10,6 +10,8 @@
 #include <QElapsedTimer>
 #include <QFileSystemWatcher>
 #include <QFutureWatcher>
+#include <QHash>
+#include <QSet>
 #include <QList>
 #include <QRegularExpression>
 #include <QTimer>
@@ -41,6 +43,11 @@ class FolderModel : public QAbstractListModel {
     // Searching inside text files too (three or more letters).
     Q_PROPERTY(bool searchInside MEMBER m_searchInside WRITE setSearchInside NOTIFY optionsChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY searchingChanged)
+    // The search row's narrowing (narrow.h): by kind, by when it last changed, by size.
+    Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY optionsChanged)
+    Q_PROPERTY(QString changed READ changed WRITE setChanged NOTIFY optionsChanged)
+    Q_PROPERTY(QString sized READ sized WRITE setSized NOTIFY optionsChanged)
+    Q_PROPERTY(bool narrowed READ narrowed NOTIFY optionsChanged)
     // Headings over the list (groups.h): "none", "date", "type", "size" or "name".
     Q_PROPERTY(QString groupBy MEMBER m_groupBy WRITE setGroupBy NOTIFY optionsChanged)
     /// Goes up each time the rows change: a binding on it reads a row again (get(), data()).
@@ -51,7 +58,7 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool fresh READ fresh NOTIFY revisionChanged)
 
 public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line, Group, Created, Owner, Perms, Game, Art, IsLink, Broken, Target, Count };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, Modified, Icon, Mime, IsImage, Hidden, Thumb, Used, Where, Line, Group, Created, Owner, Perms, Game, Art, IsLink, Broken, Target, Count, Depth, Open };
     Q_ENUM(Role)
 
     using Item = FileItem;
@@ -80,6 +87,13 @@ public:
     bool loading() const { return m_loading; }
     bool slow() const { return m_slow; }
     bool searching() const { return m_deepWatch.isRunning() || m_insideWatch.isRunning(); }
+    QString kind() const { return m_narrow.kind; }
+    QString changed() const { return m_narrow.when; }
+    QString sized() const { return m_narrow.size; }
+    bool narrowed() const { return m_narrow.any(); }
+    void setKind(const QString &v) { setNarrow({v, m_narrow.when, m_narrow.size}); }
+    void setChanged(const QString &v) { setNarrow({m_narrow.kind, v, m_narrow.size}); }
+    void setSized(const QString &v) { setNarrow({m_narrow.kind, m_narrow.when, v}); }
     void setSearchInside(bool v);
     void setSearchBelow(bool v);
     /// Whether files can be made in the folder, once it has loaded.
@@ -94,13 +108,20 @@ public:
     Q_INVOKABLE QStringList pathsOf(const QList<int> &rows) const;
     /// {name, path, isDir, size, modified, icon, mime, isImage}; {} out of range.
     Q_INVOKABLE QVariantMap get(int row) const;
+    /// Opens a folder of the list in place: what it holds follows it, a step in (or closes it,
+    /// and every folder open inside it). Only real folders, and nothing shows while searching.
+    Q_INVOKABLE void setOpen(const QString &path, bool open);
+    Q_INVOKABLE bool isOpen(const QString &path) const { return m_open.contains(path); }
+    /// The row of the opened folder that row `row` sits in, or -1 for one of the folder's own.
+    Q_INVOKABLE int parentRow(int row) const;
     /// Reads the folder again; the rows shown stay until the new ones are all in.
     Q_INVOKABLE void reload();
 
     /// Whether `name` matches any of `globs` (case-insensitive). No globs match everything.
     static bool matches(const QString &name, const QList<QRegularExpression> &globs);
     /// `items` in the order the options ask for: by "name" (A to Z), "modified" (newest first),
-    /// "size" (largest first) or "type" (by kind, then name); `reverse` turns that round, but
+    /// "size" (largest first), "type" (by kind, then name), "created" (newest made first) or
+    /// "ending" (.jpg before .pdf, then name); `reverse` turns that round, but
     /// folders stay first when `foldersFirst`.
     static void sortItems(QList<Item> &items, const QString &key, bool foldersFirst, bool reverse = false);
 
@@ -121,6 +142,17 @@ private:
     void startLoad(bool keepRows);
     void takeBatches(int from, int to);
     void startSearch();
+    void setNarrow(const narrow::Narrow &n);
+    /// Whether the options show `it` at all (hidden files, folders only, the filter's globs).
+    bool shows(const Item &it) const;
+    void loadBranch(const QString &path);
+    void closeBranches();
+    void addBranches(QList<Item> &out, const Item &parent) const;
+    QList<Item> withBranches(const QList<Item> &rows) const;
+    narrow::Narrow m_narrow;
+    QSet<QString> m_open;                 // the folders opened in place
+    QHash<QString, QList<Item>> m_kids;   // … and what each holds, as read
+    QHash<QString, QFutureWatcher<FolderBatch> *> m_branchLoads;
     QString m_folder;
     QString m_error;
     bool m_showHidden = false;

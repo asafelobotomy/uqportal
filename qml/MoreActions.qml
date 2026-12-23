@@ -44,6 +44,14 @@ Item {
         if (f.paths.length > 0)
             acts.report(jobs.link(f.paths, pane.folder));
     }
+    /// A star keeps a file or folder in the Starred place of the side list (App.keeps).
+    readonly property bool canStar: acts.paths.length > 0 && !pane.trash && !pane.inArchive
+    readonly property bool allStarred: App.keeps.revision >= 0 && canStar && acts.paths.every(p => App.keeps.starred(p))
+    function star() {
+        const err = App.keeps.star(acts.paths, !allStarred);
+        if (err !== "")
+            acts.report(err);
+    }
     function invert() {
         const s = {};
         for (let r = 0; r < pane.model.count; r++)

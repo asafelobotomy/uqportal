@@ -377,6 +377,7 @@ Item {
         UqMenuItem { text: acts.asAdmin ? "Delete…" : "Move to trash"; keys: "Delete"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible && acts.canChange; onTriggered: acts.trash() }
         UqMenuItem { text: "Invert selection"; keys: "Ctrl+Shift+A"; onTriggered: more.invert() }
         UqMenuItem { text: "Add to bookmarks"; keys: "Ctrl+D"; visible: menu.oneDir; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.bookmark() }
+        UqMenuItem { text: more.allStarred ? "Remove star" : "Star"; enabled: more.canStar; onTriggered: more.star() }
         UqMenuItem { text: "Earlier versions…"; keys: "Ctrl+E"; visible: menu.fm && menu.one && !acts.inSnapshot && !acts.pane.listed; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.earlier() }
         UqMenuItem { text: "Properties"; keys: "Alt+Enter"; visible: menu.fm; height: visible ? implicitHeight : 0; enabled: visible; onTriggered: acts.properties() }
     }
