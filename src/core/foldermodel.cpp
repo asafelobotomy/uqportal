@@ -363,6 +363,7 @@ void FolderModel::refilter(bool fresh)
         if (isListPlace(m_folder)) // newest first, whatever the sort
             std::stable_sort(m_sorted.begin(), m_sorted.end(), [](const Item &a, const Item &b) { return a.used > b.used; });
         else {
+            fillTotals(m_sorted);
             sortItems(m_sorted, m_sortKey, m_foldersFirst, m_sortReverse);
             // Groups keep the sort inside them; they turn round with a sort by the same thing.
             static const QHash<QString, QString> same = {{QStringLiteral("date"), QStringLiteral("modified")},

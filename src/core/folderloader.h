@@ -36,6 +36,7 @@ struct FileItem {
     bool link = false;  // a symbolic link
     bool broken = false; // … to something that isn't there
     QString target;     // … and what it says it points to, as written
+    qint64 total = -1;  // a folder: what it holds in bytes, where a sort by size asked (foldersizes.h)
     int count = -1;     // a folder: how many things are in it (hidden ones too); -1 when not looked
     int depth = 0;      // how many folders opened in place it sits in (FolderModel::setOpen)
 };

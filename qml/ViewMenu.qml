@@ -1,68 +1,104 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import UqPortal
-import "columns.js" as Columns
+import "work.js" as Work
 
-// List or grid, zoom, columns, groups, thumbnails, show hidden files, sort order and folders
-// first. Each choice is saved, so the next dialog (from any app) opens the same way; the view,
-// sort, groups and zoom go with the folder instead when "Remember the view of each folder" is on.
+// How the folder on show looks, now: the view, the window's layout and the zoom as icons, then
+// the sort and the groups. What is chosen once and kept is in Settings (SettingsPopup). Each
+// choice is saved, so the next dialog (from any app) opens the same way; the view, sort, groups
+// and zoom go with the folder instead when "Remember the view of each folder" is on.
 UqMenu {
     id: vm
-    readonly property var cfg: App.config
+    width: 290
     /// The file manager window, which can show two folders side by side; null in a picker.
     property var manager: null
     /// The folder on show (Pane.qml): its view comes from App.views.
     property var pane: null
+    signal settingsAsked()
     function viewOf(key) { return pane ? pane.viewOf(key) : ""; }
     function setView(key, value) { if (pane) pane.setView(key, value); }
-    readonly property bool grid: viewOf("view") === "grid"
-    readonly property bool chain: viewOf("view") === "columns"
 
-    UqMenuItem {
-        text: "List"
-        keys: "Ctrl+1"
-        checkable: true
-        checked: !vm.grid && !vm.chain
-        current: checked
-        onTriggered: vm.setView("view", "list")
+    // A row of the menu that holds icons: Left and Right go along them, Return presses one, and
+    // the menu stays open, so the change shows behind it and another can follow.
+    component Icons: MenuItem {
+        id: row
+        property alias choices: icons.choices
+        implicitHeight: 40
+        implicitWidth: 260
+        leftPadding: 10
+        rightPadding: 6
+        indicator: null
+        arrow: null
+        background: null
+        onActiveFocusChanged: icons.at = -1
+        function step(by) { icons.at = Math.max(0, Math.min(choices.length - 1, icons.at + by)); }
+        function press() {
+            if (icons.at >= 0)
+                choices[icons.at].act();
+        }
+        Keys.onRightPressed: step(1)
+        Keys.onLeftPressed: step(icons.at < 0 ? 1 : -1)
+        Keys.onReturnPressed: press()
+        Keys.onEnterPressed: press()
+        Keys.onSpacePressed: press()
+        contentItem: RowLayout {
+            spacing: 8
+            Txt { Layout.preferredWidth: 14 }
+            Txt { Layout.fillWidth: true; text: row.text }
+            ViewIcons { id: icons }
+        }
+        // A click beside the icons is not a choice: the menu stays.
+        MouseArea { anchors.fill: parent; z: -1 }
     }
-    UqMenuItem {
-        text: "Grid"
-        keys: "Ctrl+2"
-        checkable: true
-        checked: vm.grid
-        current: checked
-        onTriggered: vm.setView("view", "grid")
+
+    Icons {
+        text: "View"
+        choices: Work.viewIcons(vm.viewOf("view"), v => vm.setView("view", v))
     }
-    UqMenuItem {
-        text: "Folder columns"
-        keys: "Ctrl+3"
-        checkable: true
-        checked: vm.chain
-        current: checked
-        onTriggered: vm.setView("view", "columns")
+    Icons {
+        text: "Layout"
+        visible: !!vm.manager
+        height: visible ? implicitHeight : 0
+        enabled: visible
+        choices: !vm.manager ? [] : [
+            { icon: "split", name: "Two folders side by side", keys: "F3", on: vm.manager.split, act: () => vm.manager.toggleSplit() },
+            { icon: "tree", name: "Folder tree in the side list", keys: "F7", on: vm.manager.tree, act: () => vm.manager.toggleTree() }
+        ]
     }
-    UqMenuItem { text: "Zoom in"; keys: "Ctrl++"; onTriggered: vm.pane.zoom(1) }
-    UqMenuItem { text: "Zoom out"; keys: "Ctrl+-"; onTriggered: vm.pane.zoom(-1) }
+    Icons {
+        text: "Zoom"
+        choices: [
+            { icon: "smaller", name: "Zoom out", keys: "Ctrl+-", act: () => vm.pane.zoom(-1) },
+            { icon: "bigger", name: "Zoom in", keys: "Ctrl++", act: () => vm.pane.zoom(1) }
+        ]
+    }
+    MenuSeparator {}
     UqMenu {
-        title: "Columns"
-        enabled: !vm.grid
+        title: "Sort by"
         Repeater {
-            model: Columns.ALL
+            model: Work.SORTS
             delegate: UqMenuItem {
                 required property var modelData
-                readonly property string chosen: vm.cfg.columns || Columns.USUAL
-                text: modelData.label
+                text: modelData[1]
                 checkable: true
-                checked: chosen.split(",").indexOf(modelData.key) >= 0
-                onTriggered: App.setConfig("columns", Columns.toggled(chosen, modelData.key))
+                checked: vm.viewOf("sort") === modelData[0]
+                current: checked
+                onTriggered: vm.setView("sort", modelData[0])
             }
+        }
+        MenuSeparator {}
+        UqMenuItem {
+            text: "The other way round"
+            checkable: true
+            checked: vm.viewOf("sort_reverse") === "true"
+            onTriggered: vm.setView("sort_reverse", checked ? "true" : "false")
         }
     }
     UqMenu {
         title: "Group by"
         Repeater {
-            model: [["none", "Nothing"], ["date", "Date"], ["type", "Type"], ["size", "Size"], ["name", "First letter"]]
+            model: Work.GROUPS
             delegate: UqMenuItem {
                 required property var modelData
                 text: modelData[1]
@@ -74,29 +110,14 @@ UqMenu {
         }
     }
     UqMenuItem {
-        text: "Thumbnails"
-        checkable: true
-        checked: vm.cfg.thumbnails !== "false"
-        onTriggered: App.setConfig("thumbnails", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Two folders side by side"
-        keys: "F3"
-        visible: !!vm.manager
+        text: "Use the usual view here"
+        readonly property bool own: !!vm.pane && App.views.revision >= 0 && App.views.custom(vm.pane.folder)
+        visible: own
         height: visible ? implicitHeight : 0
-        checkable: true
-        checked: !!vm.manager && vm.manager.split
-        onTriggered: vm.manager.toggleSplit()
+        enabled: visible
+        onTriggered: App.views.forget(vm.pane.folder)
     }
-    UqMenuItem {
-        text: "Folder tree in the side list"
-        keys: "F7"
-        visible: !!vm.manager
-        height: visible ? implicitHeight : 0
-        checkable: true
-        checked: !!vm.manager && vm.manager.tree
-        onTriggered: vm.manager.toggleTree()
-    }
+    MenuSeparator { visible: !!vm.manager; height: visible ? implicitHeight : 0 }
     UqMenuItem {
         text: "New window"
         keys: "Ctrl+N"
@@ -114,75 +135,5 @@ UqMenu {
         onTriggered: vm.manager.reopenTab()
     }
     MenuSeparator {}
-    UqMenuItem {
-        text: "Show hidden files"
-        keys: "Ctrl+H"
-        checkable: true
-        checked: vm.cfg.show_hidden === "true"
-        onTriggered: App.setConfig("show_hidden", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Folders first"
-        checkable: true
-        checked: vm.cfg.folders_first !== "false"
-        onTriggered: App.setConfig("folders_first", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Folders open in place in the list"
-        checkable: true
-        checked: vm.cfg.expand !== "false"
-        onTriggered: App.setConfig("expand", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Search subfolders too"
-        checkable: true
-        checked: vm.cfg.search_below !== "false"
-        onTriggered: App.setConfig("search_below", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Search inside files too"
-        checkable: true
-        checked: vm.cfg.search_inside === "true"
-        onTriggered: App.setConfig("search_inside", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Preview on hover"
-        checkable: true
-        checked: vm.cfg.preview !== "false"
-        onTriggered: App.setConfig("preview", checked ? "true" : "false")
-    }
-    MenuSeparator {}
-    Repeater {
-        model: [["name", "Sort by name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "Sort by type"],
-                ["created", "Newest made first"], ["ending", "Sort by ending (.jpg, .pdf)"]]
-        delegate: UqMenuItem {
-            required property var modelData
-            text: modelData[1]
-            checkable: true
-            checked: vm.viewOf("sort") === modelData[0]
-            current: checked
-            onTriggered: vm.setView("sort", modelData[0])
-        }
-    }
-    UqMenuItem {
-        text: "The other way round"
-        checkable: true
-        checked: vm.viewOf("sort_reverse") === "true"
-        onTriggered: vm.setView("sort_reverse", checked ? "true" : "false")
-    }
-    MenuSeparator {}
-    UqMenuItem {
-        text: "Remember the view of each folder"
-        checkable: true
-        checked: vm.cfg.per_folder_view === "true"
-        onTriggered: App.setConfig("per_folder_view", checked ? "true" : "false")
-    }
-    UqMenuItem {
-        text: "Use the usual view here"
-        readonly property bool own: !!vm.pane && App.views.revision >= 0 && App.views.custom(vm.pane.folder)
-        visible: own
-        height: visible ? implicitHeight : 0
-        enabled: visible
-        onTriggered: App.views.forget(vm.pane.folder)
-    }
+    UqMenuItem { text: "Settings…"; keys: "Ctrl+,"; onTriggered: vm.settingsAsked() }
 }

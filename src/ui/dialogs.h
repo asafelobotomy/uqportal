@@ -17,6 +17,7 @@ namespace uqportal {
 
 class Fs;
 class Views;
+class FolderSizes;
 
 class Ctl : public QObject {
     Q_OBJECT
@@ -74,6 +75,8 @@ class AppState : public QObject {
     Q_PROPERTY(QVariantMap config READ config NOTIFY configChanged)
     /// Each folder's view settings, or the config's (core/views.h).
     Q_PROPERTY(QObject *views READ views CONSTANT)
+    /// How much each folder holds (core/foldersizes.h).
+    Q_PROPERTY(QObject *sizes READ sizes CONSTANT)
     /// Starred things and saved searches (core/keeps.h).
     Q_PROPERTY(QObject *keeps READ keeps CONSTANT)
     /// "Send to": the mail app and Taildrop (core/sendto.h).
@@ -96,9 +99,12 @@ public:
     QObject *opener();
     QObject *clipboard();
     QObject *views();
+    QObject *sizes();
     QObject *keeps();
     QObject *sender();
     QVariantMap config() const { return m_config; }
+    /// Every setting's default (config::keys()), for the marks in Settings.
+    Q_INVOKABLE QVariantMap defaults() const;
     void reloadConfig();
     /// Saves one setting from the dialog (Ctrl+H, the sort menu) so the next dialog keeps it.
     Q_INVOKABLE void setConfig(const QString &key, const QString &value);
@@ -123,6 +129,7 @@ private:
     QObject *m_opener = nullptr;
     QObject *m_clipboard = nullptr;
     Views *m_views = nullptr;
+    FolderSizes *m_sizes = nullptr;
     QObject *m_keeps = nullptr;
     QObject *m_sender = nullptr;
     QVariantMap m_config;

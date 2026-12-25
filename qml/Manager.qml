@@ -315,6 +315,7 @@ Window {
                 tabs: true
                 canTree: true
                 onPickedTab: path => win.openTab(path)
+                onEmptyingTrash: acts.emptyTrash()
                 onDropped: (paths, onto, copy, link) => win.dropped(paths, onto, copy, link)
                 onPicked: path => win.go(path)
                 onSaid: (text, error) => { if (error) win.problem = text; else jobBar.say(text); }

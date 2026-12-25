@@ -17,6 +17,9 @@ UqMenu {
     property bool showingHidden: false
     signal hiding(var place, bool hide)
     signal showingAll(bool on)
+    /// The Trash's own entry, there while something is in it.
+    readonly property bool trash: place.path === "trash:"
+    signal emptying()
     signal openingTab(string path)
     signal said(string text, bool error)
 
@@ -35,6 +38,15 @@ UqMenu {
         visible: menu.tabs && !!menu.place.path && menu.place.path !== "recent:"
         height: visible ? implicitHeight : 0
         onTriggered: menu.openingTab(menu.place.path)
+    }
+    MenuSeparator { visible: menu.trash; height: visible ? implicitHeight : 0 }
+    UqMenuItem {
+        objectName: "emptyTrash"
+        text: "Empty trash…"
+        visible: menu.trash
+        height: visible ? implicitHeight : 0
+        enabled: menu.trash && menu.place.icon === "user-trash-full"
+        onTriggered: menu.emptying()
     }
     MenuSeparator { visible: menu.mark; height: visible ? implicitHeight : 0 }
     UqMenuItem {

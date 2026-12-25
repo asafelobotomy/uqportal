@@ -3,10 +3,11 @@ import QtQuick.Controls
 import QtCore
 import UqPortal
 import "logic.js" as Logic
+import "work.js" as Work
 import "columns.js" as Columns
 
 // The folder's entries, as a list (icon or small thumbnail, name and the chosen columns) or as a
-// grid of thumbnails (Ctrl+1 / Ctrl+2), in groups under headings when View › Group by asks.
+// grid of thumbnails (Ctrl+1 / Ctrl+2), in groups under headings when the view menu's Group by asks.
 // One ListView of screen rows (RowModel: a file per row in the list, as many as fit in the
 // grid) with a FileCell per file. Ctrl+wheel, Ctrl++ and Ctrl+- zoom, Ctrl+0 goes back.
 // Click selects (Ctrl and Shift add), double click or Enter opens a folder or picks the file,
@@ -56,9 +57,9 @@ Rectangle {
     readonly property real rowW: view.width - view.ScrollBar.vertical.room
     readonly property int perRow: grid ? Math.max(1, Math.floor(rowW / Columns.GRID_CELL[zoomAt])) : 1
     readonly property real cellW: Math.floor(rowW / perRow)
-    readonly property real cellH: grid ? Columns.GRID_THUMB[zoomAt] + 44 : Columns.LIST_ROW[zoomAt]
+    readonly property real cellH: grid ? Columns.GRID_THUMB[zoomAt] + (sizes ? 58 : 44) : Columns.LIST_ROW[zoomAt]
     readonly property int headH: 30
-    /// The columns after the name that fit (View › Columns), each with its width.
+    /// The columns after the name that fit (Settings › Columns), each with its width.
     readonly property var cols: grid ? [] : Columns.fitting(App.config.columns || Columns.USUAL,
         JSON.parse(kept.widths || "{}"), rowW - 40, 200)
     Settings {
@@ -76,12 +77,21 @@ Rectangle {
             delete all[key];
         kept.widths = JSON.stringify(all);
     }
+    /// Folders say how much they hold (App.sizes), in the file manager.
+    readonly property bool sizes: manager && App.sizes.on
+    /// "4.2 GB" for a folder, once that is known; "" for anything else.
+    function holds(it) {
+        if (!sizes || !it.isDir || it.isLink || App.sizes.revision < 0)
+            return "";
+        const sum = App.sizes.of(it.path);
+        return Work.holds(sum, Logic.formatSize(sum.bytes, false));
+    }
     /// What a column says for a file (FileCell.qml).
     function cellText(key, cell) {
         const m = folderModel, at = m.index(cell.file, 0);
         switch (key) {
         case "type": return Columns.typeCell(App.fs.typeName(cell.it.mime || ""), !!cell.it.isLink, !!cell.it.broken);
-        case "size": return Columns.sizeCell(Logic.formatSize(cell.it.size || 0, cell.isDir), cell.isDir, cell.it.count);
+        case "size": return holds(cell.it) || Columns.sizeCell(Logic.formatSize(cell.it.size || 0, cell.isDir), cell.isDir, cell.it.count);
         case "modified": return Logic.formatDate(listed && !starredPlace ? cell.used : cell.it.modified, now);
         case "created": { const c = m.data(at, 271); return c > 0 ? Logic.formatDate(c, now) : "—"; }
         case "owner": return m.data(at, 272) || "";

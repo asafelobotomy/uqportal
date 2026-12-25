@@ -14,6 +14,7 @@
 #include "foldermodel.h"
 #include "rowmodel.h"
 #include "views.h"
+#include "foldersizes.h"
 #include "keeps.h"
 #include "sendto.h"
 #include "iconprovider.h"
@@ -169,6 +170,19 @@ QObject *AppState::views()
     return m_views;
 }
 
+QObject *AppState::sizes()
+{
+    if (!m_sizes) {
+        m_sizes = new FolderSizes(this);
+        // What a copy, a move or the trash changed is counted again.
+        auto *work = qobject_cast<Jobs *>(jobs());
+        connect(work, &Jobs::finished, m_sizes, &FolderSizes::outdate);
+        connect(work, &Jobs::undoChanged, m_sizes, &FolderSizes::outdate);
+        m_sizes->setSetting(m_config.value(QStringLiteral("folder_sizes")).toString());
+    }
+    return m_sizes;
+}
+
 QObject *AppState::sender()
 {
     if (!m_sender)
@@ -191,8 +205,12 @@ void AppState::reloadConfig()
     m_config = now;
     if (m_views)
         m_views->setConfig(now);
+    if (m_sizes)
+        m_sizes->setSetting(now.value(QStringLiteral("folder_sizes")).toString());
     emit configChanged();
 }
+
+QVariantMap AppState::defaults() const { return config::parse({}); }
 
 void AppState::setConfig(const QString &key, const QString &value)
 {

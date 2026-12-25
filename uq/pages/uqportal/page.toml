@@ -85,6 +85,11 @@ label = "Search inside files too"
 keywords = ["search", "find", "contents", "words", "text", "inside"]
 
 [[setting]]
+id = "folder_sizes"
+label = "Folder sizes"
+keywords = ["size", "storage", "space", "disk usage", "how big", "levels", "folders"]
+
+[[setting]]
 id = "single_click"
 label = "Open with one click"
 keywords = ["single click", "double click", "open", "mouse"]
@@ -140,4 +145,4 @@ id = "config-set"
 argv = ["/usr/bin/uqportal", "config", "set"]
 output = "text"
 timeout_ms = 8000
-args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots|group|per_folder_view|restore_tabs)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|created|ending|last|home|list|grid|columns|none|date)$" }]
+args = [{ name = "key", pattern = "^(show_hidden|folders_first|preview|thumbnails|view|sort|start_in|search_below|search_inside|single_click|confirm_trash|sort_reverse|show_recent|git_dots|folder_sizes|group|per_folder_view|restore_tabs)$" }, { name = "value", pattern = "^(true|false|name|modified|size|type|created|ending|last|home|list|grid|columns|none|date|off|all|[135]|10)$" }]

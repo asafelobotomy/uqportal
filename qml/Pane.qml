@@ -87,7 +87,8 @@ Item {
         kind: pane.narrowing ? pane.kind : ""
         changed: pane.narrowing ? pane.changed : ""
         sized: pane.narrowing ? pane.sized : ""
-        onFolderChanged: { pane.clearSelection(); pane.askScanner(); pane.askDots(); }
+        sizes: pane.host.manager && App.sizes.on ? App.sizes : null
+        onFolderChanged: { if (pane.host.manager) App.sizes.moved(); pane.clearSelection(); pane.askScanner(); pane.askDots(); }
         onModelAboutToBeReset: {
             if (pane.keep.length === 0)
                 pane.keep = model.pathsOf(pane.selectedRows());
@@ -258,7 +259,10 @@ Item {
         return Object.keys(selected).map(k => parseInt(k)).filter(r => selected[r]).sort((a, b) => a - b);
     }
     function selectedItems() {
-        return selectedRows().map(r => model.get(r)).filter(i => !!i.name);
+        const items = selectedRows().map(r => model.get(r)).filter(i => !!i.name);
+        if (items.length === 1)
+            items[0].holds = list.holds(items[0]);
+        return items;
     }
     /// A click on `row` with `mods` (Ctrl adds, Shift extends).
     function clickRow(row, mods) {

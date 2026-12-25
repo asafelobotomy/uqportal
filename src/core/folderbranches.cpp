@@ -95,6 +95,7 @@ void FolderModel::loadBranch(const QString &path)
 void FolderModel::addBranches(QList<Item> &out, const Item &parent) const
 {
     QList<Item> kids = m_kids.value(parent.path);
+    fillTotals(kids);
     sortItems(kids, m_sortKey, m_foldersFirst, m_sortReverse);
     for (Item &kid : kids) {
         if (!shows(kid))

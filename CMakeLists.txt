@@ -45,7 +45,7 @@ add_library(uqportal_core STATIC
     src/core/driveimages.cpp src/core/servers.cpp src/core/servers.h src/core/network_more.cpp src/core/sendto.cpp src/core/sendto.h
     src/core/recentfolders.cpp src/core/recentfolders.h
     src/core/rowmodel.cpp src/core/rowmodel.h src/core/groups.cpp src/core/groups.h
-    src/core/views.cpp src/core/views.h
+    src/core/views.cpp src/core/views.h src/core/foldersizes.cpp src/core/foldersizes.h
     src/core/folderloader.cpp src/core/folderloader.h
     src/core/insidesearch.cpp src/core/insidesearch.h
     src/core/mounts.cpp src/core/mounts.h
@@ -105,7 +105,7 @@ qt_add_qml_module(uqportal
         qml/Theme.qml qml/UqThemeBase.qml qml/UqPick.qml qml/UqCopy.qml qml/UqTapArea.qml qml/UqFocusRing.qml qml/logic.js qml/columns.js qml/side.js qml/work.js qml/naming.js qml/extras.js
         qml/Btn.qml qml/Field.qml qml/Txt.qml qml/UqCombo.qml
         qml/UqScrollBar.qml qml/UqScrollView.qml
-        qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml
+        qml/FileDialog.qml qml/Pane.qml qml/TopBar.qml qml/PathCrumbs.qml qml/ViewMenu.qml qml/ViewIcons.qml qml/SettingsPopup.qml qml/ThemedSwitch.qml qml/UqChangedMark.qml
         qml/UqMenu.qml qml/UqMenuItem.qml qml/NamePopup.qml qml/FileActions.qml
         qml/ConflictPopup.qml qml/JobBar.qml qml/PassPopup.qml
         qml/Sidebar.qml qml/FolderTree.qml qml/ParentColumns.qml qml/DriveMenu.qml qml/PlaceMenu.qml qml/SideHandle.qml qml/Band.qml qml/FormatPopup.qml qml/FileList.qml qml/FileCell.qml qml/ColumnHead.qml qml/Thumb.qml qml/HoverTip.qml qml/SpecialMenus.qml qml/MoreActions.qml qml/ActionKeysPopup.qml qml/Footer.qml
@@ -119,7 +119,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails romart recent cli launch trash props versions execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs everyday finding looking reaching drives network admin scan insidesearch winapps menuprovider)
+    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails romart recent cli launch trash props versions execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs everyday finding looking reaching drives network admin scan insidesearch winapps menuprovider foldersizes)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})

@@ -38,3 +38,16 @@ test("where Back can go", () => {
     assert.equal(W.pastedName("picture"), "Pasted picture.png");
     assert.equal(W.pastedName("text"), "Pasted text.txt");
 });
+
+test("the view menu's icons and what a folder holds", () => {
+    const chosen = [];
+    const icons = W.viewIcons("grid", v => chosen.push(v));
+    assert.deepEqual([...icons].map(i => [i.icon, i.on]), [["list", false], ["grid", true], ["columns", false]]);
+    icons[2].act();
+    assert.deepEqual(chosen, ["columns"]);
+    assert.equal(W.wordsFor(W.FOLDER_SIZES, "10"), "10 levels deep");
+    assert.equal(W.wordsFor(W.FOLDER_SIZES, "7"), "");
+    assert.equal(W.holds({ known: true, whole: true }, "4.2 GB"), "4.2 GB");
+    assert.equal(W.holds({ known: true, whole: false }, "4.2 GB"), "4.2 GB+");
+    assert.equal(W.holds({ known: false }, "0 B"), "");
+});

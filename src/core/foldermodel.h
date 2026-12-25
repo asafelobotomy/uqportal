@@ -13,10 +13,12 @@
 #include <QHash>
 #include <QSet>
 #include <QList>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QTimer>
 
 #include "folderloader.h"
+#include "foldersizes.h"
 
 namespace uqportal {
 
@@ -50,6 +52,8 @@ class FolderModel : public QAbstractListModel {
     Q_PROPERTY(bool narrowed READ narrowed NOTIFY optionsChanged)
     // Headings over the list (groups.h): "none", "date", "type", "size" or "name".
     Q_PROPERTY(QString groupBy MEMBER m_groupBy WRITE setGroupBy NOTIFY optionsChanged)
+    /// What folders hold (App.sizes), for the sort by size; null leaves folders in name order.
+    Q_PROPERTY(FolderSizes *sizes READ sizes WRITE setSizes NOTIFY optionsChanged)
     /// Goes up each time the rows change: a binding on it reads a row again (get(), data()).
     Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
     /// Whether the rows last changed for a new list (another folder, search, sort or filter)
@@ -80,6 +84,8 @@ public:
     void setGlobs(const QStringList &v);
     void setSearch(const QString &v);
     void setGroupBy(const QString &v);
+    FolderSizes *sizes() const { return m_sizes; }
+    void setSizes(FolderSizes *sizes);
     int count() const { return int(m_items.size()); }
     int revision() const { return m_revision; }
     bool fresh() const { return m_fresh; }
@@ -136,6 +142,8 @@ signals:
     void revisionChanged();
 
 private:
+    void fillTotals(QList<Item> &items) const;
+    QPointer<FolderSizes> m_sizes;
     void refilter(bool fresh = true);
     void touched();
     static bool sameEntries(const QList<Item> &a, const QList<Item> &b);
