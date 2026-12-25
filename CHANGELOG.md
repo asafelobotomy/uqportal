@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.0] - 2026-12-26
+
+Two fixes from the review of 25 December: one that could break links, one that froze the window.
+
+- **A link inside a copied or moved folder stays as it was written.** A relative link, such as `current -> v2`, was copied as a link to the original folder's `v2`. After a move to another drive the original was gone, so the link pointed nowhere. It is now copied as written and points inside the copy. Git checkouts, Wine prefixes and `node_modules` folders are where this showed.
+- **Empty trash, Delete in the trash and Shift+Delete run as jobs.** They ran in the window itself, which stood still until a big folder was gone. They now show in the bottom bar like a copy, name what is being deleted and can be stopped. What was deleted before Stop stays deleted, and the bar says so. A thing that couldn't be deleted is named when the job ends.
+- Tests: `tst_transfer` checks the link as written and where it leads; `tst_jobs` stops a delete of 3,000 files part way; `tst_trash` waits for the jobs.
+
 ## [0.35.0] - 2026-12-23
 
 Devices and network: the last set of gaps from the check against other file managers.

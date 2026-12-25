@@ -152,24 +152,25 @@ QString originalOf(const QString &inTrash)
     return parseInfo(readSmall(infoFor(inTrash)), topOf(dir)).original;
 }
 
-bool erase(const QString &inTrash)
+bool erase(const QString &inTrash, const Remover &remove)
 {
     if (!inFiles(inTrash))
         return false;
     const QFileInfo fi(inTrash);
     if (!fi.exists() && !fi.isSymLink())
         return false;
-    const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(inTrash).removeRecursively() : QFile::remove(inTrash);
+    const bool ok = remove ? remove(inTrash)
+                           : fi.isDir() && !fi.isSymLink() ? QDir(inTrash).removeRecursively() : QFile::remove(inTrash);
     if (ok)
         QFile::remove(infoFor(inTrash));
     return ok;
 }
 
-int empty(const QString &dir)
+int empty(const QString &dir, const Remover &remove)
 {
     int left = 0;
     for (const Entry &e : list(dir))
-        if (!erase(e.inTrash))
+        if (!erase(e.inTrash, remove))
             ++left;
     // Records whose file is gone (another file manager crashed half way) go too.
     const QDir info(dir + QStringLiteral("/info"));
@@ -180,11 +181,11 @@ int empty(const QString &dir)
     return left;
 }
 
-int emptyAll()
+int emptyAll(const Remover &remove)
 {
     int left = 0;
     for (const QString &d : dirs())
-        left += empty(d);
+        left += empty(d, remove);
     return left;
 }
 

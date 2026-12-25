@@ -229,12 +229,32 @@ private slots:
         touch(d.filePath("kept/b"));
         QVERIFY(QFile::link(d.filePath("kept"), d.filePath("link")));
         Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
         QCOMPARE(jobs.removeForGood({d.filePath("folder"), d.filePath("file"), d.filePath("link")}), QString());
+        QVERIFY(done.wait(5000));
+        QCOMPARE(done.first().at(0).toString(), QString());
         QVERIFY(!QFileInfo::exists(d.filePath("folder")));
         QVERIFY(!QFileInfo::exists(d.filePath("file")));
         QVERIFY(!QFileInfo(d.filePath("link")).isSymLink());
         QVERIFY(QFile::exists(d.filePath("kept/b")));
         QCOMPARE(jobs.undoLabel(), QString()); // nothing to undo
+    }
+    void aBigDeleteCanBeStopped()
+    {
+        QTemporaryDir d;
+        for (int i = 0; i < 3000; ++i) {
+            if (i % 100 == 0)
+                QDir(d.path()).mkpath(QStringLiteral("big/%1").arg(i / 100));
+            touch(d.filePath(QStringLiteral("big/%1/%2").arg(i / 100).arg(i)));
+        }
+        Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
+        QCOMPARE(jobs.removeForGood({d.filePath("big")}), QString());
+        QVERIFY(jobs.busy());
+        jobs.cancel();
+        QVERIFY(done.wait(5000));
+        QVERIFY(done.first().at(2).toString().startsWith("Stopped"));
+        QVERIFY(QFileInfo::exists(d.filePath("big"))); // stopped before it was all gone
     }
     void removeForGoodRefusesTheHomeFolderAndTopFolders()
     {

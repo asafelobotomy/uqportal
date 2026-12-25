@@ -5,6 +5,7 @@
 #include "fileops.h"
 #include "journal.h"
 #include "places.h"
+#include "removal.h"
 #include "trash.h"
 
 #include <QDir>
@@ -58,7 +59,7 @@ private:
 /// "Copying ", and for the undo list "Copy of ".
 QString doing(int kind)
 {
-    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing ", "Opening ", "Putting back "};
+    static const char *const verbs[] = {"Copying ", "Moving ", "Unpacking ", "Packing ", "Opening ", "Putting back ", "Deleting ", "Deleting ", "Emptying the trash"};
     return QString::fromLatin1(verbs[kind]);
 }
 
@@ -192,7 +193,7 @@ void Jobs::startNext()
     m_progress = -1;
     m_rate = 0;
     m_left = -1;
-    m_label = doing(plan.kind) + (plan.kind == Plan::Pack ? QStringLiteral("“%1”").arg(plan.name)
+    m_label = doing(plan.kind) + (plan.kind == Plan::Empty ? QString() : plan.kind == Plan::Pack ? QStringLiteral("“%1”").arg(plan.name)
                                   : plan.kind == Plan::Open ? QStringLiteral("“%1”").arg(plan.picked.first().section(QLatin1Char('/'), -1))
                                       : countOf(plan.paths.size(), QFileInfo(plan.paths.first()).fileName()));
     emit busyChanged();
@@ -215,13 +216,13 @@ void Jobs::startNext()
         const QString verb = doing(plan.kind);
         hooks.progress = [this, &since, &pace, verb](qint64 done, qint64 total, const QString &name) {
             // Ten times a second is as often as a bar needs to move.
-            if (since.elapsed() < 100 && done < total)
+            if (since.elapsed() < 100 && (done < total || total == 0))
                 return;
             since.restart();
             const double p = total > 0 ? double(done) / double(total) : -1;
             const double rate = pace.at(done);
             const int left = rate > 0 && total > done ? int((double(total - done) / rate) + 0.5) : -1;
-            QMetaObject::invokeMethod(this, [this, p, rate, left, label = verb + QStringLiteral("“%1”").arg(name)] {
+            QMetaObject::invokeMethod(this, [this, p, rate, left, label = verb.endsWith(QLatin1Char(' ')) ? verb + QStringLiteral("“%1”").arg(name) : verb] {
                 m_progress = p;
                 m_rate = rate;
                 m_left = left;
@@ -246,6 +247,9 @@ void Jobs::startNext()
             r = archivefs::unpack(plan.paths.first(), plan.picked, plan.folder, hooks, &locked);
         } else if (plan.kind == Plan::Pack) {
             r = archive::pack(plan.paths, plan.folder, plan.name, hooks);
+        } else if (plan.kind >= Plan::Remove) {
+            r = removal::run(plan.kind == Plan::Remove ? removal::What::Paths
+                             : plan.kind == Plan::Erase ? removal::What::FromTrash : removal::What::WholeTrash, plan.paths, hooks);
         } else if (plan.kind == Plan::Copy && !plan.name.isEmpty()) {
             r = transfer::copyAs(plan.paths.first(), plan.folder, plan.name, hooks);
         } else {
@@ -289,7 +293,8 @@ void Jobs::startNext()
             }
             QString note;
             if (r.cancelled)
-                note = r.steps.isEmpty() ? QStringLiteral("Stopped. Nothing was changed.")
+                note = plan.kind >= Plan::Remove ? QStringLiteral("Stopped. What was already deleted is gone.")
+                       : r.steps.isEmpty() ? QStringLiteral("Stopped. Nothing was changed.")
                                         : QStringLiteral("Stopped. What was already done stays; Ctrl+Z takes it back.");
             else if (r.skipped > 0)
                 note = QStringLiteral("Skipped %1.").arg(r.skipped == 1 ? QStringLiteral("1 item")

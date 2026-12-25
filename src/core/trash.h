@@ -9,6 +9,7 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
+#include <functional>
 
 namespace uqportal::trash {
 
@@ -50,12 +51,14 @@ QString originalOf(const QString &inTrash);
 
 /// Deletes one thing from the trash for good, with its record. False when it couldn't be, or
 /// when `inTrash` isn't inside a trash's files folder (nothing else is ever deleted here).
-bool erase(const QString &inTrash);
+/// `remove` deletes the thing itself (removal.h's, which can be stopped); without it, at once.
+using Remover = std::function<bool(const QString &path)>;
+bool erase(const QString &inTrash, const Remover &remove = {});
 
 /// Deletes everything in the trash at `dir` for good. How many things couldn't be deleted.
-int empty(const QString &dir);
+int empty(const QString &dir, const Remover &remove = {});
 
 /// Empties every trash (dirs()). How many things couldn't be deleted.
-int emptyAll();
+int emptyAll(const Remover &remove = {});
 
 } // namespace uqportal::trash
