@@ -1,5 +1,7 @@
 #include "transfer.h"
 
+#include "transferkeep.h"
+
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -114,9 +116,11 @@ bool copyFile(const QString &from, const QString &to, const Hooks &hooks, qint64
     if (!out.flush())
         return false;
     out.setPermissions(in.permissions());
-    out.setFileTime(in.fileTime(QFileDevice::FileModificationTime), QFileDevice::FileModificationTime);
     out.close();
-    return out.error() == QFileDevice::NoError;
+    if (out.error() != QFileDevice::NoError)
+        return false;
+    keepMeta(from, to);
+    return true;
 }
 
 /// Copies `from` straight to `to` (no part name: the caller's part folder covers it).
@@ -125,8 +129,16 @@ bool copyInto(const QString &from, const QString &to, const Hooks &hooks, qint64
     const QFileInfo fi(from);
     // The link as it is written: a relative one ("current -> v2") stays relative, so it goes on
     // pointing inside the copy and not back at the original.
-    if (fi.isSymLink())
-        return QFile::link(fi.readSymLink(), to);
+    if (fi.isSymLink()) {
+        if (!QFile::link(fi.readSymLink(), to))
+            return false;
+        keepMeta(from, to);
+        return true;
+    }
+    // A pipe, socket or device is made again, never opened: reading a pipe nobody writes to
+    // would hold the whole copy for ever.
+    if (isSpecial(from))
+        return copySpecial(from, to);
     if (!fi.isDir())
         return copyFile(from, to, hooks, done, total);
     if (!QDir().mkdir(to))
@@ -137,6 +149,7 @@ bool copyInto(const QString &from, const QString &to, const Hooks &hooks, qint64
             return false;
     }
     QFile::setPermissions(to, fi.permissions());
+    keepMeta(from, to); // last: writing the contents moved the folder's date
     return true;
 }
 
@@ -255,6 +268,12 @@ bool moveItem(const QString &from, const QString &to, const Hooks &hooks, qint64
     // Another drive: the original goes only once the copy is whole.
     if (!copyItem(from, to, hooks, done, total))
         return false;
+    // The copy may still be only in memory (a USB stick takes a while). The original goes when
+    // the drive says it holds it; if the drive fails now, the original stays and the copy goes.
+    if (!flushDrive(to)) {
+        discard(to);
+        return false;
+    }
     discard(from);
     return true;
 }

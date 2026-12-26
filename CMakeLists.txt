@@ -56,6 +56,7 @@ add_library(uqportal_core STATIC
     src/core/launch.cpp src/core/launch.h
     src/core/fileops.cpp src/core/fileops.h
     src/core/transfer.cpp src/core/transfer.h
+    src/core/transferkeep.cpp src/core/transferkeep.h
     src/core/journal.cpp src/core/journal.h
     src/core/packing.cpp src/core/packing.h
     src/core/archivefs.cpp src/core/archivefs.h src/core/archivefs_p.h src/core/archiveunpack.cpp
@@ -119,7 +120,7 @@ target_link_libraries(uqportal PRIVATE uqportal_core Qt6::Gui Qt6::DBus Qt6::Qml
 if(UQPORTAL_TESTS)
     enable_testing()
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails romart recent cli launch trash props versions execline terminal mimeapps servicemenus fileops transfer archive archivefs jobs everyday finding looking reaching drives network admin scan insidesearch winapps menuprovider foldersizes)
+    foreach(t request access email account launcher printsettings portalconf config apps places foldermodel rowmodel groups views actionkeys mounts thumbnails romart recent cli launch trash props versions execline terminal mimeapps servicemenus fileops transfer keeping archive archivefs jobs everyday finding looking reaching drives network admin scan insidesearch winapps menuprovider foldersizes)
         add_executable(tst_${t} tests/core/tst_${t}.cpp)
         target_link_libraries(tst_${t} PRIVATE uqportal_core Qt6::Test)
         add_test(NAME ${t} COMMAND tst_${t})
