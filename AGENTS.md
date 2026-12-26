@@ -26,8 +26,9 @@ sh tests/gui/smoke.sh build shots && sh tests/gui/files.sh build shots` (files.s
 `SMOKE_TRACE=1` traces it; `SMOKE_DEAD_MOUNT=/mnt/nas SMOKE_DEAD_PID=<sshfs pid>` adds the
 dead-network-mount check: mount a local sshfs, the script freezes it with SIGSTOP).
 
-Release: bump `VERSION` in a PR; merging it tags vX.Y.Z (uQ's app-tag-release.yml) and runs
-release.yml, whose `aur` artifact holds the AUR files. The AUR push is manual.
+GitHub Actions is not used. Before merging to main: `scripts/uq-release check uqportal` (in the uQ repo; runs
+`scripts/check.sh` in a container). Release: bump `VERSION`, commit `release: X.Y.Z` on main,
+then `scripts/uq-release publish uqportal`: it checks, builds every file here, publishes and pushes the AUR.
 
 File changes go through `App.jobs` (never `QFile` from QML or a one-off helper), so they can be
 undone. A job never overwrites: a clash asks (`Jobs::conflict` → `ConflictPopup`), Replace
