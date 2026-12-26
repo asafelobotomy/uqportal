@@ -5,7 +5,7 @@ import UqPortal
 import "logic.js" as Logic
 
 // The window's top: title and asking app, back and up, the path as buttons (or a typed location
-// with Tab completion), the search box and the view menu. The file manager has no title line:
+// with Tab completion), the search box, the view menu and Settings. The file manager has no title line:
 // there everything is on one row, with a forward button.
 Rectangle {
     id: bar
@@ -114,14 +114,26 @@ Rectangle {
                 id: viewBtn
                 parent: bar.compact ? navRow : titleRow
                 iconName: "application-menu"
-                ToolTip.text: "View options"
+                ToolTip.text: viewMenu.visible ? "" : "View options"
+                Accessible.name: "View options"
                 onClicked: viewMenu.open()
                 ViewMenu {
                     id: viewMenu
                     y: viewBtn.height + 4
                     manager: bar.dialog.manager ? bar.dialog : null
                     pane: bar.dialog.viewPane
+                    onSettingsAsked: settings.open()
                 }
+            }
+            Btn {
+                parent: bar.compact ? navRow : titleRow
+                objectName: "settingsBtn"
+                iconName: "configure"
+                ToolTip.text: "Settings (Ctrl+,)"
+                Accessible.name: "Settings"
+                onClicked: settings.open()
+                Shortcut { sequence: "Ctrl+,"; onActivated: settings.open() }
+                SettingsPopup { id: settings; manager: bar.dialog.manager ? bar.dialog : null }
             }
         }
 

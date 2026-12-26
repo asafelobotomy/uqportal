@@ -207,7 +207,7 @@ SettingsPage {
                 value: page.value("per_folder_view") === "true"
                 enabled: page.config !== null && !page.working
                 onChosen: v => page.run("config-set", ["per_folder_view", v ? "true" : "false"])
-                HelpTip { tip: "List or grid, sort, groups and zoom chosen in a folder stay with that folder. View › Use the usual view here forgets them." }
+                HelpTip { tip: "List or grid, sort, groups and zoom chosen in a folder stay with that folder. Use the usual view here, in the view menu, forgets them." }
             }
             SettingRow {
                 settingId: "sort"
@@ -250,6 +250,19 @@ SettingsPage {
             iconName: "system-file-manager"
             help: "These only change uQportal's own window, not the picker other apps open."
 
+            SettingRow {
+                settingId: "folder_sizes"
+                label: "Folder sizes"
+                iconName: "drive-harddisk"
+                highlight: page.highlight
+                UqComboBox {
+                    model: Logic.FOLDER_SIZES.map(c => c[1])
+                    currentIndex: Logic.indexOf(Logic.FOLDER_SIZES, page.value("folder_sizes"))
+                    enabled: page.config !== null && !page.working
+                    onActivated: i => page.run("config-set", ["folder_sizes", Logic.FOLDER_SIZES[i][0]])
+                }
+                HelpTip { tip: "How much each folder holds, counted this many folders deep. A + after a size means there is more further down." }
+            }
             SwitchRow {
                 settingId: "single_click"
                 label: "Open files and folders with one click"

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.37.0] - 2026-12-26
+
+- **The view menu is short, and its choices are icons.** List, Grid and Folder columns are three icons in one row; two folders side by side and the folder tree are the next; zoom is the last. The menu stays open while you choose, so you see each one behind it. Under them are Sort by, Group by, New window and Reopen closed tab. With the keyboard, Down goes to a row, Left and Right along it, Return chooses.
+- **Settings** (the gear in the bar, or Ctrl+,). What used to fill the view menu is there: hidden files, folders first, thumbnails, preview on hover, columns, folders open in place, searching subfolders and inside files, remembering each folder's view. So are the settings that were only in uQ Settings or the config file: one click, asking before the trash, last time's tabs, Git dots, Recent, where the picker starts, and the right-click menu's entries. A setting that isn't at its default is marked, with a button that puts it back.
+- **Empty trash…** is in the right-click menu of Trash in the side list. It asks first, and is greyed out when the trash is empty.
+- **Folders say how much space they use**: in the Size column, under the name in the grid, in the preview on hover and in the bottom line. It counts ten folders deep; "4.2 GB+" means there is more further down. Settings › Folder sizes counts 1, 3 or 5 levels, everything, or turns it off (`folder_sizes`). Sorting by size now sorts folders too. The counting runs on idle threads, only for folders on show, stops when you go elsewhere, and leaves out network drives, other drives and snapshots inside a folder. Until a size is in, the folder shows its number of items as before.
+- **A right click keeps what is picked.** In a folder that was scrolled down, a right click acted on another place in the list: it dropped the selection, or picked a different file for the menu. It now goes by where the pointer is.
+- CI: `tests/gui/settings.sh` does all of this with a real pointer and keyboard; `tst_foldersizes` checks how deep a count goes and what it leaves out.
+
 ## [0.36.0] - 2026-12-26
 
 Two fixes from the review of 25 December: one that could break links, one that froze the window.

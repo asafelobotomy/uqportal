@@ -71,3 +71,32 @@ function historyList(stack, home, max) {
     }
     return out;
 }
+
+/// The view menu's and Settings' choices: [value, words].
+var SORTS = [["name", "Name"], ["modified", "Newest first"], ["size", "Largest first"], ["type", "Type"],
+    ["created", "Newest made first"], ["ending", "Ending (.jpg, .pdf)"]];
+var GROUPS = [["none", "Nothing"], ["date", "Date"], ["type", "Type"], ["size", "Size"], ["name", "First letter"]];
+var STARTS = [["last", "Where the app was last"], ["home", "My home folder"]];
+var FOLDER_SIZES = [["off", "Off (number of items)"], ["1", "1 level deep"], ["3", "3 levels deep"], ["5", "5 levels deep"],
+    ["10", "10 levels deep"], ["all", "Everything"]];
+
+/// The three views as icons (ViewIcons.qml): `now` is the one in effect, `choose(value)` picks one.
+function viewIcons(now, choose) {
+    return [["list", "List", "Ctrl+1"], ["grid", "Grid", "Ctrl+2"], ["columns", "Folder columns", "Ctrl+3"]].map(function (v) {
+        return { icon: v[0], name: v[1], keys: v[2], on: v[0] === now, act: function () { choose(v[0]); } };
+    });
+}
+
+/// The words for `value` in one of the lists above ("" when it isn't there).
+function wordsFor(choices, value) {
+    for (var i = 0; i < choices.length; i++)
+        if (choices[i][0] === value)
+            return choices[i][1];
+    return "";
+}
+
+/// What a folder holds, from App.sizes.of(): `sized` is the size in words. "4.2 GB+" when some of
+/// it was too deep to count, "" when it isn't known (yet).
+function holds(sum, sized) {
+    return !sum || !sum.known ? "" : sized + (sum.whole ? "" : "+");
+}

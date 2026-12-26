@@ -10,6 +10,7 @@
 #   7. a right click on Back lists the places before, and one of them is gone to in one step;
 #   8. the arrow before a step of the path bar lists the folders beside it;
 #   9. a slow copy shows its pace, and Pause holds it until Go on.
+#  10. a right click on picked files keeps them picked, also in a list that is scrolled.
 # Screenshots go to OUT (default shots/).
 #   sh tests/gui/everyday.sh BUILD_DIR [OUT]
 set -eu
@@ -180,6 +181,30 @@ shot everyday-paused
 xdotool mousemove "${DAILY_PAUSE_X:-1085}" "${DAILY_JOB_Y:-650}" click 1
 until_true test -f "$W/big.bin" || fail "Go on didn't finish the copy"
 echo "ok: 9 a copy shows its pace, pauses and goes on"
+
+# 10. Right click in a long, scrolled list: the menu is for the files that are picked, one or two.
+mkdir "$W/Along"
+for n in $(seq -w 1 60); do echo "$n" > "$W/Along/f$n.txt"; done
+sleep 1.2
+xdotool mousemove 420 "$(row 0)" click --repeat 2 --delay 80 1
+until_title "Along" || fail "Along didn't open (title: $(title))"
+picked() { printf none | xclip -selection clipboard -i; key ctrl+c; sleep 0.4; xclip -selection clipboard -t text/uri-list -o 2>/dev/null || echo nothing; }
+xdotool mousemove 420 300 click --repeat 4 --delay 80 5
+sleep 1
+for n in 1 2; do
+    xdotool mousemove 420 300 click 1
+    [ "$n" = 1 ] || xdotool keydown ctrl mousemove 420 368 click 1 keyup ctrl
+    sleep 0.4
+    want=$(picked)
+    [ "$(echo "$want" | grep -c '^file://')" = "$n" ] || fail "$n picked files should copy as $n: $want"
+    echo "$want" | grep -q 'f01.txt' && fail "the long list didn't scroll: $want"
+    xdotool click 3
+    sleep 0.8; shot "everyday-right-click-$n"
+    key Escape
+    got=$(picked)
+    [ "$got" = "$want" ] || fail "a right click changed what is picked, from: $want to: $got"
+done
+echo "ok: 10 a right click keeps what is picked in a scrolled list"
 
 ! grep -E "TypeError|ReferenceError|DropChoice.qml|Everyday.qml|HistoryMenu.qml|Unable to assign" "$out/everyday.log" || fail "QML warnings"
 echo "everyday.sh: ok"

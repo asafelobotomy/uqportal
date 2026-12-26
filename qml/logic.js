@@ -402,6 +402,9 @@ function statusText(count, picked, loading) {
         dirs = dirs || picked[i].isDir;
         bytes += picked[i].size > 0 ? picked[i].size : 0;
     }
+    // One folder, once its size is known (FileList.holds).
+    if (picked.length === 1 && picked[0].holds)
+        return "“" + picked[0].name + "” selected, " + picked[0].holds;
     var what = picked.length === 1 ? "“" + picked[0].name + "” selected" : picked.length + " of " + count + " selected";
     return dirs ? what : what + ", " + formatSize(bytes, false);
 }

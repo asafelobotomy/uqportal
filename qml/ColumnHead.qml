@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import UqPortal
 import "columns.js" as Columns
 
-// The list's headings: Name, then the chosen columns (View › Columns, or a right-click here).
+// The list's headings: Name, then the chosen columns (Settings › Columns, or a right-click here).
 // A click sorts by a column and a second click turns that sort round; the sorted one carries an
 // arrow, ↓ for its own direction (A to Z, newest, largest), ↑ reversed. Drag the left edge of a
 // column to widen it; a double click there puts its usual width back.

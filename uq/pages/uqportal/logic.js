@@ -34,6 +34,7 @@ var SORTS = [["name", "By name"], ["modified", "Newest first"], ["size", "Larges
 var VIEWS = [["list", "List"], ["grid", "Grid of thumbnails"], ["columns", "Folder columns"]];
 var GROUPS = [["none", "No groups"], ["date", "By date"], ["type", "By type"], ["size", "By size"], ["name", "By first letter"]];
 var STARTS = [["last", "Where the app was last time"], ["home", "My home folder"]];
+var FOLDER_SIZES = [["off", "Off"], ["1", "1 level deep"], ["3", "3 levels deep"], ["5", "5 levels deep"], ["10", "10 levels deep"], ["all", "Everything"]];
 
 /// The row of `value` in `choices` (0 when unknown).
 function indexOf(choices, value) {
@@ -54,7 +55,7 @@ function failure(result) {
 /// (its `defaults`; none from an older uQportal): Settings marks them. The rest of the settings
 /// are changed in uQportal's own window and have no row here.
 function changed(config) {
-    var words = { sort: SORTS, view: VIEWS, group: GROUPS, start_in: STARTS };
+    var words = { sort: SORTS, view: VIEWS, group: GROUPS, start_in: STARTS, folder_sizes: FOLDER_SIZES };
     for (var k in words)
         words[k] = [words[k].map(c => c[0]), words[k].map(c => c[1])];
     var out = UqPage.changedFrom(UqPage.asSettings(config, config && config.defaults), words);

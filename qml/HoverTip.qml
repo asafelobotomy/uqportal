@@ -8,7 +8,7 @@ import "logic.js" as Logic
 // of a text file) with its name, type, size, a picture's size in pixels or how much a folder
 // holds, and when it changed. It goes as soon as the pointer moves to another row, leaves the
 // list, presses a button, the list scrolls or a key moves the current row; after a click it waits
-// for the next row. View › "Preview on hover" (`preview`) turns it off.
+// for the next row. Settings › "Preview on hover" (`preview`) turns it off.
 //
 // It fills the list and takes no clicks; its HoverHandler sits on the list, so rows still see
 // the pointer, and its PointHandler only watches presses.
@@ -158,7 +158,7 @@ Item {
                 Repeater {
                     model: !tip.item ? [] : [
                         tip.item.broken ? "Broken link to " + tip.item.target : tip.item.isLink ? "Link to " + Logic.tilde(tip.item.target, App.fs.home) : "",
-                        tip.item.isDir ? Logic.countText(tip.facts.items, tip.facts.more)
+                        tip.item.isDir ? [Logic.countText(tip.facts.items, tip.facts.more), tip.pane.holds(tip.item)].filter(s => s).join(" · ")
                             : [App.fs.typeName(tip.item.mime), Logic.formatSize(tip.item.size, false)].filter(s => s).join(" · "),
                         tip.facts.width ? tip.facts.width + " × " + tip.facts.height + " pixels" : "",
                         tip.item.modified ? "Modified " + Logic.formatDate(tip.item.modified, Date.now()) : ""

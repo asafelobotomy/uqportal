@@ -3,6 +3,7 @@
 // foldermodel.cpp, and fast: a 50,000-file folder sorts in well under a tenth of a
 // second (the items themselves never move until the order is known).
 #include "foldermodel.h"
+#include "foldersizes.h"
 
 #include <algorithm>
 #include <numeric>
@@ -61,6 +62,9 @@ QString endingOf(const FileItem &it)
     return it.dir || dot <= 0 ? QString() : it.name.mid(dot + 1).toLower();
 }
 
+// A file's size, or what a folder holds where that is known.
+qint64 bytesIn(const FileItem &it) { return it.dir ? it.total : it.size; }
+
 } // namespace
 
 void FolderModel::sortItems(QList<Item> &items, const QString &key, bool foldersFirst, bool reverse)
@@ -88,8 +92,8 @@ void FolderModel::sortItems(QList<Item> &items, const QString &key, bool folders
         }
         if (k == Key::Modified && a.modified != b.modified)
             return a.modified > b.modified;
-        if (k == Key::Size && a.size != b.size)
-            return a.size > b.size;
+        if (k == Key::Size && bytesIn(a) != bytesIn(b))
+            return bytesIn(a) > bytesIn(b);
         if (k == Key::Type && a.mime != b.mime)
             return a.mime < b.mime;
         return naturalCompare(a.name, b.name) < 0;
@@ -108,6 +112,40 @@ void FolderModel::sortItems(QList<Item> &items, const QString &key, bool folders
     for (const qsizetype i : std::as_const(order))
         out << std::move(items[i]);
     items = std::move(out);
+}
+
+void FolderModel::setSizes(FolderSizes *sizes)
+{
+    if (sizes == m_sizes)
+        return;
+    if (m_sizes)
+        disconnect(m_sizes, nullptr, this, nullptr);
+    m_sizes = sizes;
+    // Folders move to their place once every size is in, not one by one.
+    if (m_sizes)
+        connect(m_sizes, &FolderSizes::settled, this, [this] {
+            if (m_sortKey != QLatin1String("size") || m_folder.contains(QLatin1Char(':')))
+                return;
+            QList<Item> again = m_sorted;
+            fillTotals(again);
+            const auto same = [](const Item &a, const Item &b) { return a.total == b.total; };
+            if (std::equal(again.begin(), again.end(), m_sorted.begin(), m_sorted.end(), same))
+                return;
+            m_sortedValid = false;
+            refilter(false);
+        });
+    m_sortedValid = false;
+    refilter(false);
+    emit optionsChanged();
+}
+
+void FolderModel::fillTotals(QList<Item> &items) const
+{
+    if (m_sortKey != QLatin1String("size"))
+        return;
+    for (Item &it : items)
+        if (it.dir)
+            it.total = m_sizes && !it.link ? m_sizes->bytesOf(it.path) : -1;
 }
 
 bool FolderModel::sameEntries(const QList<Item> &a, const QList<Item> &b)

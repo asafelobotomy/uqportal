@@ -226,6 +226,7 @@ Item {
     function copyPath() { clip.copyText((paths.length > 0 ? paths : [pane.folder]).join("\n")); }
     /// Whether the right-click entry called `name` shows (MenuChoice.qml, the menu_hide setting).
     function shows(name) { return ("," + (App.config.menu_hide || "") + ",").indexOf("," + name + ",") < 0; }
+    function chooseEntries() { more.chooseEntries(); }
     function selectAll() { pane.selectAll(); }
     /// The archive picked, shown as a folder.
     function browse() { pane.go("archive:" + paths[0]); }

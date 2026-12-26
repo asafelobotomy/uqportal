@@ -28,6 +28,8 @@ Rectangle {
     /// The file manager offers "Open in new tab" on a place's right-click menu.
     property bool tabs: false
     signal pickedTab(string path)
+    /// "Empty trash…" on the Trash's right-click menu; the window asks first.
+    signal emptyingTrash()
     /// Something to tell the person: an error, or a note such as “can be pulled out now”.
     signal said(string text, bool error)
 
@@ -167,6 +169,7 @@ Rectangle {
         onHiding: (p, on) => side.hide(p, on)
         onShowingAll: on => side.showingHidden = on
         onOpening: p => side.open(p)
+        onEmptying: side.emptyingTrash()
         onOpeningTab: path => side.pickedTab(path)
         onSaid: (text, error) => side.said(text, error)
     }

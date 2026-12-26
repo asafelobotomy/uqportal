@@ -75,7 +75,7 @@ ItemDelegate {
         }
         Txt {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.fillHeight: !holds.visible
             Layout.leftMargin: 2
             Layout.rightMargin: 2
             text: row.name
@@ -87,6 +87,20 @@ ItemDelegate {
             maximumLineCount: 2
             elide: Text.ElideMiddle
             opacity: row.hidden ? 0.7 : 1
+        }
+        // How much a folder holds, right under its name.
+        Txt {
+            id: holds
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.topMargin: -4
+            visible: text !== ""
+            text: row.list.grid ? row.list.holds(row.it) : ""
+            color: pick.inkMuted
+            small: true
+            font.pointSize: Theme.smallSize * 0.9
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignTop
         }
     }
     readonly property Item line: RowLayout {

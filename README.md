@@ -81,9 +81,15 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
   `.zip`, `.iso` or `.chd` is told by its folder's name (`SNES`, `psx`…) or the disc's own
   header. Nothing is looked up online.
 - **Zoom, groups and columns**: Ctrl+wheel or Ctrl++ / Ctrl+- sizes the rows or thumbnails;
-  View › Group by puts files under headings (by date, type, size or first letter); right-click
+  the view menu's Group by puts files under headings (by date, type, size or first letter); right-click
   a heading to add Created, Owner or Permissions. With "Remember the view of each folder" on,
   each folder keeps its own list or grid, sort, groups and zoom.
+- **The view menu and Settings**: the view, the window's layout and the zoom are icons in the view
+  menu, with the sort and the groups under them. Everything chosen once and kept is in Settings
+  (the gear, or Ctrl+,), the same settings as uQ Settings' Files page.
+- **Folder sizes**: in the file manager each folder says how much space it uses, counted ten
+  folders deep (`4.2 GB+` when there is more further down); Settings › Folder sizes counts
+  fewer, everything, or nothing. Sorting by size uses it. Network drives aren't counted.
 - **Never freezes**: folders load in the background, the first rows at once. A network drive
   that has gone away (NFS, SMB, sshfs, rclone…) says it is waiting while the rest of the dialog
   keeps working, the way KDE's and GTK's pickers don't.
@@ -131,7 +137,7 @@ those used to be GTK's; uQportal answers instead, in the uQ theme, and follows t
 - **Preview on hover**: rest the pointer on a file or folder for a moment and a small card
   beside it shows a thumbnail (pictures, videos, PDFs) or the start of a text file, with the
   name, type, size, a picture's size in pixels or how much a folder holds, and when it changed.
-  It goes when the pointer moves on, clicks or scrolls. View › "Preview on hover" turns it off.
+  It goes when the pointer moves on, clicks or scrolls. Settings › "Preview on hover" turns it off.
 - **Quick look**: Space shows the picked file large (pictures, text, thumbnails of videos and
   documents); the arrow keys go on to the next file, Enter opens it, Space or Esc closes.
 - **Administrator's folders**: in /etc or /usr/share, New folder, Rename, Paste and Delete ask

@@ -31,9 +31,9 @@ version = "1.0.0"
 files = ["src/uqwheel.h", "src/uqwheel_quick.cpp"]
 
 [uq-qml]
-version = "1.1.1"
+version = "1.2.0"
 # UqMenuItem stays uQportal's own: its menus keep a tick column for on/off entries.
-files = ["qml/UqCombo.qml", "qml/UqScrollBar.qml", "qml/UqScrollView.qml"]
+files = ["qml/UqCombo.qml", "qml/UqScrollBar.qml", "qml/UqScrollView.qml", "qml/ThemedSwitch.qml"]
 
 [uq-copy]
 version = "1.0.0"
@@ -50,3 +50,7 @@ files = ["qml/UqTapArea.qml", "qml/UqFocusRing.qml", "scripts/check-uq-nav.sh"]
 [uq-speed]
 version = "1.0.1"
 files = ["scripts/check-uq-speed.py"]
+
+[uq-changed]
+version = "1.0.0"
+files = ["qml/UqChangedMark.qml"]
