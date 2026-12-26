@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.38.0] - 2026-12-26
+
+- **A list of keyboard shortcuts.** F1, or Settings › Keyboard shortcuts, shows every key the file manager has, by group. Keys you set yourself for right-click menu entries are not in it.
+- CI: `tests/gui/keys.test.mjs` checks that the list and the keys in the QML files agree.
+
 ## [0.37.0] - 2026-12-26
 
 - **The view menu is short, and its choices are icons.** List, Grid and Folder columns are three icons in one row; two folders side by side and the folder tree are the next; zoom is the last. The menu stays open while you choose, so you see each one behind it. Under them are Sort by, Group by, New window and Reopen closed tab. With the keyboard, Down goes to a row, Left and Right along it, Return chooses.

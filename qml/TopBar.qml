@@ -133,7 +133,9 @@ Rectangle {
                 Accessible.name: "Settings"
                 onClicked: settings.open()
                 Shortcut { sequence: "Ctrl+,"; onActivated: settings.open() }
-                SettingsPopup { id: settings; manager: bar.dialog.manager ? bar.dialog : null }
+                Shortcut { sequence: "F1"; onActivated: keysHelp.open() }
+                SettingsPopup { id: settings; manager: bar.dialog.manager ? bar.dialog : null; onShowKeys: keysHelp.open() }
+                KeysHelp { id: keysHelp }
             }
         }
 
