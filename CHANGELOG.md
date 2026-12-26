@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.39.0] - 2026-12-26
+
+Three gaps from the review of 25 December, all in copying and moving.
+
+- **A copy keeps more than the bytes.** A copied folder keeps its changed date (it used to get today's), and files, folders and links keep their extended attributes: comments, tags, and the note browsers leave about where a download came from. A drive that can't hold attributes (FAT, exFAT) just goes without them.
+- **A pipe can't hold up a copy.** A folder with a named pipe in it (some programs leave one behind) stopped the copy for ever at that entry, with no way but Cancel. Pipes and sockets are now made again at the other end and never opened. Only the administrator can copy a device file; for anyone else that copy stops with an error instead of reading the device without end.
+- **A move to another drive waits for that drive.** The original was removed as soon as the copy was written, which on a USB stick can be a long while before the data is really on it: pull the stick then, and both were gone. The move now waits until the drive says it holds the copy. If the drive fails at that point, the original stays and the half-made copy is taken away.
+- CI: `tst_keeping` checks the dates, the attributes, a pipe in a folder, and a move to another drive that fails at the last moment.
+
 ## [0.38.0] - 2026-12-26
 
 - **A list of keyboard shortcuts.** F1, or Settings › Keyboard shortcuts, shows every key the file manager has, by group. Keys you set yourself for right-click menu entries are not in it.
