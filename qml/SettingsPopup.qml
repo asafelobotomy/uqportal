@@ -12,6 +12,7 @@ Popup {
     id: pop
     /// The file manager window; null in a picker.
     property var manager: null
+    signal showKeys()
     readonly property var cfg: App.config
     readonly property var usual: App.defaults()
 
@@ -170,6 +171,16 @@ Popup {
                             implicitHeight: 32
                             Accessible.name: "Choose right-click menu entries"
                             onClicked: { pop.close(); pop.manager.actions.chooseEntries(); }
+                        }
+                    }
+                    RowLayout {
+                        Layout.minimumHeight: 38
+                        Txt { Layout.fillWidth: true; text: "Keyboard shortcuts" }
+                        Btn {
+                            text: "Show… (F1)"
+                            implicitHeight: 32
+                            Accessible.name: "Show the keyboard shortcuts"
+                            onClicked: { pop.close(); pop.showKeys(); }
                         }
                     }
                 }
