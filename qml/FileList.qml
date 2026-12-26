@@ -277,7 +277,8 @@ Rectangle {
             acceptedButtons: Qt.RightButton
             onTapped: point => {
                 view.forceActiveFocus();
-                const p = view.mapToItem(pane, point.position.x, point.position.y);
+                // From the window's point: point.position is on the scrolled content, not on the view.
+                const p = pane.mapFromItem(null, point.scenePosition.x, point.scenePosition.y);
                 const row = pane.fileAt(p.x, p.y);
                 if (row < 0)
                     pane.dialog.clearSelection();
