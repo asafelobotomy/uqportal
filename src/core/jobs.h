@@ -114,12 +114,13 @@ public:
     /// From the trash (paths under its files/): back to where each was. "" on success. A thing
     /// whose old place is taken, or whose record is lost, stays in the trash and is named.
     Q_INVOKABLE QString restore(const QStringList &inTrash);
-    /// Deletes things in the trash for good; this is the one job that can't be undone.
+    /// Deletes things in the trash for good, as a job like a copy (it shows, and can be stopped;
+    /// finished() says what couldn't be deleted). These three can't be undone.
     Q_INVOKABLE QString erase(const QStringList &inTrash);
     Q_INVOKABLE QString emptyTrash();
     /// Deletes `paths` for good (Shift+Delete, or Delete in a network folder, which has no trash).
     /// A link goes, never what it points to. Refuses everything when one of them is "/", right
-    /// under "/" or the home folder. Can't be undone either.
+    /// under "/" or the home folder: that is the "" or the reason it returns at once.
     Q_INVOKABLE QString removeForGood(const QStringList &paths);
 
     /// Takes back the last thing done here. "" on success, else what couldn't be taken back.
@@ -148,7 +149,7 @@ signals:
 
 private:
     struct Plan {
-        enum Kind { Copy, Move, Extract, Pack, Open, PutBack };
+        enum Kind { Copy, Move, Extract, Pack, Open, PutBack, Remove, Erase, Empty };
         QStringList paths;
         QString folder; // Open: the address the file has in the archive
         Kind kind = Copy;

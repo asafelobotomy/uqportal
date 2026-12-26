@@ -106,6 +106,9 @@ private slots:
         QVERIFY(QFile::exists(d.filePath("dst/src/sub/f")));
         QVERIFY(QFile::exists(d.filePath("dst/src/.hidden")));
         QVERIFY(QFileInfo(d.filePath("dst/src/link")).isSymLink());
+        // A relative link stays as written: it points into the copy, not back at the original.
+        QCOMPARE(QFileInfo(d.filePath("dst/src/link")).readSymLink(), QString("sub/f"));
+        QCOMPARE(QFileInfo(d.filePath("dst/src/link")).canonicalFilePath(), QFileInfo(d.filePath("dst/src/sub/f")).canonicalFilePath());
         // No hook: both are kept.
         QCOMPARE(transfer::run({d.filePath("src")}, d.filePath("dst"), true).error, QString());
         QVERIFY(!QFile::exists(d.filePath("src")));

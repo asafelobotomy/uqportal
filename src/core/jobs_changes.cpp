@@ -139,18 +139,15 @@ QString Jobs::restore(const QStringList &inTrash)
 
 QString Jobs::erase(const QStringList &inTrash)
 {
-    QStringList failed;
-    for (const QString &p : inTrash)
-        if (!trash::erase(p))
-            failed << QFileInfo(p).fileName();
-    return failed.isEmpty() ? QString()
-                            : QStringLiteral("Couldn't delete %1.").arg(countOf(failed.size(), failed.first()));
+    if (!inTrash.isEmpty())
+        add({inTrash, trash::kPlace, Plan::Erase, {}, {}});
+    return QString();
 }
 
 QString Jobs::emptyTrash()
 {
-    const int left = trash::emptyAll();
-    return left == 0 ? QString() : QStringLiteral("Couldn't delete %1 from the trash.").arg(countOf(left, QStringLiteral("one item")));
+    add({{}, trash::kPlace, Plan::Empty, {}, {}});
+    return QString();
 }
 
 QString Jobs::removeForGood(const QStringList &paths)
@@ -161,16 +158,9 @@ QString Jobs::removeForGood(const QStringList &paths)
         if (!QDir::isAbsolutePath(clean) || clean == home || clean.lastIndexOf(QLatin1Char('/')) == 0)
             return QStringLiteral("uQportal doesn't delete “%1” for good.").arg(clean);
     }
-    QStringList failed;
-    for (const QString &p : paths) {
-        const QFileInfo fi(p);
-        const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(p).removeRecursively() : QFile::remove(p);
-        if (!ok)
-            failed << fi.fileName();
-    }
-    emit undoChanged(); // nothing new to undo, but the folder changed: views of it read it again
-    return failed.isEmpty() ? QString()
-                            : QStringLiteral("Couldn't delete %1.").arg(countOf(failed.size(), failed.first()));
+    if (!paths.isEmpty())
+        add({paths, QFileInfo(paths.first()).absolutePath(), Plan::Remove, {}, {}});
+    return QString();
 }
 
 } // namespace uqportal

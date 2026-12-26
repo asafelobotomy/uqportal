@@ -59,7 +59,7 @@ add_library(uqportal_core STATIC
     src/core/journal.cpp src/core/journal.h
     src/core/packing.cpp src/core/packing.h
     src/core/archivefs.cpp src/core/archivefs.h src/core/archivefs_p.h src/core/archiveunpack.cpp
-    src/core/trash.cpp src/core/trash.h
+    src/core/trash.cpp src/core/trash.h src/core/removal.cpp src/core/removal.h
     src/core/props.cpp src/core/props.h
     src/core/versions.cpp src/core/versions.h
     src/core/dirtree.cpp src/core/dirtree.h

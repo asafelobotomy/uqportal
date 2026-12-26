@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QSignalSpy>
 #include <QTest>
 
 using namespace uqportal;
@@ -149,11 +150,18 @@ private slots:
         QVERIFY(!trash::erase(trash::homeDir() + "/files"));
         QVERIFY(!trash::erase(trash::homeDir() + "/files/.."));
         QVERIFY(QFileInfo::exists(m_work + "/e/stays.txt"));
+        // Jobs deletes away from the window: finished() says how it went.
         Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
         QCOMPARE(jobs.erase({inTrash}), QString());
+        QVERIFY(done.wait(5000));
+        QCOMPARE(done.takeFirst().at(0).toString(), QString());
         QVERIFY(!QFileInfo::exists(inTrash));
         QVERIFY(QDir(trash::homeDir() + "/info").isEmpty());
-        QVERIFY(jobs.erase({m_work + "/e/stays.txt"}).contains("Couldn't delete “stays.txt”"));
+        jobs.erase({m_work + "/e/stays.txt"});
+        QVERIFY(done.wait(5000));
+        QVERIFY(done.takeFirst().at(0).toString().contains("Couldn't delete “stays.txt”"));
+        QVERIFY(QFileInfo::exists(m_work + "/e/stays.txt"));
     }
     void emptyRemovesEverythingAndStrayRecords()
     {
@@ -163,7 +171,11 @@ private slots:
         QVERIFY(transfer::trashItem(m_work + "/m/D"));
         write(trash::homeDir() + "/info/ghost.trashinfo", "[Trash Info]\nPath=/nowhere\n");
         Jobs jobs;
+        QSignalSpy done(&jobs, &Jobs::finished);
         QCOMPARE(jobs.emptyTrash(), QString());
+        QVERIFY(jobs.busy()); // a job, not a wait in the window
+        QVERIFY(done.wait(5000));
+        QCOMPARE(done.first().at(0).toString(), QString());
         QVERIFY(QDir(trash::homeDir() + "/files").isEmpty());
         QVERIFY(QDir(trash::homeDir() + "/info").isEmpty());
     }

@@ -123,8 +123,10 @@ bool copyFile(const QString &from, const QString &to, const Hooks &hooks, qint64
 bool copyInto(const QString &from, const QString &to, const Hooks &hooks, qint64 *done, qint64 total)
 {
     const QFileInfo fi(from);
+    // The link as it is written: a relative one ("current -> v2") stays relative, so it goes on
+    // pointing inside the copy and not back at the original.
     if (fi.isSymLink())
-        return QFile::link(fi.symLinkTarget(), to);
+        return QFile::link(fi.readSymLink(), to);
     if (!fi.isDir())
         return copyFile(from, to, hooks, done, total);
     if (!QDir().mkdir(to))
