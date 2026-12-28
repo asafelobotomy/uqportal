@@ -12,7 +12,7 @@ out=$(cd "$out" && pwd)
 
 if [ -z "${VIEW_INNER:-}" ]; then
     export VIEW_INNER=1 DISPLAY=:96
-    Xvfb :96 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :96 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true' EXIT
     sleep 1

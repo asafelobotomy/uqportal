@@ -41,7 +41,7 @@ RULE
     pgrep -f 'dbus-daemon --system' >/dev/null || { rm -f /run/dbus/pid; dbus-daemon --system --fork; }
     /usr/lib/polkit-1/polkitd --no-debug >/tmp/polkitd.log 2>&1 &
     polkit=$!
-    Xvfb :96 -ac -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :96 -noreset -ac -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb $polkit 2>/dev/null || true; rm -f /etc/polkit-1/rules.d/49-uqportal-test.rules /tmp/uqadmin-allow' EXIT
     sleep 1

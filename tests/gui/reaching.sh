@@ -16,7 +16,7 @@ out=$(cd "$out" && pwd)
 
 if [ -z "${REACH_INNER:-}" ]; then
     export REACH_INNER=1 DISPLAY=:87
-    Xvfb :87 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :87 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true' EXIT
     sleep 1

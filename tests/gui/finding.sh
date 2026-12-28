@@ -18,7 +18,7 @@ out=$(cd "$out" && pwd)
 
 if [ -z "${FIND_INNER:-}" ]; then
     export FIND_INNER=1 DISPLAY=:91
-    Xvfb :91 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :91 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true' EXIT
     sleep 1
