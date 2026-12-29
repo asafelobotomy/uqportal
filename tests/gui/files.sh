@@ -167,9 +167,13 @@ drag() { # from-x from-y to-x to-y (screen)
         xdotool mousemove $(( $1 + ($3 - $1) * s / 10 )) $(( $2 + ($4 - $2) * s / 10 ))
         sleep 0.08
     done
+    # The picture is taken beside the drag, not before the drop: a drag held for 0.9 s opens the
+    # folder under it, and taking a picture can last longer than that.
+    pic=
+    [ -z "${5:-}" ] || { shot "$5" & pic=$!; }
     sleep 0.3
-    [ -z "${5:-}" ] || shot "$5"
     xdotool mouseup 1
+    [ -z "$pic" ] || wait "$pic" || true
     sleep 1
 }
 # Rows (34 px each, the first at y≈${ROW0:-155} below the tab strip): Archive, Reports, budget.ods, notes.txt.
