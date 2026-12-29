@@ -91,8 +91,9 @@ bool copyFile(const QString &from, const QString &to, const Hooks &hooks, qint64
     const QString name = QFileInfo(from).fileName();
     QByteArray block;
     block.resize(kBlock);
-    // For the test rig only: a pause per block, so a small file copies slowly enough to watch.
-    static const int slowMs = qEnvironmentVariableIntValue("UQPORTAL_SLOW_COPY_MS");
+    // For the test rig only: a pause per block, so a small file copies slowly enough to watch. Read
+    // for every file: a test may set it after another one has copied at full speed.
+    const int slowMs = qEnvironmentVariableIntValue("UQPORTAL_SLOW_COPY_MS");
     const Kernel k = slowMs > 0 ? Kernel::NotHere : kernelCopy(in.handle(), out.handle(), in.size(), hooks, done, total, name);
     if (k == Kernel::Failed)
         return false;

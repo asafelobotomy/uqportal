@@ -13,7 +13,7 @@ out=$(cd "$out" && pwd)
 
 if [ -z "${ROMS_INNER:-}" ]; then
     export ROMS_INNER=1 DISPLAY=:94
-    Xvfb :94 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :94 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true' EXIT
     sleep 1

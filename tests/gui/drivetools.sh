@@ -25,7 +25,7 @@ if [ -z "${DRIVES_INNER:-}" ]; then
     pgrep -f 'dbus-daemon --system' >/dev/null || dbus-daemon --system --fork
     pgrep systemd-udevd >/dev/null || /usr/lib/systemd/systemd-udevd --daemon
     pkill udisksd 2>/dev/null || true
-    Xvfb :96 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :96 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true' EXIT
     sleep 1

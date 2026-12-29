@@ -36,7 +36,7 @@ if [ -z "${NET_INNER:-}" ]; then
     mkdir -p /root/.ssh && touch /root/.ssh/known_hosts && cp /root/.ssh/known_hosts /root/.ssh/known_hosts.uqtest
     ssh-keygen -q -R "[$NET_HOST]:2222" >/dev/null 2>&1 || true
     export NET_INNER=1 DISPLAY=:95
-    Xvfb :95 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :95 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true; kill "$(cat /run/sshd-uqtest.pid 2>/dev/null)" 2>/dev/null || true; mv /root/.ssh/known_hosts.uqtest /root/.ssh/known_hosts' EXIT
     sleep 1

@@ -22,7 +22,7 @@ out=$(cd "$out" && pwd)
 
 if [ -z "${DAILY_INNER:-}" ]; then
     export DAILY_INNER=1 DISPLAY=:92
-    Xvfb :92 -screen 0 1280x800x24 >/dev/null 2>&1 &
+    Xvfb :92 -noreset -screen 0 1280x800x24 >/dev/null 2>&1 &
     xvfb=$!
     trap 'kill $xvfb 2>/dev/null || true' EXIT
     sleep 1
